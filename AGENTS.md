@@ -24,3 +24,16 @@ Your agent reads this file first. Keep it short and current.
 5. **No secrets in code.** Read keys from `.env`. Add new variable names to `.env.example`, never their values.
 6. **Ask before acting on the world.** Don't send messages, spend money or publish anything without a person's OK.
 7. **Stop when stuck.** If a fix fails twice, stop, say what failed, and ask before trying a third way.
+
+## Project guardrails
+
+### API keys and secrets
+
+- Never open, read, print, or edit `.env`.
+- Read API keys in code only with `os.getenv`. Never hardcode API keys, tokens, or passwords anywhere in the code, docs, or commit messages.
+- Never put real keys in `.env.example`; it only holds placeholder values.
+
+### Scoring rules
+
+- All scoring lists, weights, and formulas live in `scoring_rules.py`. Never hardcode them anywhere else.
+- Never add, remove, or change scoring rules on your own, and never invent new criteria. Only our team (Anna and her teammate) decides changes to `scoring_rules.py`; edit it only when one of us explicitly asks.
