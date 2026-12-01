@@ -2,7 +2,7 @@
 
 > Keep it to one page. Write it first, then update it when testing changes your mind.
 
-**Product:** Resume Scanner Pro · **Team:** Anna Ngo, Anthony Zhou · **Product Page:** https://gen-ai-lab-f26.github.io/resume_scanner_pro/
+**Product:** Resumeet · **Team:** Anna Ngo, Anthony Zhou · **Product Page:** https://gen-ai-lab-f26.github.io/resume_scanner_pro/
 
 ---
 
@@ -24,7 +24,7 @@
 
 > One sentence a tester could prove wrong.
 
-On the held-out 20% of labeled resume–posting pairs, Resume Scanner Pro, which calls a pair a match only when its match % is above a threshold (80% for now), misses fewer real matches (false negatives) than a plain AI chat given the same pairs, and every "You matched because…" reason points to a real line in both the resume and the posting.
+On the held-out 20% of labeled resume–posting pairs, Resumeet, which calls a pair a match only when its match % is above a threshold (80% for now), misses fewer real matches (false negatives) than a plain AI chat given the same pairs, and every "You matched because…" reason points to a real line in both the resume and the posting.
 
 ## 4. Why not just use a plain AI chat?
 
