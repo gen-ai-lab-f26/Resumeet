@@ -2,7 +2,7 @@
 
 > Keep it to one page. Write it first, then update it when testing changes your mind.
 
-**Product:** Resumeet · **Team:** Anna Ngo, Anthony Zhou · **Product Page:** https://gen-ai-lab-f26.github.io/resume_scanner_pro/
+**Product:** Resumeet · **Team:** Anna Ngo, Anthony Zhou · **Product Page:** https://gen-ai-lab-f26.github.io/Resumeet/
 
 ---
 
