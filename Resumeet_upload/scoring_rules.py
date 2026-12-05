@@ -6,32 +6,29 @@ scanner reads these values to decide how a resume is scored.
 
 WHAT THE SCANNER DOES
 ---------------------
-The scanner compares a resume to a job description and gives the resume a
-score from 1 to 10 on each of five criteria:
+The scanner compares a resume to a job description in two steps
+(rebuilt Dec 5, see section 19):
+
+Step 1: dealbreakers, checked first, with no weight. GPA minimum, required
+certifications, required skills (even one missing), graduation year,
+availability, visa sponsorship, job type, work style, and major only when the
+posting lists it as required. If any fails, the match is 0% and the student
+is told exactly what failed.
+
+Step 2: five criteria, 20 points each:
 
   1. Action verbs: do bullets start with strong, specific verbs?
-  2. Metrics: do bullets include numbers, %, $, or multipliers?
-  3. Skills match: does the resume include the hard skills the job
-     description asks for?
+  2. Metrics ("Measurable results"): do bullets include numbers, %, $, or
+     multipliers?
+  3. Skills match: does the resume include the hard skills (and sectors)
+     the job description asks for? (sections 6, 11, 12, 18, 20)
   4. Achievements: do bullets state a result or impact, not just a task?
-  5. Experience relevance: how closely do the candidate's past roles match
-     the job description?
+  5. Experience relevance: how closely do the candidate's jobs, clubs,
+     competitions and projects fit this job? (section 9)
 
-Added Nov 30 (sections 11–19 at the end of this file):
-
-  6. Required skills: does the resume have the skills the job description
-     marks as required, not just preferred?
-  7. Class year: does the graduation year fit the one the job asks for?
-  8. Major: does the major fit the majors the job names?
-  9. GPA: does the GPA meet the job's minimum?
- 10. Certifications: SIE, CFA, Bloomberg Market Concepts, and so on.
- 11. Finance involvement: investment fund, finance club, stock pitch, case
-     competitions.
- 12. Sector fit: do the job's sectors (TMT, healthcare...) show up on the
-     resume?
-
-The 12 scores are combined into one 0–100 match score, which becomes a
-label: Solid match, Potential match, or Unlikely match (section 19).
+Bullets from jobs and from clubs, competitions and projects all count.
+The total (0–100) becomes a label: Solid match, Potential match, or Unlikely
+match (section 19).
 
 RECRUITER-SKIM WEIGHTING
 ------------------------
@@ -232,18 +229,45 @@ FINANCE_SKILLS = [
 # =============================================================================
 # 7. ACHIEVEMENT SIGNALS (criterion 4: achievements)
 # =============================================================================
-# A bullet that contains any of these signals counts as stating a result or
-# impact, not just a task.
+# Each bullet gets credit by how strongly it states a result (rebuilt Dec 5):
+#
+#   1.0  a quantified result: a result word (below) plus a number, or a
+#        number with a direction (QUANTIFIED_RESULT_PATTERNS, e.g. "20% faster",
+#        "by $2M", "from 5 to 12", "21% upside") even with no result word;
+#   1.0  outside recognition (recognition_words, e.g. "won 1st place");
+#   0.5  a result word with no number ("improved the reporting process");
+#   0    a task only ("responsible for weekly reports").
+#
+# Numbers are found with METRIC_PATTERNS (section 5), years removed first.
+# Plain scope numbers ("analyzed 40 companies") have no direction, so they
+# don't count here; they count under Measurable results.
+# Placeholder credits (Dec 5), Anna and Anthony to tune on the labeled pairs.
+ACHIEVEMENT_CREDIT = {
+    "quantified": 1.0,
+    "recognition": 1.0,
+    "unquantified": 0.5,
+}
+
 ACHIEVEMENT_SIGNALS = {
     # Phrases that link a task to its result.
     "result_phrases": [
         "resulting in", "leading to", "which led to", "to reduce",
         "to increase", "to improve", "so that", "enabling",
+        # Finance results (added Dec 5).
+        "adopted by", "added to the portfolio", "added to the fund",
+        "approved by", "invested in by", "outperformed", "outperforming",
     ],
-    # Verbs that describe an outcome.
+    # Verbs that describe an outcome. They count as written here ("raised"),
+    # or as an -ing word right after a comma (", increasing sales"), so nouns
+    # like "a financing raise" or "earning drivers" don't count.
     "outcome_verbs": [
         "increased", "reduced", "saved", "won", "grew", "cut", "exceeded",
         "secured", "generated", "improved",
+        # Added Dec 5.
+        "boosted", "doubled", "tripled", "raised", "drove", "achieved",
+        "delivered", "accelerated", "expanded", "lowered", "decreased",
+        "eliminated", "outperformed", "beat", "closed", "earned", "captured",
+        "returned",
     ],
     # Words that show outside recognition.
     "recognition_words": [
@@ -252,8 +276,29 @@ ACHIEVEMENT_SIGNALS = {
         r"\btop\s+\d+(?:\.\d+)?(?:\s?%)?",
         "first place",
         "finalist", "recognized", "honored",
+        # Added Dec 5.
+        r"\b(?:1st|2nd|3rd|second|third)\s+place",
+        "winner", "winning", "champion", "semifinalist", "semi-finalist",
+        "award", "scholarship",
     ],
 }
+
+# A number with a direction counts as a quantified result on its own
+# (regular expressions, matched in lowercase with years removed).
+QUANTIFIED_RESULT_PATTERNS = [
+    # "20% faster", "3x more", "$2m higher"
+    r"\d[\d,.]*\s*(?:%|percent|x|k|m|mm|bn|b)?\s*(?:faster|quicker|higher|lower|more|fewer|less|greater|better|cheaper|shorter|increase|decrease|reduction|growth|improvement|savings|uplift|return)\b",
+    # "by 15%", "by $2m", "by 3x", "by 50 bps"
+    r"\bby\s+(?:\$\s?\d[\d,.]*\s*(?:k|m|mm|bn|b|million|billion)?|\d[\d,.]*\s*(?:%|percent|x|bps|basis points))",
+    # "from 5 to 12", "from $1m to $3m"
+    r"\bfrom\s+\$?\d[\d,.]*\s*(?:%|k|m|b)?\s+to\s+\$?\d",
+    # "saving $10k", "growth of 20%", "$50k in savings"
+    r"\b(?:saving|savings of|growth of|increase of|reduction of|decrease of|return of)\s+\$?\d",
+    r"\$\s?\d[\d,.]*\s*(?:k|m|mm|bn|b|million|billion)?\s+(?:in|of)\s+(?:savings|cost savings|revenue|profit|sales|funding|capital|new business|aum)",
+    # Investment pitches: "21% upside", "(-46%) downside", "12% irr"
+    r"\d[\d,.]*\s*%\)?\s*(?:upside|downside|irr|return|returns|alpha|yield)\b",
+    r"\(\s*[-+]\s?\d[\d,.]*\s*%\s*\)",
+]
 
 
 # =============================================================================
@@ -300,29 +345,98 @@ SKIM_CHECKLIST = [
 
 
 # =============================================================================
-# 9. EXPERIENCE RELEVANCE (criterion 5)
+# 9. EXPERIENCE RELEVANCE (criterion 5, rebuilt Dec 5: levels, 0–100)
 # =============================================================================
-# For each past role, measure how many job-description (JD) keywords appear
-# in that role. Job titles count most because recruiters look at them most.
+# Every entry counts: jobs, plus clubs, competitions and projects from the
+# Leadership / Activities / Extracurricular / Projects sections. Each entry
+# gets one level:
 #
-# JD keywords =
-#   FINANCE_SKILLS found in the JD
-#   + the JD extra verbs (see JD_EXTRA_VERBS_LIMIT)
-#   + meaningful words from the JD's job title
-#     (e.g. "analyst", "investment banking", "equity research").
+#   Direct (100):  its title line names an area of finance the posting's job
+#                  title names, or a preferred past title (ROLE_TITLE_KEYWORDS
+#                  + PAST_TITLE_MARKERS). "Private Equity Intern" for a
+#                  private equity job.
+#   Related (70):  it is clearly finance, found by:
+#                  A. finance terms (the role word banks in section 20,
+#                     FINANCE_SKILLS, every ROLE_TITLE_KEYWORDS area,
+#                     FINANCE_INVOLVEMENT_SIGNALS, and the skills the posting
+#                     itself names): RELATED_TITLE_TERMS or more in the title
+#                     line, or RELATED_BULLET_TERMS or more in its bullets;
+#                  B. a finance word root in the title line (FINANCE_NAME_ROOTS,
+#                     e.g. "Strategic Ventures") plus at least one finance term
+#                     in its bullets.
+#                  C. or the student said "Yes, it's finance-related".
+#   Some overlap (40): only one weak signal (a word root in the title alone,
+#                  or a single finance term in the bullets). The app asks the
+#                  student "Is 'Strategic Ventures' finance-related?" (C).
+#                  Yes -> Related, No -> None. Unanswered stays Some overlap.
+#   None (0):      no finance signal.
 #
-# Role score = weighted matched keywords / total JD keywords, capped at 1.0.
-# Overall relevance = weighted average of the role scores of the
-# RELEVANCE_TOP_ROLES most recent roles, using ROLE_POSITION_WEIGHTS.
+# Score = the best entry's level
+#         + RELEVANCE_EXTRA_ENTRY_BONUS for each other Related-or-better entry,
+#         capped at 100. No recency weighting.
+# Placeholder values (Dec 5), Anna and Anthony to tune on the labeled pairs.
+RELEVANCE_LEVEL_SCORES = {"direct": 100, "related": 70, "some": 40, "none": 0}
+RELEVANCE_EXTRA_ENTRY_BONUS = 10
+RELATED_TITLE_TERMS = 1
+RELATED_BULLET_TERMS = 2
 
-# A JD keyword found in the role's title/company line counts 2x.
-TITLE_KEYWORD_WEIGHT = 2.0
+# Word-bank entries that aren't a sign of finance on their own (general
+# tools, and everyday words like "options" or "duration"), so they don't make
+# a café or tech job count as finance. They still count in skills match.
+# Draft list (Dec 5), Anna and Anthony to review.
+RELEVANCE_GENERIC_TERMS = [
+    "excel", "powerpoint", "sql", "python", "tableau", "vba", "java",
+    "javascript", "c++", "matlab", "sas", "r", "numpy", "pandas", "aws",
+    "azure", "gcp", "jira", "agile", "salesforce", "crm", "snowflake", "dbt",
+    "looker", "sap", "oracle", "workday", "apis", "netsuite", "quickbooks",
+    "power bi", "alteryx", "accounting", "budgeting", "forecasting", "churn",
+    "options", "duration", "guidance", "runway", "alpha", "absorption",
+    "affinity", "catalysts", "trusts", "repo", "vesting", "dilution",
+    "appraisal", "suitability", "futures", "swift", "payments", "esg",
+    "gdpr", "blockchain", "stripe",
+]
 
-# A JD keyword found in the role's bullets counts 1x.
-BULLET_KEYWORD_WEIGHT = 1.0
+# Areas of finance a job title can name, with other ways to write them.
+# Draft list, Anna and Anthony to review.
+ROLE_TITLE_KEYWORDS = {
+    "investment banking": ["investment banking", "investment bank", "ib analyst", "ib intern"],
+    "private equity": ["private equity", "pe analyst", "pe intern"],
+    "venture capital": ["venture capital", "vc analyst", "vc intern"],
+    "equity research": ["equity research"],
+    "sales & trading": ["sales & trading", "sales and trading", "s&t", "trading", "trader"],
+    "capital markets": ["capital markets", "ecm", "dcm"],
+    "m&a": ["m&a", "mergers and acquisitions", "mergers & acquisitions"],
+    "leveraged finance": ["leveraged finance", "levfin"],
+    "restructuring": ["restructuring"],
+    "asset management": ["asset management", "investment management", "portfolio management"],
+    "wealth management": ["wealth management", "private wealth", "private banking", "financial advisor"],
+    "hedge fund": ["hedge fund"],
+    "corporate finance": ["corporate finance", "fp&a", "financial planning"],
+    "real estate": ["real estate", "reit"],
+    "credit": ["credit analyst", "credit research", "private credit"],
+    "risk": ["risk management", "risk analyst"],
+    # Added Dec 5 so every role in the sign-up question has a title match.
+    "commercial banking": ["commercial banking", "commercial bank", "corporate banking", "commercial lending"],
+    "fintech": ["fintech", "financial technology", "payments"],
+}
 
-# Only the 3 most recent roles count toward relevance.
-RELEVANCE_TOP_ROLES = 3
+# Posting sentences with one of these phrases can name preferred past titles.
+PAST_TITLE_MARKERS = [
+    "prior experience", "previous experience", "experience in", "experience as",
+    "background in", "prior internship", "previous internship",
+    "internship experience",
+]
+
+# B. Finance word roots, matched at the start of a word in an entry's title
+# line ("ventur" matches "Ventures", "trad" matches "Trading"). They catch
+# group names no phrase list covers; one alone is only "Some overlap" (the
+# student confirms), since "Venture for America" isn't finance.
+FINANCE_NAME_ROOTS = [
+    "invest", "ventur", "capital", "fund", "equit", "credit", "distress",
+    "securit", "market", "trad", "asset", "wealth", "financ", "bank",
+    "portfolio", "valuat", "deal", "treasur", "fintech", "quant", "hedge",
+    "acquisition",
+]
 
 
 # =============================================================================
@@ -389,7 +503,7 @@ SKILL_SYNONYMS = {
 
 
 # =============================================================================
-# 12. REQUIRED VS. PREFERRED SKILLS (criterion 6: required skills)
+# 12. REQUIRED VS. PREFERRED SKILLS (skills match + required-skills dealbreaker)
 # =============================================================================
 # A job-description line counts as PREFERRED if it, or the heading above it,
 # contains a preferred marker. Otherwise it counts as REQUIRED if it, or the
@@ -403,13 +517,19 @@ PREFERRED_MARKERS = [
     "preferred", "a plus", "nice to have", "bonus", "ideally", "desired",
 ]
 
-# Criterion 6 = percent of required skills found on the resume.
-# Below this percent is a dealbreaker (see DEALBREAKER_CAPS).
-REQUIRED_SKILLS_MIN_PERCENT = 50
+# Skills match (criterion 3) weights each skill by how the posting asks for it:
+# score = weight of skills found / weight of all skills the posting names.
+# A posting with no required/preferred headings marks every skill
+# "mentioned", which works like an unweighted count.
+# Placeholder values (Dec 5), Anna and Anthony to tune on the labeled pairs.
+SKILL_IMPORTANCE_WEIGHTS = {"required": 3, "preferred": 2, "mentioned": 1}
+
+# Required skills dealbreaker (since Dec 5): if even one skill on a required
+# line is missing from the resume, the match is 0% (section 19).
 
 
 # =============================================================================
-# 13. CLASS YEAR (criterion 7)
+# 13. CLASS YEAR (dealbreaker since Dec 5)
 # =============================================================================
 # A year (2020–2039) in the same sentence as one of these phrases sets the
 # graduation year(s) the job wants.
@@ -428,12 +548,15 @@ CLASS_STANDING_YEARS = {
     "penultimate year": 1,
 }
 
-# Score: 100 if the resume's graduation year is one the job wants, 0 if not
-# (and a mismatch is a dealbreaker). Not applicable if the job names no year.
+# Dealbreaker (section 19) if the job names a year and the resume's graduation
+# year isn't one of them, or the resume shows no graduation year.
+# If the job gives months ("graduating from December 2028 to June 2029"), the
+# resume's graduation month and year must fall inside that window
+# (e.g. May 2028 fails). Without a month on the resume, the year is compared.
 
 
 # =============================================================================
-# 14. MAJOR (criterion 8)
+# 14. MAJOR (dealbreaker only when listed as required, since Dec 5)
 # =============================================================================
 # Majors the scanner recognizes, with other ways to write them.
 MAJORS = {
@@ -462,26 +585,24 @@ RELATED_FIELD_PHRASES = [
     "related field", "related major", "or related", "quantitative field",
     "quantitative discipline",
 ]
-RELATED_MAJOR_CREDIT = 0.5
+# Major is not scored. It is a dealbreaker only when a REQUIRED line of the
+# posting names majors (section 12) and the resume's major isn't one of them.
+# If that line also allows a related field, any major we recognize passes.
+# A missing major on the resume fails, with a tip to add it.
 
-# These mean any major is fine, so criterion 8 is not applicable.
+# These mean any major is fine, so there is no major check.
 ANY_MAJOR_PHRASES = ["all majors", "any major", "all academic backgrounds"]
 
 
 # =============================================================================
-# 15. GPA (criterion 9)
+# 15. GPA (dealbreaker since Dec 5)
 # =============================================================================
-# Score: 100 if the resume GPA meets the job's minimum.
-# Within this margin below the minimum: partial credit.
-GPA_NEAR_MISS_MARGIN = 0.2
-GPA_NEAR_MISS_CREDIT = 0.5
-# The job sets a minimum but the resume shows no GPA: this much credit.
-GPA_NOT_LISTED_CREDIT = 0.3
-# More than the margin below the minimum is a dealbreaker.
+# Not scored. If the job sets a minimum GPA, the resume's GPA only has to meet
+# it. Below the minimum, or no GPA on the resume, is a dealbreaker (section 19).
 
 
 # =============================================================================
-# 16. CERTIFICATIONS (criterion 10)
+# 16. CERTIFICATIONS (dealbreaker when required, since Dec 5)
 # =============================================================================
 # Certification name -> ways it may be written. All lowercase.
 CERTIFICATIONS = {
@@ -497,13 +618,13 @@ CERTIFICATIONS = {
     "Breaking Into Wall Street": ["breaking into wall street", "biws"],
     "Microsoft Office Specialist": ["microsoft office specialist"],
 }
-# Score: if the job names certifications, the percent of them on the resume.
-# If the job names none: 100 if the resume has at least one, otherwise not
-# applicable (no penalty).
+# A certification on a REQUIRED line of the posting is a dealbreaker if it
+# isn't on the resume. Certifications named elsewhere in the posting count as
+# skills in skills match.
 
 
 # =============================================================================
-# 17. FINANCE INVOLVEMENT (criterion 11)
+# 17. FINANCE INVOLVEMENT (finance terms for experience relevance, section 9)
 # =============================================================================
 # Signs a student is active in finance outside of jobs.
 FINANCE_INVOLVEMENT_SIGNALS = [
@@ -513,15 +634,15 @@ FINANCE_INVOLVEMENT_SIGNALS = [
     "stock pitch", "case competition", "trading competition",
     "investment committee", "equity research club", "portfolio manager",
 ]
-# Score by how many different signals the resume has: none, one, two or more.
-INVOLVEMENT_CREDIT_BY_COUNT = [0, 60, 100]
+# No longer a separate score (Dec 5): clubs and competitions are entries in
+# experience relevance, and these phrases count as finance terms there.
 
 
 # =============================================================================
-# 18. SECTORS (criterion 12: sector fit)
+# 18. SECTORS (part of skills match since Dec 5)
 # =============================================================================
-# Sector -> words that show it. Score = percent of the job's sectors that
-# appear anywhere on the resume. Not applicable if the job names no sector.
+# Sector -> words that show it. Each sector the posting names is one more
+# item in skills match, weighted like a "mentioned" skill.
 SECTORS = {
     "technology, media & telecom": ["tmt", "technology", "media", "telecom",
                                     "software", "internet"],
@@ -545,28 +666,29 @@ SECTORS = {
 # =============================================================================
 # 19. FINAL MATCH SCORE
 # =============================================================================
-# Final score (0–100) = weighted average of the 12 criteria's percentages,
-# using only the criteria that apply. (Percentages, not the rounded 1–10
-# scores, so no detail is lost.)
+# Rebuilt Dec 5.
 #
-# Weights add up to 100. About 80% is fit with this job and finance
-# background, 20% is resume strength.
+# Step 1, dealbreakers (no weight, checked first). If any fails, the match is
+# DEALBREAKER_SCORE, and the student sees exactly what failed plus the score
+# they'd get if it were met:
+#   - GPA below the posting's minimum, or no GPA on the resume (section 15)
+#   - a required certification missing (section 16)
+#   - a required skill missing, even one (section 12)
+#   - graduation year not one the posting wants, or none on the resume (13)
+#   - availability: the posting's term (e.g. "Summer 2028") isn't exactly the
+#     start term the student picked; "As soon as possible" always passes
+#   - the student needs sponsorship and the posting won't sponsor
+#   - the job type or only work style isn't what the student picked
+#   - a major listed under requirements that the resume doesn't have (14)
+#
+# Step 2, if every dealbreaker passes: the average of the criteria that apply,
+# using these equal weights (20 points each, 100 in all).
 CRITERIA_WEIGHTS = {
-    # Fit with this job
-    "skills_match": 20,          # criterion 3
-    "experience_relevance": 15,  # criterion 5
-    "required_skills": 15,       # criterion 6
-    "class_year": 8,             # criterion 7
-    "major": 5,                  # criterion 8
-    "gpa": 4,                    # criterion 9
-    "sector_fit": 3,             # criterion 12
-    # Finance background
-    "certifications": 3,         # criterion 10
-    "finance_involvement": 7,    # criterion 11
-    # Resume strength
-    "action_verbs": 7,           # criterion 1
-    "metrics": 6,                # criterion 2
-    "achievements": 7,           # criterion 4
+    "action_verbs": 20,          # criterion 1
+    "metrics": 20,               # criterion 2 (shown as "Measurable results")
+    "skills_match": 20,          # criterion 3 (sector fit folded in)
+    "achievements": 20,          # criterion 4
+    "experience_relevance": 20,  # criterion 5 (section 9)
 }
 
 # Labels, highest first: a score at or above the number gets that label.
@@ -578,16 +700,8 @@ MATCH_TIERS = [
     (0, "Unlikely match"),
 ]
 
-# Dealbreakers: a hard mismatch caps the final score, whatever the
-# criteria add up to. 69 = at most "Potential match", 29 = "Unlikely match".
-DEALBREAKER_CAPS = {
-    "sponsorship": 29,      # student needs sponsorship, job says it doesn't sponsor
-    "required_skills": 69,  # below REQUIRED_SKILLS_MIN_PERCENT of required skills
-    "class_year": 69,       # graduation year isn't one the job wants
-    "gpa": 69,              # GPA more than GPA_NEAR_MISS_MARGIN below the minimum
-    "role_type": 69,        # job is a different type than the student wants
-    "work_style": 69,       # job's only work style isn't the student's choice
-}
+# Score when any dealbreaker fails.
+DEALBREAKER_SCORE = 0
 
 # Phrases that mean the job won't sponsor a visa.
 NO_SPONSORSHIP_PHRASES = [
@@ -613,10 +727,850 @@ WORK_STYLE_PHRASES = {
                 "in person"],
 }
 
-# Words in a job title that aren't useful keywords for experience relevance
-# (section 9). Numbers are always skipped.
+# Words in a job title that aren't useful keywords. No longer used by
+# experience relevance (section 9 uses ROLE_TITLE_KEYWORDS since Dec 4).
+# Numbers are always skipped.
 JD_TITLE_STOPWORDS = [
     "the", "and", "of", "for", "in", "at", "a", "an", "to", "with",
     "summer", "winter", "spring", "fall", "intern", "internship", "program",
     "new", "york", "ny", "nyc", "full", "time", "part",
 ]
+
+
+# =============================================================================
+# 20. ROLE SKILL WORD BANKS (criterion 3: skills match, added Dec 5)
+# =============================================================================
+# One word bank of technical skills per finance role in the app's sign-up
+# question. Each entry: skill -> other ways to write it (all lowercase).
+#
+# How skills match uses them:
+#   1. Pick the posting's role: the area its job title names (via
+#      ROLE_AREA_TO_BANK). If the title names none, the closest role is the
+#      bank with the most skills mentioned in the posting; ties go to the
+#      student's chosen interests.
+#   2. Posting part (POSTING_SKILLS_SHARE): skills the posting names, from
+#      FINANCE_SKILLS + that role's bank, weighted by SKILL_IMPORTANCE_WEIGHTS.
+#   3. Word bank part (WORD_BANK_SHARE): other skills from that role's bank
+#      on the resume that the posting didn't name. Full credit at
+#      WORD_BANK_FULL_CREDIT_AT skills.
+#
+# Compiled Dec 5 from career guides and job postings (CFI, CFA Institute,
+# Wall Street Prep, eFinancialCareers, FE Training, AFP, MuchSkills,
+# jobdescription.org, bank and fund postings), plus standard terms for each
+# role. Draft lists, Anna and Anthony to review.
+
+POSTING_SKILLS_SHARE = 0.9
+WORD_BANK_SHARE = 0.1
+WORD_BANK_FULL_CREDIT_AT = 10   # placeholder: extra word-bank skills for full credit
+
+# Job-title areas (section 9) -> word bank.
+ROLE_AREA_TO_BANK = {
+    "investment banking": "investment banking",
+    "capital markets": "investment banking",
+    "m&a": "investment banking",
+    "leveraged finance": "investment banking",
+    "restructuring": "investment banking",
+    "sales & trading": "sales & trading",
+    "asset management": "asset management",
+    "private equity": "private equity",
+    "venture capital": "venture capital",
+    "hedge fund": "hedge funds",
+    "equity research": "equity research",
+    "corporate finance": "corporate finance",
+    "wealth management": "wealth management",
+    "commercial banking": "commercial banking",
+    "credit": "commercial banking",
+    "risk": "risk & compliance",
+    "fintech": "fintech",
+    "real estate": "real estate finance",
+}
+
+# Sign-up interest -> word bank (used to break ties).
+INTEREST_TO_BANK = {
+    "Investment banking": "investment banking",
+    "Sales & trading": "sales & trading",
+    "Asset management": "asset management",
+    "Private equity": "private equity",
+    "Venture capital": "venture capital",
+    "Hedge funds": "hedge funds",
+    "Equity research": "equity research",
+    "Corporate finance": "corporate finance",
+    "Wealth management": "wealth management",
+    "Commercial banking": "commercial banking",
+    "Risk & compliance": "risk & compliance",
+    "Fintech": "fintech",
+    "Real estate finance": "real estate finance",
+}
+
+ROLE_SKILL_BANKS = {
+    "investment banking": {
+        "financial modeling": ["financial model", "financial models"],
+        "three-statement model": ["3-statement model", "three statement model", "three-statement modeling"],
+        "dcf": ["discounted cash flow"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "precedent transactions": ["precedent transaction analysis", "transaction comps"],
+        "lbo": ["leveraged buyout", "lbo model"],
+        "merger model": ["accretion/dilution", "accretion dilution", "accretion-dilution"],
+        "sum-of-the-parts": ["sum of the parts", "sotp"],
+        "sensitivity analysis": ["sensitivity tables"],
+        "scenario analysis": [],
+        "wacc": ["weighted average cost of capital"],
+        "terminal value": [],
+        "enterprise value": ["ev/ebitda"],
+        "ebitda": [],
+        "free cash flow": ["unlevered free cash flow", "fcf"],
+        "working capital": [],
+        "capital structure": [],
+        "debt schedule": [],
+        "irr": ["internal rate of return"],
+        "moic": [],
+        "football field": [],
+        "synergy analysis": ["synergies"],
+        "purchase price allocation": [],
+        "net debt": [],
+        "credit metrics": ["leverage ratio"],
+        "dividend discount model": ["ddm"],
+        "pitch materials": ["pitch book", "pitch books", "pitch deck", "pitch decks"],
+        "confidential information memorandum": ["cim", "cims"],
+        "teaser": ["teasers"],
+        "management presentation": [],
+        "buyer list": ["buyers list"],
+        "data room": ["virtual data room", "vdr"],
+        "due diligence": ["diligence"],
+        "fairness opinion": [],
+        "m&a": ["mergers and acquisitions", "mergers & acquisitions"],
+        "ipo": ["initial public offering"],
+        "follow-on offering": [],
+        "equity capital markets": ["ecm"],
+        "debt capital markets": ["dcm"],
+        "leveraged finance": [],
+        "high yield": ["high-yield bonds"],
+        "restructuring": [],
+        "spin-off": ["spinoff"],
+        "roadshow": [],
+        "bookbuilding": ["book building"],
+        "underwriting": [],
+        "credit analysis": [],
+        "financial statements": ["income statement", "balance sheet", "cash flow statement"],
+        "accounting": [],
+        "gaap": [],
+        "ifrs": [],
+        "sec filings": ["10-k", "10-q", "8-k"],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "vba": [],
+        "capital iq": ["capiq", "s&p capital iq"],
+        "factset": [],
+        "bloomberg": ["bloomberg terminal"],
+        "pitchbook": [],
+        "dealogic": [],
+        "refinitiv": ["thomson reuters eikon", "lseg workspace"],
+    },
+    "sales & trading": {
+        "fixed income": [],
+        "equities": [],
+        "derivatives": [],
+        "options": ["options trading"],
+        "futures": [],
+        "forwards": [],
+        "swaps": ["interest rate swaps"],
+        "credit default swaps": ["cds"],
+        "swaptions": [],
+        "caps and floors": [],
+        "fx": ["foreign exchange"],
+        "commodities": [],
+        "rates trading": [],
+        "treasuries": ["us treasuries", "treasury bonds"],
+        "corporate bonds": [],
+        "municipal bonds": ["munis"],
+        "mortgage-backed securities": ["mbs"],
+        "asset-backed securities": [],
+        "structured products": [],
+        "convertible bonds": ["convertibles"],
+        "etfs": ["etf", "exchange-traded funds"],
+        "option greeks": ["greeks"],
+        "delta hedging": [],
+        "black-scholes": ["black scholes"],
+        "binomial model": ["binomial tree", "binomial trees"],
+        "monte carlo simulation": ["monte carlo"],
+        "implied volatility": ["volatility surface", "vol surface"],
+        "volatility trading": [],
+        "duration": ["modified duration"],
+        "convexity": [],
+        "yield curve": [],
+        "bond pricing": [],
+        "dv01": ["pv01"],
+        "relative value": [],
+        "market making": [],
+        "market microstructure": [],
+        "algorithmic trading": ["algo trading"],
+        "electronic trading": [],
+        "p&l attribution": ["pnl attribution"],
+        "value at risk": ["var"],
+        "stress testing": [],
+        "hedging": [],
+        "arbitrage": [],
+        "repo": ["repurchase agreements"],
+        "securities lending": [],
+        "prime brokerage": [],
+        "macroeconomics": ["macro analysis", "macroeconomic analysis"],
+        "technical analysis": [],
+        "hull-white": [],
+        "sabr": [],
+        "heston model": [],
+        "python": [],
+        "pandas": [],
+        "numpy": [],
+        "sql": [],
+        "matlab": [],
+        "c++": [],
+        "kdb+": [],
+        "vba": [],
+        "excel": ["microsoft excel"],
+        "bloomberg": ["bloomberg terminal"],
+        "tradeweb": [],
+        "series 7": [],
+        "series 63": [],
+        "series 57": [],
+    },
+    "asset management": {
+        "portfolio construction": [],
+        "portfolio management": [],
+        "asset allocation": ["strategic asset allocation", "tactical asset allocation"],
+        "performance attribution": ["brinson attribution", "attribution analysis"],
+        "performance measurement": [],
+        "tracking error": [],
+        "information ratio": [],
+        "sharpe ratio": [],
+        "sortino ratio": [],
+        "alpha": [],
+        "factor investing": ["factor models", "factor analysis", "factor exposure"],
+        "risk-adjusted returns": [],
+        "benchmarking": ["benchmark analysis"],
+        "gips": [],
+        "modern portfolio theory": ["mean-variance optimization", "efficient frontier"],
+        "capm": [],
+        "fixed income analysis": [],
+        "credit research": [],
+        "equity research": [],
+        "fundamental analysis": [],
+        "security selection": [],
+        "due diligence": ["diligence"],
+        "manager research": ["manager selection"],
+        "esg": ["esg integration", "sustainable investing"],
+        "etfs": ["etf", "exchange-traded funds"],
+        "mutual funds": [],
+        "separately managed accounts": [],
+        "alternative investments": ["alternatives"],
+        "liability-driven investing": ["ldi"],
+        "multi-asset": [],
+        "rebalancing": [],
+        "currency hedging": [],
+        "duration": ["modified duration"],
+        "yield curve": [],
+        "quantitative analysis": [],
+        "backtesting": [],
+        "monte carlo simulation": ["monte carlo"],
+        "scenario analysis": [],
+        "stress testing": [],
+        "drawdown analysis": [],
+        "value at risk": ["var"],
+        "dcf": ["discounted cash flow"],
+        "valuation": ["valuations"],
+        "financial modeling": ["financial model", "financial models"],
+        "three-statement model": ["3-statement model", "three statement model"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "investment memo": ["investment memos"],
+        "macroeconomics": ["macro analysis", "macroeconomic analysis"],
+        "bloomberg": ["bloomberg terminal"],
+        "factset": [],
+        "morningstar direct": ["morningstar"],
+        "aladdin": ["blackrock aladdin"],
+        "charles river": ["charles river ims"],
+        "msci barra": ["barra"],
+        "axioma": [],
+        "python": [],
+        "r programming": ["rstudio"],
+        "sql": [],
+        "excel": ["microsoft excel"],
+        "vba": [],
+        "tableau": [],
+        "power bi": [],
+        "cfa": [],
+        "caia": [],
+    },
+    "private equity": {
+        "lbo": ["leveraged buyout", "lbo model"],
+        "paper lbo": [],
+        "three-statement model": ["3-statement model", "three statement model"],
+        "operating model": [],
+        "dcf": ["discounted cash flow"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "precedent transactions": ["precedent transaction analysis", "transaction comps"],
+        "returns analysis": [],
+        "irr": ["internal rate of return"],
+        "moic": [],
+        "value creation plan": ["value creation"],
+        "due diligence": ["diligence"],
+        "commercial due diligence": [],
+        "financial due diligence": [],
+        "quality of earnings": ["qoe"],
+        "investment committee memo": ["ic memo", "investment memo"],
+        "deal sourcing": [],
+        "add-on acquisitions": ["add-ons", "bolt-on acquisitions"],
+        "buy-and-build": [],
+        "portfolio monitoring": ["portfolio company monitoring"],
+        "kpi tracking": ["kpi dashboards"],
+        "exit analysis": ["exit strategy"],
+        "dividend recapitalization": ["dividend recap"],
+        "capital structure": [],
+        "debt schedule": [],
+        "senior debt": [],
+        "mezzanine debt": ["mezzanine"],
+        "unitranche": [],
+        "covenants": [],
+        "working capital": [],
+        "ebitda": [],
+        "adjusted ebitda": [],
+        "free cash flow": ["unlevered free cash flow", "fcf"],
+        "sensitivity analysis": ["sensitivity tables"],
+        "scenario analysis": [],
+        "confidential information memorandum": ["cim", "cims"],
+        "data room": ["virtual data room", "vdr"],
+        "letter of intent": ["loi"],
+        "term sheet": ["term sheets"],
+        "purchase agreement": ["stock purchase agreement", "spa"],
+        "industry research": [],
+        "market sizing": ["tam"],
+        "carve-outs": ["carve-out"],
+        "growth equity": [],
+        "secondaries": ["secondary transactions"],
+        "fund of funds": [],
+        "lp reporting": ["limited partner reporting", "investor reporting"],
+        "distribution waterfall": ["carried interest"],
+        "j-curve": [],
+        "capital calls": [],
+        "net asset value": ["nav"],
+        "valuation": ["valuations"],
+        "financial modeling": ["financial model", "financial models"],
+        "accounting": [],
+        "m&a": ["mergers and acquisitions", "mergers & acquisitions"],
+        "pitchbook": [],
+        "capital iq": ["capiq", "s&p capital iq"],
+        "bloomberg": ["bloomberg terminal"],
+        "preqin": [],
+        "factset": [],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "vba": [],
+    },
+    "venture capital": {
+        "cap table": ["cap tables", "capitalization table"],
+        "term sheet": ["term sheets"],
+        "pre-money valuation": ["pre-money"],
+        "post-money valuation": ["post-money"],
+        "dilution": [],
+        "liquidation preference": ["liquidation preferences"],
+        "pro rata rights": [],
+        "convertible notes": ["convertible note"],
+        "simple agreement for future equity": ["safe notes"],
+        "anti-dilution": [],
+        "option pool": [],
+        "vesting": [],
+        "unit economics": [],
+        "customer acquisition cost": ["cac"],
+        "lifetime value": ["ltv/cac", "customer lifetime value", "clv"],
+        "churn": ["churn rate"],
+        "arr": ["annual recurring revenue"],
+        "mrr": ["monthly recurring revenue"],
+        "burn rate": [],
+        "runway": [],
+        "gross margin": [],
+        "cohort analysis": [],
+        "saas metrics": [],
+        "net revenue retention": ["nrr", "net dollar retention"],
+        "market sizing": ["tam", "sam", "som", "total addressable market"],
+        "market mapping": [],
+        "competitive analysis": ["competitive landscape"],
+        "deal sourcing": [],
+        "due diligence": ["diligence"],
+        "investment memo": ["investment memos"],
+        "portfolio monitoring": [],
+        "product-market fit": [],
+        "go-to-market": ["gtm"],
+        "business model analysis": [],
+        "revenue forecasting": [],
+        "seed rounds": ["seed round", "seed-stage"],
+        "series a": [],
+        "venture debt": [],
+        "exit analysis": [],
+        "ipo": ["initial public offering"],
+        "m&a": ["mergers and acquisitions", "mergers & acquisitions"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "valuation": ["valuations"],
+        "financial modeling": ["financial model", "financial models"],
+        "pitchbook": [],
+        "crunchbase": [],
+        "cb insights": [],
+        "carta": [],
+        "affinity": [],
+        "excel": ["microsoft excel"],
+        "google sheets": [],
+        "sql": [],
+        "python": [],
+        "tableau": [],
+    },
+    "hedge funds": {
+        "long/short equity": ["long short equity", "long-short equity"],
+        "short selling": ["short thesis", "short-side analysis"],
+        "event-driven": [],
+        "merger arbitrage": ["risk arbitrage"],
+        "distressed debt": ["distressed investing"],
+        "global macro": [],
+        "relative value": [],
+        "statistical arbitrage": ["stat arb"],
+        "convertible arbitrage": [],
+        "systematic trading": [],
+        "backtesting": [],
+        "alpha": [],
+        "factor models": [],
+        "risk models": [],
+        "portfolio construction": [],
+        "position sizing": [],
+        "value at risk": ["var"],
+        "stress testing": [],
+        "drawdown analysis": [],
+        "sharpe ratio": [],
+        "three-statement model": ["3-statement model", "three statement model"],
+        "dcf": ["discounted cash flow"],
+        "sum-of-the-parts": ["sum of the parts", "sotp"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "earnings model": ["earnings models"],
+        "channel checks": [],
+        "expert networks": ["expert calls"],
+        "alternative data": [],
+        "sentiment analysis": [],
+        "catalysts": ["catalyst analysis"],
+        "forensic accounting": [],
+        "investment thesis": [],
+        "fundamental analysis": [],
+        "options": [],
+        "derivatives": [],
+        "futures": [],
+        "credit default swaps": ["cds"],
+        "volatility trading": [],
+        "fixed income": [],
+        "credit analysis": [],
+        "macroeconomics": ["macro analysis", "macroeconomic analysis"],
+        "technical analysis": [],
+        "prime brokerage": [],
+        "securities lending": [],
+        "machine learning": [],
+        "time series analysis": [],
+        "regression analysis": [],
+        "monte carlo simulation": ["monte carlo"],
+        "python": [],
+        "pandas": [],
+        "numpy": [],
+        "r programming": ["rstudio"],
+        "sql": [],
+        "matlab": [],
+        "c++": [],
+        "quantconnect": [],
+        "bloomberg": ["bloomberg terminal"],
+        "factset": [],
+        "capital iq": ["capiq", "s&p capital iq"],
+        "excel": ["microsoft excel"],
+        "vba": [],
+    },
+    "equity research": {
+        "earnings model": ["earnings models"],
+        "three-statement model": ["3-statement model", "three statement model"],
+        "dcf": ["discounted cash flow"],
+        "comparable company analysis": ["trading comps", "comparable companies", "comps"],
+        "sum-of-the-parts": ["sum of the parts", "sotp"],
+        "multiples analysis": ["trading multiples", "valuation multiples"],
+        "price target": ["price targets"],
+        "initiating coverage": ["initiation report", "initiations"],
+        "earnings preview": ["earnings previews"],
+        "earnings notes": [],
+        "research report": ["research reports", "equity research reports"],
+        "industry analysis": ["industry research"],
+        "sector coverage": [],
+        "valuation": ["valuations"],
+        "financial modeling": ["financial model", "financial models"],
+        "financial statements": ["income statement", "balance sheet", "cash flow statement"],
+        "accounting": [],
+        "gaap": [],
+        "sec filings": ["10-k", "10-q", "8-k"],
+        "consensus estimates": ["street estimates"],
+        "guidance": [],
+        "channel checks": [],
+        "expert networks": ["expert calls"],
+        "ratio analysis": [],
+        "p/e ratio": ["price-to-earnings"],
+        "peg ratio": [],
+        "dividend discount model": ["ddm"],
+        "free cash flow": ["fcf"],
+        "ebitda": [],
+        "margin analysis": [],
+        "revenue build": ["revenue model"],
+        "unit economics": [],
+        "competitive analysis": ["competitive landscape"],
+        "swot analysis": [],
+        "porter's five forces": ["porters five forces"],
+        "thematic research": [],
+        "stock screening": ["quantitative screening"],
+        "fundamental analysis": [],
+        "macroeconomics": ["macro analysis", "macroeconomic analysis"],
+        "esg": [],
+        "investment thesis": [],
+        "bloomberg": ["bloomberg terminal"],
+        "factset": [],
+        "capital iq": ["capiq", "s&p capital iq"],
+        "refinitiv": ["thomson reuters eikon", "lseg workspace"],
+        "visible alpha": [],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "vba": [],
+        "python": [],
+        "sql": [],
+        "cfa": [],
+        "series 86": ["series 87"],
+    },
+    "corporate finance": {
+        "fp&a": ["financial planning and analysis"],
+        "budgeting": ["budget", "budgets"],
+        "forecasting": ["rolling forecast", "rolling forecasts", "forecast"],
+        "variance analysis": ["budget vs actual", "budget vs. actual"],
+        "financial modeling": ["financial model", "financial models"],
+        "three-statement model": ["3-statement model", "three statement model"],
+        "driver-based forecasting": ["driver-based modeling"],
+        "scenario analysis": [],
+        "sensitivity analysis": [],
+        "capital budgeting": ["capex analysis"],
+        "npv": ["net present value"],
+        "irr": ["internal rate of return"],
+        "payback period": [],
+        "wacc": ["weighted average cost of capital"],
+        "dcf": ["discounted cash flow"],
+        "working capital management": ["working capital"],
+        "cash flow forecasting": ["cash forecasting"],
+        "treasury management": ["treasury"],
+        "liquidity management": [],
+        "capital allocation": [],
+        "cost accounting": ["cost analysis"],
+        "unit economics": [],
+        "kpi reporting": ["kpi dashboards"],
+        "management reporting": [],
+        "month-end close": ["month end close"],
+        "account reconciliation": ["reconciliations"],
+        "general ledger": [],
+        "gaap": [],
+        "ifrs": [],
+        "accounting": [],
+        "financial statements": ["income statement", "balance sheet", "cash flow statement"],
+        "revenue recognition": ["asc 606"],
+        "pricing analysis": [],
+        "profitability analysis": [],
+        "investor relations": [],
+        "post-merger integration": [],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "sap": [],
+        "oracle": ["oracle financials"],
+        "hyperion": ["oracle hyperion"],
+        "netsuite": [],
+        "anaplan": [],
+        "adaptive insights": ["workday adaptive planning"],
+        "workday": [],
+        "essbase": [],
+        "power bi": [],
+        "tableau": [],
+        "sql": [],
+        "python": [],
+        "vba": [],
+        "alteryx": [],
+        "quickbooks": [],
+        "cpa": [],
+    },
+    "wealth management": {
+        "financial planning": [],
+        "retirement planning": [],
+        "estate planning": [],
+        "tax planning": [],
+        "tax-loss harvesting": [],
+        "asset allocation": [],
+        "portfolio management": [],
+        "rebalancing": ["portfolio rebalancing"],
+        "risk profiling": ["risk tolerance assessment"],
+        "investment policy statement": [],
+        "insurance planning": [],
+        "trusts": [],
+        "philanthropic planning": ["charitable giving"],
+        "annuities": [],
+        "401(k)": ["401k"],
+        "ira": ["roth ira"],
+        "529 plans": ["529 plan", "education planning"],
+        "high-net-worth": ["hnw", "uhnw", "ultra-high-net-worth"],
+        "client onboarding": [],
+        "kyc": ["know your customer"],
+        "suitability": [],
+        "fiduciary": [],
+        "mutual funds": [],
+        "etfs": ["etf", "exchange-traded funds"],
+        "fixed income": [],
+        "equities": [],
+        "alternative investments": ["alternatives"],
+        "structured products": [],
+        "municipal bonds": ["munis"],
+        "separately managed accounts": [],
+        "modern portfolio theory": [],
+        "monte carlo simulation": ["monte carlo"],
+        "performance reporting": [],
+        "salesforce": [],
+        "crm": [],
+        "emoney": ["emoney advisor"],
+        "moneyguidepro": [],
+        "morningstar": [],
+        "orion": [],
+        "envestnet": [],
+        "black diamond": [],
+        "bloomberg": ["bloomberg terminal"],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "series 7": [],
+        "series 66": [],
+        "series 65": [],
+        "series 63": [],
+        "sie": [],
+        "cfp": ["certified financial planner"],
+        "chfc": [],
+        "cpwa": [],
+        "cfa": [],
+    },
+    "commercial banking": {
+        "credit analysis": [],
+        "underwriting": [],
+        "financial statement spreading": ["spreading financials", "financial spreading"],
+        "cash flow analysis": [],
+        "global cash flow": [],
+        "debt service coverage ratio": ["dscr", "debt service coverage"],
+        "leverage ratio": [],
+        "ratio analysis": [],
+        "covenant analysis": ["covenant testing", "covenants"],
+        "risk rating": ["risk ratings", "risk rating scorecard"],
+        "loan structuring": [],
+        "term loans": ["term loan"],
+        "revolving credit facility": ["revolver", "line of credit"],
+        "asset-based lending": ["abl"],
+        "commercial real estate lending": ["cre lending"],
+        "sba lending": ["sba 7(a)", "sba 504"],
+        "collateral analysis": ["collateral valuation"],
+        "borrowing base": [],
+        "credit memo": ["credit memos", "credit approval memo"],
+        "annual credit reviews": [],
+        "loan documentation": [],
+        "syndicated loans": ["loan syndication"],
+        "kyc": ["know your customer"],
+        "aml": ["anti-money laundering"],
+        "cecl": [],
+        "allowance for loan losses": ["alll"],
+        "probability of default": [],
+        "loss given default": [],
+        "expected loss": [],
+        "treasury management": ["cash management"],
+        "trade finance": [],
+        "letters of credit": ["letter of credit"],
+        "industry research": [],
+        "financial statements": ["income statement", "balance sheet", "cash flow statement"],
+        "accounting": [],
+        "gaap": [],
+        "tax return analysis": [],
+        "sensitivity analysis": [],
+        "stress testing": [],
+        "financial modeling": ["financial model", "financial models"],
+        "ncino": [],
+        "abrigo": ["sageworks"],
+        "moody's": ["moody's analytics"],
+        "excel": ["microsoft excel"],
+        "rma credit risk certification": ["crc"],
+        "commercial lending": [],
+        "middle market lending": [],
+        "credit risk": [],
+        "loan pricing": [],
+        "portfolio monitoring": [],
+        "equipment financing": ["equipment finance"],
+        "working capital": [],
+        "ebitda": [],
+    },
+    "risk & compliance": {
+        "market risk": [],
+        "credit risk": [],
+        "operational risk": [],
+        "liquidity risk": [],
+        "model risk": ["model validation"],
+        "value at risk": ["var"],
+        "expected shortfall": ["cvar"],
+        "stress testing": [],
+        "scenario analysis": [],
+        "monte carlo simulation": ["monte carlo"],
+        "basel iii": ["basel"],
+        "ccar": [],
+        "dfast": [],
+        "frtb": [],
+        "cecl": [],
+        "ifrs 9": [],
+        "probability of default": [],
+        "loss given default": [],
+        "exposure at default": [],
+        "credit scoring": [],
+        "counterparty credit risk": [],
+        "risk appetite framework": [],
+        "key risk indicators": ["kris"],
+        "rcsa": ["risk and control self-assessment"],
+        "internal controls": [],
+        "sox": ["sarbanes-oxley"],
+        "aml": ["anti-money laundering"],
+        "kyc": ["know your customer"],
+        "customer due diligence": ["cdd"],
+        "enhanced due diligence": ["edd"],
+        "sanctions screening": ["ofac"],
+        "transaction monitoring": [],
+        "fraud detection": [],
+        "bank secrecy act": ["bsa"],
+        "regulatory reporting": [],
+        "compliance testing": [],
+        "internal audit": [],
+        "finra": [],
+        "dodd-frank": [],
+        "mifid ii": [],
+        "gdpr": [],
+        "python": [],
+        "r programming": ["rstudio"],
+        "sql": [],
+        "sas": [],
+        "matlab": [],
+        "excel": ["microsoft excel"],
+        "vba": [],
+        "tableau": [],
+        "power bi": [],
+        "actimize": ["nice actimize"],
+        "world-check": [],
+        "frm": ["financial risk manager"],
+        "prm": [],
+        "cams": [],
+    },
+    "fintech": {
+        "payments": ["payment processing"],
+        "card networks": [],
+        "ach": [],
+        "wire transfers": [],
+        "real-time payments": ["rtp", "fednow"],
+        "swift": [],
+        "iso 20022": [],
+        "open banking": [],
+        "apis": ["api", "rest api", "rest apis"],
+        "blockchain": [],
+        "cryptocurrency": ["crypto"],
+        "defi": ["decentralized finance"],
+        "stablecoins": ["stablecoin"],
+        "smart contracts": [],
+        "solidity": [],
+        "digital wallets": ["mobile payments"],
+        "digital lending": [],
+        "credit scoring": [],
+        "fraud detection": [],
+        "kyc": ["know your customer"],
+        "aml": ["anti-money laundering"],
+        "regtech": [],
+        "robo-advisors": ["robo-advisor"],
+        "embedded finance": [],
+        "banking-as-a-service": ["baas"],
+        "payment reconciliation": ["reconciliation"],
+        "pci dss": ["pci"],
+        "data analysis": [],
+        "sql": [],
+        "python": [],
+        "pandas": [],
+        "r programming": ["rstudio"],
+        "javascript": [],
+        "java": [],
+        "tableau": [],
+        "power bi": [],
+        "looker": [],
+        "excel": ["microsoft excel"],
+        "machine learning": [],
+        "a/b testing": ["ab testing"],
+        "product analytics": [],
+        "cohort analysis": [],
+        "unit economics": [],
+        "customer acquisition cost": ["cac"],
+        "lifetime value": ["ltv/cac", "customer lifetime value"],
+        "churn": ["churn rate"],
+        "aws": ["amazon web services"],
+        "gcp": ["google cloud"],
+        "azure": [],
+        "stripe": [],
+        "plaid": [],
+        "snowflake": [],
+        "dbt": [],
+        "jira": [],
+        "agile": [],
+        "product management": [],
+    },
+    "real estate finance": {
+        "argus": ["argus enterprise"],
+        "real estate financial modeling": [],
+        "pro forma": ["pro formas"],
+        "underwriting": [],
+        "acquisition underwriting": [],
+        "cap rate": ["capitalization rate", "cap rates"],
+        "noi": ["net operating income"],
+        "irr": ["internal rate of return"],
+        "npv": ["net present value"],
+        "cash-on-cash return": ["cash on cash"],
+        "equity multiple": [],
+        "debt service coverage ratio": ["dscr"],
+        "loan-to-value": [],
+        "debt yield": [],
+        "rent roll": ["rent rolls"],
+        "lease analysis": ["lease abstracts"],
+        "net effective rent": [],
+        "tenant improvements": [],
+        "absorption": [],
+        "vacancy analysis": [],
+        "lease-up analysis": [],
+        "dcf": ["discounted cash flow"],
+        "sensitivity analysis": [],
+        "distribution waterfall": ["waterfall", "jv waterfall"],
+        "joint venture structuring": [],
+        "development modeling": [],
+        "construction loans": ["construction lending"],
+        "dispositions": [],
+        "refinancing": [],
+        "bridge loans": [],
+        "loan sizing": [],
+        "sources and uses": [],
+        "capital stack": [],
+        "mezzanine debt": ["mezzanine"],
+        "preferred equity": [],
+        "cmbs": [],
+        "reits": ["reit"],
+        "1031 exchange": [],
+        "comparable sales analysis": ["sales comps"],
+        "rent comps": [],
+        "appraisal": [],
+        "valuation": ["valuations"],
+        "gross rent multiplier": [],
+        "financial modeling": ["financial model", "financial models"],
+        "costar": [],
+        "real capital analytics": [],
+        "yardi": [],
+        "excel": ["microsoft excel"],
+        "powerpoint": [],
+        "operating budgets": [],
+        "capex budgeting": [],
+        "property valuation": [],
+    },
+}
