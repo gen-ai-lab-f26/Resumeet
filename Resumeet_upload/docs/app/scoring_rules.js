@@ -324,6 +324,11 @@ window.SCORING_RULES = {
   "budgeting",
   "variance analysis"
  ],
+ "ACHIEVEMENT_CREDIT": {
+  "quantified": 1.0,
+  "recognition": 1.0,
+  "unquantified": 0.5
+ },
  "ACHIEVEMENT_SIGNALS": {
   "result_phrases": [
    "resulting in",
@@ -333,7 +338,14 @@ window.SCORING_RULES = {
    "to increase",
    "to improve",
    "so that",
-   "enabling"
+   "enabling",
+   "adopted by",
+   "added to the portfolio",
+   "added to the fund",
+   "approved by",
+   "invested in by",
+   "outperformed",
+   "outperforming"
   ],
   "outcome_verbs": [
    "increased",
@@ -345,7 +357,25 @@ window.SCORING_RULES = {
    "exceeded",
    "secured",
    "generated",
-   "improved"
+   "improved",
+   "boosted",
+   "doubled",
+   "tripled",
+   "raised",
+   "drove",
+   "achieved",
+   "delivered",
+   "accelerated",
+   "expanded",
+   "lowered",
+   "decreased",
+   "eliminated",
+   "outperformed",
+   "beat",
+   "closed",
+   "earned",
+   "captured",
+   "returned"
   ],
   "recognition_words": [
    "awarded",
@@ -356,9 +386,26 @@ window.SCORING_RULES = {
    "first place",
    "finalist",
    "recognized",
-   "honored"
+   "honored",
+   "\\b(?:1st|2nd|3rd|second|third)\\s+place",
+   "winner",
+   "winning",
+   "champion",
+   "semifinalist",
+   "semi-finalist",
+   "award",
+   "scholarship"
   ]
  },
+ "QUANTIFIED_RESULT_PATTERNS": [
+  "\\d[\\d,.]*\\s*(?:%|percent|x|k|m|mm|bn|b)?\\s*(?:faster|quicker|higher|lower|more|fewer|less|greater|better|cheaper|shorter|increase|decrease|reduction|growth|improvement|savings|uplift|return)\\b",
+  "\\bby\\s+(?:\\$\\s?\\d[\\d,.]*\\s*(?:k|m|mm|bn|b|million|billion)?|\\d[\\d,.]*\\s*(?:%|percent|x|bps|basis points))",
+  "\\bfrom\\s+\\$?\\d[\\d,.]*\\s*(?:%|k|m|b)?\\s+to\\s+\\$?\\d",
+  "\\b(?:saving|savings of|growth of|increase of|reduction of|decrease of|return of)\\s+\\$?\\d",
+  "\\$\\s?\\d[\\d,.]*\\s*(?:k|m|mm|bn|b|million|billion)?\\s+(?:in|of)\\s+(?:savings|cost savings|revenue|profit|sales|funding|capital|new business|aum)",
+  "\\d[\\d,.]*\\s*%\\)?\\s*(?:upside|downside|irr|return|returns|alpha|yield)\\b",
+  "\\(\\s*[-+]\\s?\\d[\\d,.]*\\s*%\\s*\\)"
+ ],
  "FIRST_BULLETS_PER_ROLE": 2,
  "SKIM_BULLET_WEIGHT": 1.5,
  "OTHER_BULLET_WEIGHT": 1.0,
@@ -377,9 +424,196 @@ window.SCORING_RULES = {
   "education section with school name",
   "clear section headers"
  ],
- "TITLE_KEYWORD_WEIGHT": 2.0,
- "BULLET_KEYWORD_WEIGHT": 1.0,
- "RELEVANCE_TOP_ROLES": 3,
+ "RELEVANCE_LEVEL_SCORES": {
+  "direct": 100,
+  "related": 70,
+  "some": 40,
+  "none": 0
+ },
+ "RELEVANCE_EXTRA_ENTRY_BONUS": 10,
+ "RELATED_TITLE_TERMS": 1,
+ "RELATED_BULLET_TERMS": 2,
+ "RELEVANCE_GENERIC_TERMS": [
+  "excel",
+  "powerpoint",
+  "sql",
+  "python",
+  "tableau",
+  "vba",
+  "java",
+  "javascript",
+  "c++",
+  "matlab",
+  "sas",
+  "r",
+  "numpy",
+  "pandas",
+  "aws",
+  "azure",
+  "gcp",
+  "jira",
+  "agile",
+  "salesforce",
+  "crm",
+  "snowflake",
+  "dbt",
+  "looker",
+  "sap",
+  "oracle",
+  "workday",
+  "apis",
+  "netsuite",
+  "quickbooks",
+  "power bi",
+  "alteryx",
+  "accounting",
+  "budgeting",
+  "forecasting",
+  "churn",
+  "options",
+  "duration",
+  "guidance",
+  "runway",
+  "alpha",
+  "absorption",
+  "affinity",
+  "catalysts",
+  "trusts",
+  "repo",
+  "vesting",
+  "dilution",
+  "appraisal",
+  "suitability",
+  "futures",
+  "swift",
+  "payments",
+  "esg",
+  "gdpr",
+  "blockchain",
+  "stripe"
+ ],
+ "ROLE_TITLE_KEYWORDS": {
+  "investment banking": [
+   "investment banking",
+   "investment bank",
+   "ib analyst",
+   "ib intern"
+  ],
+  "private equity": [
+   "private equity",
+   "pe analyst",
+   "pe intern"
+  ],
+  "venture capital": [
+   "venture capital",
+   "vc analyst",
+   "vc intern"
+  ],
+  "equity research": [
+   "equity research"
+  ],
+  "sales & trading": [
+   "sales & trading",
+   "sales and trading",
+   "s&t",
+   "trading",
+   "trader"
+  ],
+  "capital markets": [
+   "capital markets",
+   "ecm",
+   "dcm"
+  ],
+  "m&a": [
+   "m&a",
+   "mergers and acquisitions",
+   "mergers & acquisitions"
+  ],
+  "leveraged finance": [
+   "leveraged finance",
+   "levfin"
+  ],
+  "restructuring": [
+   "restructuring"
+  ],
+  "asset management": [
+   "asset management",
+   "investment management",
+   "portfolio management"
+  ],
+  "wealth management": [
+   "wealth management",
+   "private wealth",
+   "private banking",
+   "financial advisor"
+  ],
+  "hedge fund": [
+   "hedge fund"
+  ],
+  "corporate finance": [
+   "corporate finance",
+   "fp&a",
+   "financial planning"
+  ],
+  "real estate": [
+   "real estate",
+   "reit"
+  ],
+  "credit": [
+   "credit analyst",
+   "credit research",
+   "private credit"
+  ],
+  "risk": [
+   "risk management",
+   "risk analyst"
+  ],
+  "commercial banking": [
+   "commercial banking",
+   "commercial bank",
+   "corporate banking",
+   "commercial lending"
+  ],
+  "fintech": [
+   "fintech",
+   "financial technology",
+   "payments"
+  ]
+ },
+ "PAST_TITLE_MARKERS": [
+  "prior experience",
+  "previous experience",
+  "experience in",
+  "experience as",
+  "background in",
+  "prior internship",
+  "previous internship",
+  "internship experience"
+ ],
+ "FINANCE_NAME_ROOTS": [
+  "invest",
+  "ventur",
+  "capital",
+  "fund",
+  "equit",
+  "credit",
+  "distress",
+  "securit",
+  "market",
+  "trad",
+  "asset",
+  "wealth",
+  "financ",
+  "bank",
+  "portfolio",
+  "valuat",
+  "deal",
+  "treasur",
+  "fintech",
+  "quant",
+  "hedge",
+  "acquisition"
+ ],
  "MIN_SCORE": 1,
  "MAX_SCORE": 10,
  "PERCENT_TO_SCORE_DIVISOR": 10,
@@ -467,7 +701,11 @@ window.SCORING_RULES = {
   "ideally",
   "desired"
  ],
- "REQUIRED_SKILLS_MIN_PERCENT": 50,
+ "SKILL_IMPORTANCE_WEIGHTS": {
+  "required": 3,
+  "preferred": 2,
+  "mentioned": 1
+ },
  "CLASS_YEAR_PHRASES": [
   "class of",
   "graduating",
@@ -536,15 +774,11 @@ window.SCORING_RULES = {
   "quantitative field",
   "quantitative discipline"
  ],
- "RELATED_MAJOR_CREDIT": 0.5,
  "ANY_MAJOR_PHRASES": [
   "all majors",
   "any major",
   "all academic backgrounds"
  ],
- "GPA_NEAR_MISS_MARGIN": 0.2,
- "GPA_NEAR_MISS_CREDIT": 0.5,
- "GPA_NOT_LISTED_CREDIT": 0.3,
  "CERTIFICATIONS": {
   "SIE": [
    "sie",
@@ -603,11 +837,6 @@ window.SCORING_RULES = {
   "investment committee",
   "equity research club",
   "portfolio manager"
- ],
- "INVOLVEMENT_CREDIT_BY_COUNT": [
-  0,
-  60,
-  100
  ],
  "SECTORS": {
   "technology, media & telecom": [
@@ -675,18 +904,11 @@ window.SCORING_RULES = {
   ]
  },
  "CRITERIA_WEIGHTS": {
+  "action_verbs": 20,
+  "metrics": 20,
   "skills_match": 20,
-  "experience_relevance": 15,
-  "required_skills": 15,
-  "class_year": 8,
-  "major": 5,
-  "gpa": 4,
-  "sector_fit": 3,
-  "certifications": 3,
-  "finance_involvement": 7,
-  "action_verbs": 7,
-  "metrics": 6,
-  "achievements": 7
+  "achievements": 20,
+  "experience_relevance": 20
  },
  "MATCH_TIERS": [
   [
@@ -702,14 +924,7 @@ window.SCORING_RULES = {
    "Unlikely match"
   ]
  ],
- "DEALBREAKER_CAPS": {
-  "sponsorship": 29,
-  "required_skills": 69,
-  "class_year": 69,
-  "gpa": 69,
-  "role_type": 69,
-  "work_style": 69
- },
+ "DEALBREAKER_SCORE": 0,
  "NO_SPONSORSHIP_PHRASES": [
   "unable to sponsor",
   "not able to sponsor",
@@ -782,5 +997,1572 @@ window.SCORING_RULES = {
   "full",
   "time",
   "part"
- ]
+ ],
+ "POSTING_SKILLS_SHARE": 0.9,
+ "WORD_BANK_SHARE": 0.1,
+ "WORD_BANK_FULL_CREDIT_AT": 10,
+ "ROLE_AREA_TO_BANK": {
+  "investment banking": "investment banking",
+  "capital markets": "investment banking",
+  "m&a": "investment banking",
+  "leveraged finance": "investment banking",
+  "restructuring": "investment banking",
+  "sales & trading": "sales & trading",
+  "asset management": "asset management",
+  "private equity": "private equity",
+  "venture capital": "venture capital",
+  "hedge fund": "hedge funds",
+  "equity research": "equity research",
+  "corporate finance": "corporate finance",
+  "wealth management": "wealth management",
+  "commercial banking": "commercial banking",
+  "credit": "commercial banking",
+  "risk": "risk & compliance",
+  "fintech": "fintech",
+  "real estate": "real estate finance"
+ },
+ "INTEREST_TO_BANK": {
+  "Investment banking": "investment banking",
+  "Sales & trading": "sales & trading",
+  "Asset management": "asset management",
+  "Private equity": "private equity",
+  "Venture capital": "venture capital",
+  "Hedge funds": "hedge funds",
+  "Equity research": "equity research",
+  "Corporate finance": "corporate finance",
+  "Wealth management": "wealth management",
+  "Commercial banking": "commercial banking",
+  "Risk & compliance": "risk & compliance",
+  "Fintech": "fintech",
+  "Real estate finance": "real estate finance"
+ },
+ "ROLE_SKILL_BANKS": {
+  "investment banking": {
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model",
+    "three-statement modeling"
+   ],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "precedent transactions": [
+    "precedent transaction analysis",
+    "transaction comps"
+   ],
+   "lbo": [
+    "leveraged buyout",
+    "lbo model"
+   ],
+   "merger model": [
+    "accretion/dilution",
+    "accretion dilution",
+    "accretion-dilution"
+   ],
+   "sum-of-the-parts": [
+    "sum of the parts",
+    "sotp"
+   ],
+   "sensitivity analysis": [
+    "sensitivity tables"
+   ],
+   "scenario analysis": [],
+   "wacc": [
+    "weighted average cost of capital"
+   ],
+   "terminal value": [],
+   "enterprise value": [
+    "ev/ebitda"
+   ],
+   "ebitda": [],
+   "free cash flow": [
+    "unlevered free cash flow",
+    "fcf"
+   ],
+   "working capital": [],
+   "capital structure": [],
+   "debt schedule": [],
+   "irr": [
+    "internal rate of return"
+   ],
+   "moic": [],
+   "football field": [],
+   "synergy analysis": [
+    "synergies"
+   ],
+   "purchase price allocation": [],
+   "net debt": [],
+   "credit metrics": [
+    "leverage ratio"
+   ],
+   "dividend discount model": [
+    "ddm"
+   ],
+   "pitch materials": [
+    "pitch book",
+    "pitch books",
+    "pitch deck",
+    "pitch decks"
+   ],
+   "confidential information memorandum": [
+    "cim",
+    "cims"
+   ],
+   "teaser": [
+    "teasers"
+   ],
+   "management presentation": [],
+   "buyer list": [
+    "buyers list"
+   ],
+   "data room": [
+    "virtual data room",
+    "vdr"
+   ],
+   "due diligence": [
+    "diligence"
+   ],
+   "fairness opinion": [],
+   "m&a": [
+    "mergers and acquisitions",
+    "mergers & acquisitions"
+   ],
+   "ipo": [
+    "initial public offering"
+   ],
+   "follow-on offering": [],
+   "equity capital markets": [
+    "ecm"
+   ],
+   "debt capital markets": [
+    "dcm"
+   ],
+   "leveraged finance": [],
+   "high yield": [
+    "high-yield bonds"
+   ],
+   "restructuring": [],
+   "spin-off": [
+    "spinoff"
+   ],
+   "roadshow": [],
+   "bookbuilding": [
+    "book building"
+   ],
+   "underwriting": [],
+   "credit analysis": [],
+   "financial statements": [
+    "income statement",
+    "balance sheet",
+    "cash flow statement"
+   ],
+   "accounting": [],
+   "gaap": [],
+   "ifrs": [],
+   "sec filings": [
+    "10-k",
+    "10-q",
+    "8-k"
+   ],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "vba": [],
+   "capital iq": [
+    "capiq",
+    "s&p capital iq"
+   ],
+   "factset": [],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "pitchbook": [],
+   "dealogic": [],
+   "refinitiv": [
+    "thomson reuters eikon",
+    "lseg workspace"
+   ]
+  },
+  "sales & trading": {
+   "fixed income": [],
+   "equities": [],
+   "derivatives": [],
+   "options": [
+    "options trading"
+   ],
+   "futures": [],
+   "forwards": [],
+   "swaps": [
+    "interest rate swaps"
+   ],
+   "credit default swaps": [
+    "cds"
+   ],
+   "swaptions": [],
+   "caps and floors": [],
+   "fx": [
+    "foreign exchange"
+   ],
+   "commodities": [],
+   "rates trading": [],
+   "treasuries": [
+    "us treasuries",
+    "treasury bonds"
+   ],
+   "corporate bonds": [],
+   "municipal bonds": [
+    "munis"
+   ],
+   "mortgage-backed securities": [
+    "mbs"
+   ],
+   "asset-backed securities": [],
+   "structured products": [],
+   "convertible bonds": [
+    "convertibles"
+   ],
+   "etfs": [
+    "etf",
+    "exchange-traded funds"
+   ],
+   "option greeks": [
+    "greeks"
+   ],
+   "delta hedging": [],
+   "black-scholes": [
+    "black scholes"
+   ],
+   "binomial model": [
+    "binomial tree",
+    "binomial trees"
+   ],
+   "monte carlo simulation": [
+    "monte carlo"
+   ],
+   "implied volatility": [
+    "volatility surface",
+    "vol surface"
+   ],
+   "volatility trading": [],
+   "duration": [
+    "modified duration"
+   ],
+   "convexity": [],
+   "yield curve": [],
+   "bond pricing": [],
+   "dv01": [
+    "pv01"
+   ],
+   "relative value": [],
+   "market making": [],
+   "market microstructure": [],
+   "algorithmic trading": [
+    "algo trading"
+   ],
+   "electronic trading": [],
+   "p&l attribution": [
+    "pnl attribution"
+   ],
+   "value at risk": [
+    "var"
+   ],
+   "stress testing": [],
+   "hedging": [],
+   "arbitrage": [],
+   "repo": [
+    "repurchase agreements"
+   ],
+   "securities lending": [],
+   "prime brokerage": [],
+   "macroeconomics": [
+    "macro analysis",
+    "macroeconomic analysis"
+   ],
+   "technical analysis": [],
+   "hull-white": [],
+   "sabr": [],
+   "heston model": [],
+   "python": [],
+   "pandas": [],
+   "numpy": [],
+   "sql": [],
+   "matlab": [],
+   "c++": [],
+   "kdb+": [],
+   "vba": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "tradeweb": [],
+   "series 7": [],
+   "series 63": [],
+   "series 57": []
+  },
+  "asset management": {
+   "portfolio construction": [],
+   "portfolio management": [],
+   "asset allocation": [
+    "strategic asset allocation",
+    "tactical asset allocation"
+   ],
+   "performance attribution": [
+    "brinson attribution",
+    "attribution analysis"
+   ],
+   "performance measurement": [],
+   "tracking error": [],
+   "information ratio": [],
+   "sharpe ratio": [],
+   "sortino ratio": [],
+   "alpha": [],
+   "factor investing": [
+    "factor models",
+    "factor analysis",
+    "factor exposure"
+   ],
+   "risk-adjusted returns": [],
+   "benchmarking": [
+    "benchmark analysis"
+   ],
+   "gips": [],
+   "modern portfolio theory": [
+    "mean-variance optimization",
+    "efficient frontier"
+   ],
+   "capm": [],
+   "fixed income analysis": [],
+   "credit research": [],
+   "equity research": [],
+   "fundamental analysis": [],
+   "security selection": [],
+   "due diligence": [
+    "diligence"
+   ],
+   "manager research": [
+    "manager selection"
+   ],
+   "esg": [
+    "esg integration",
+    "sustainable investing"
+   ],
+   "etfs": [
+    "etf",
+    "exchange-traded funds"
+   ],
+   "mutual funds": [],
+   "separately managed accounts": [],
+   "alternative investments": [
+    "alternatives"
+   ],
+   "liability-driven investing": [
+    "ldi"
+   ],
+   "multi-asset": [],
+   "rebalancing": [],
+   "currency hedging": [],
+   "duration": [
+    "modified duration"
+   ],
+   "yield curve": [],
+   "quantitative analysis": [],
+   "backtesting": [],
+   "monte carlo simulation": [
+    "monte carlo"
+   ],
+   "scenario analysis": [],
+   "stress testing": [],
+   "drawdown analysis": [],
+   "value at risk": [
+    "var"
+   ],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "valuation": [
+    "valuations"
+   ],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "investment memo": [
+    "investment memos"
+   ],
+   "macroeconomics": [
+    "macro analysis",
+    "macroeconomic analysis"
+   ],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "factset": [],
+   "morningstar direct": [
+    "morningstar"
+   ],
+   "aladdin": [
+    "blackrock aladdin"
+   ],
+   "charles river": [
+    "charles river ims"
+   ],
+   "msci barra": [
+    "barra"
+   ],
+   "axioma": [],
+   "python": [],
+   "r programming": [
+    "rstudio"
+   ],
+   "sql": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "vba": [],
+   "tableau": [],
+   "power bi": [],
+   "cfa": [],
+   "caia": []
+  },
+  "private equity": {
+   "lbo": [
+    "leveraged buyout",
+    "lbo model"
+   ],
+   "paper lbo": [],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model"
+   ],
+   "operating model": [],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "precedent transactions": [
+    "precedent transaction analysis",
+    "transaction comps"
+   ],
+   "returns analysis": [],
+   "irr": [
+    "internal rate of return"
+   ],
+   "moic": [],
+   "value creation plan": [
+    "value creation"
+   ],
+   "due diligence": [
+    "diligence"
+   ],
+   "commercial due diligence": [],
+   "financial due diligence": [],
+   "quality of earnings": [
+    "qoe"
+   ],
+   "investment committee memo": [
+    "ic memo",
+    "investment memo"
+   ],
+   "deal sourcing": [],
+   "add-on acquisitions": [
+    "add-ons",
+    "bolt-on acquisitions"
+   ],
+   "buy-and-build": [],
+   "portfolio monitoring": [
+    "portfolio company monitoring"
+   ],
+   "kpi tracking": [
+    "kpi dashboards"
+   ],
+   "exit analysis": [
+    "exit strategy"
+   ],
+   "dividend recapitalization": [
+    "dividend recap"
+   ],
+   "capital structure": [],
+   "debt schedule": [],
+   "senior debt": [],
+   "mezzanine debt": [
+    "mezzanine"
+   ],
+   "unitranche": [],
+   "covenants": [],
+   "working capital": [],
+   "ebitda": [],
+   "adjusted ebitda": [],
+   "free cash flow": [
+    "unlevered free cash flow",
+    "fcf"
+   ],
+   "sensitivity analysis": [
+    "sensitivity tables"
+   ],
+   "scenario analysis": [],
+   "confidential information memorandum": [
+    "cim",
+    "cims"
+   ],
+   "data room": [
+    "virtual data room",
+    "vdr"
+   ],
+   "letter of intent": [
+    "loi"
+   ],
+   "term sheet": [
+    "term sheets"
+   ],
+   "purchase agreement": [
+    "stock purchase agreement",
+    "spa"
+   ],
+   "industry research": [],
+   "market sizing": [
+    "tam"
+   ],
+   "carve-outs": [
+    "carve-out"
+   ],
+   "growth equity": [],
+   "secondaries": [
+    "secondary transactions"
+   ],
+   "fund of funds": [],
+   "lp reporting": [
+    "limited partner reporting",
+    "investor reporting"
+   ],
+   "distribution waterfall": [
+    "carried interest"
+   ],
+   "j-curve": [],
+   "capital calls": [],
+   "net asset value": [
+    "nav"
+   ],
+   "valuation": [
+    "valuations"
+   ],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "accounting": [],
+   "m&a": [
+    "mergers and acquisitions",
+    "mergers & acquisitions"
+   ],
+   "pitchbook": [],
+   "capital iq": [
+    "capiq",
+    "s&p capital iq"
+   ],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "preqin": [],
+   "factset": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "vba": []
+  },
+  "venture capital": {
+   "cap table": [
+    "cap tables",
+    "capitalization table"
+   ],
+   "term sheet": [
+    "term sheets"
+   ],
+   "pre-money valuation": [
+    "pre-money"
+   ],
+   "post-money valuation": [
+    "post-money"
+   ],
+   "dilution": [],
+   "liquidation preference": [
+    "liquidation preferences"
+   ],
+   "pro rata rights": [],
+   "convertible notes": [
+    "convertible note"
+   ],
+   "simple agreement for future equity": [
+    "safe notes"
+   ],
+   "anti-dilution": [],
+   "option pool": [],
+   "vesting": [],
+   "unit economics": [],
+   "customer acquisition cost": [
+    "cac"
+   ],
+   "lifetime value": [
+    "ltv/cac",
+    "customer lifetime value",
+    "clv"
+   ],
+   "churn": [
+    "churn rate"
+   ],
+   "arr": [
+    "annual recurring revenue"
+   ],
+   "mrr": [
+    "monthly recurring revenue"
+   ],
+   "burn rate": [],
+   "runway": [],
+   "gross margin": [],
+   "cohort analysis": [],
+   "saas metrics": [],
+   "net revenue retention": [
+    "nrr",
+    "net dollar retention"
+   ],
+   "market sizing": [
+    "tam",
+    "sam",
+    "som",
+    "total addressable market"
+   ],
+   "market mapping": [],
+   "competitive analysis": [
+    "competitive landscape"
+   ],
+   "deal sourcing": [],
+   "due diligence": [
+    "diligence"
+   ],
+   "investment memo": [
+    "investment memos"
+   ],
+   "portfolio monitoring": [],
+   "product-market fit": [],
+   "go-to-market": [
+    "gtm"
+   ],
+   "business model analysis": [],
+   "revenue forecasting": [],
+   "seed rounds": [
+    "seed round",
+    "seed-stage"
+   ],
+   "series a": [],
+   "venture debt": [],
+   "exit analysis": [],
+   "ipo": [
+    "initial public offering"
+   ],
+   "m&a": [
+    "mergers and acquisitions",
+    "mergers & acquisitions"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "valuation": [
+    "valuations"
+   ],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "pitchbook": [],
+   "crunchbase": [],
+   "cb insights": [],
+   "carta": [],
+   "affinity": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "google sheets": [],
+   "sql": [],
+   "python": [],
+   "tableau": []
+  },
+  "hedge funds": {
+   "long/short equity": [
+    "long short equity",
+    "long-short equity"
+   ],
+   "short selling": [
+    "short thesis",
+    "short-side analysis"
+   ],
+   "event-driven": [],
+   "merger arbitrage": [
+    "risk arbitrage"
+   ],
+   "distressed debt": [
+    "distressed investing"
+   ],
+   "global macro": [],
+   "relative value": [],
+   "statistical arbitrage": [
+    "stat arb"
+   ],
+   "convertible arbitrage": [],
+   "systematic trading": [],
+   "backtesting": [],
+   "alpha": [],
+   "factor models": [],
+   "risk models": [],
+   "portfolio construction": [],
+   "position sizing": [],
+   "value at risk": [
+    "var"
+   ],
+   "stress testing": [],
+   "drawdown analysis": [],
+   "sharpe ratio": [],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model"
+   ],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "sum-of-the-parts": [
+    "sum of the parts",
+    "sotp"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "earnings model": [
+    "earnings models"
+   ],
+   "channel checks": [],
+   "expert networks": [
+    "expert calls"
+   ],
+   "alternative data": [],
+   "sentiment analysis": [],
+   "catalysts": [
+    "catalyst analysis"
+   ],
+   "forensic accounting": [],
+   "investment thesis": [],
+   "fundamental analysis": [],
+   "options": [],
+   "derivatives": [],
+   "futures": [],
+   "credit default swaps": [
+    "cds"
+   ],
+   "volatility trading": [],
+   "fixed income": [],
+   "credit analysis": [],
+   "macroeconomics": [
+    "macro analysis",
+    "macroeconomic analysis"
+   ],
+   "technical analysis": [],
+   "prime brokerage": [],
+   "securities lending": [],
+   "machine learning": [],
+   "time series analysis": [],
+   "regression analysis": [],
+   "monte carlo simulation": [
+    "monte carlo"
+   ],
+   "python": [],
+   "pandas": [],
+   "numpy": [],
+   "r programming": [
+    "rstudio"
+   ],
+   "sql": [],
+   "matlab": [],
+   "c++": [],
+   "quantconnect": [],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "factset": [],
+   "capital iq": [
+    "capiq",
+    "s&p capital iq"
+   ],
+   "excel": [
+    "microsoft excel"
+   ],
+   "vba": []
+  },
+  "equity research": {
+   "earnings model": [
+    "earnings models"
+   ],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model"
+   ],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "comparable company analysis": [
+    "trading comps",
+    "comparable companies",
+    "comps"
+   ],
+   "sum-of-the-parts": [
+    "sum of the parts",
+    "sotp"
+   ],
+   "multiples analysis": [
+    "trading multiples",
+    "valuation multiples"
+   ],
+   "price target": [
+    "price targets"
+   ],
+   "initiating coverage": [
+    "initiation report",
+    "initiations"
+   ],
+   "earnings preview": [
+    "earnings previews"
+   ],
+   "earnings notes": [],
+   "research report": [
+    "research reports",
+    "equity research reports"
+   ],
+   "industry analysis": [
+    "industry research"
+   ],
+   "sector coverage": [],
+   "valuation": [
+    "valuations"
+   ],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "financial statements": [
+    "income statement",
+    "balance sheet",
+    "cash flow statement"
+   ],
+   "accounting": [],
+   "gaap": [],
+   "sec filings": [
+    "10-k",
+    "10-q",
+    "8-k"
+   ],
+   "consensus estimates": [
+    "street estimates"
+   ],
+   "guidance": [],
+   "channel checks": [],
+   "expert networks": [
+    "expert calls"
+   ],
+   "ratio analysis": [],
+   "p/e ratio": [
+    "price-to-earnings"
+   ],
+   "peg ratio": [],
+   "dividend discount model": [
+    "ddm"
+   ],
+   "free cash flow": [
+    "fcf"
+   ],
+   "ebitda": [],
+   "margin analysis": [],
+   "revenue build": [
+    "revenue model"
+   ],
+   "unit economics": [],
+   "competitive analysis": [
+    "competitive landscape"
+   ],
+   "swot analysis": [],
+   "porter's five forces": [
+    "porters five forces"
+   ],
+   "thematic research": [],
+   "stock screening": [
+    "quantitative screening"
+   ],
+   "fundamental analysis": [],
+   "macroeconomics": [
+    "macro analysis",
+    "macroeconomic analysis"
+   ],
+   "esg": [],
+   "investment thesis": [],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "factset": [],
+   "capital iq": [
+    "capiq",
+    "s&p capital iq"
+   ],
+   "refinitiv": [
+    "thomson reuters eikon",
+    "lseg workspace"
+   ],
+   "visible alpha": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "vba": [],
+   "python": [],
+   "sql": [],
+   "cfa": [],
+   "series 86": [
+    "series 87"
+   ]
+  },
+  "corporate finance": {
+   "fp&a": [
+    "financial planning and analysis"
+   ],
+   "budgeting": [
+    "budget",
+    "budgets"
+   ],
+   "forecasting": [
+    "rolling forecast",
+    "rolling forecasts",
+    "forecast"
+   ],
+   "variance analysis": [
+    "budget vs actual",
+    "budget vs. actual"
+   ],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "three-statement model": [
+    "3-statement model",
+    "three statement model"
+   ],
+   "driver-based forecasting": [
+    "driver-based modeling"
+   ],
+   "scenario analysis": [],
+   "sensitivity analysis": [],
+   "capital budgeting": [
+    "capex analysis"
+   ],
+   "npv": [
+    "net present value"
+   ],
+   "irr": [
+    "internal rate of return"
+   ],
+   "payback period": [],
+   "wacc": [
+    "weighted average cost of capital"
+   ],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "working capital management": [
+    "working capital"
+   ],
+   "cash flow forecasting": [
+    "cash forecasting"
+   ],
+   "treasury management": [
+    "treasury"
+   ],
+   "liquidity management": [],
+   "capital allocation": [],
+   "cost accounting": [
+    "cost analysis"
+   ],
+   "unit economics": [],
+   "kpi reporting": [
+    "kpi dashboards"
+   ],
+   "management reporting": [],
+   "month-end close": [
+    "month end close"
+   ],
+   "account reconciliation": [
+    "reconciliations"
+   ],
+   "general ledger": [],
+   "gaap": [],
+   "ifrs": [],
+   "accounting": [],
+   "financial statements": [
+    "income statement",
+    "balance sheet",
+    "cash flow statement"
+   ],
+   "revenue recognition": [
+    "asc 606"
+   ],
+   "pricing analysis": [],
+   "profitability analysis": [],
+   "investor relations": [],
+   "post-merger integration": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "sap": [],
+   "oracle": [
+    "oracle financials"
+   ],
+   "hyperion": [
+    "oracle hyperion"
+   ],
+   "netsuite": [],
+   "anaplan": [],
+   "adaptive insights": [
+    "workday adaptive planning"
+   ],
+   "workday": [],
+   "essbase": [],
+   "power bi": [],
+   "tableau": [],
+   "sql": [],
+   "python": [],
+   "vba": [],
+   "alteryx": [],
+   "quickbooks": [],
+   "cpa": []
+  },
+  "wealth management": {
+   "financial planning": [],
+   "retirement planning": [],
+   "estate planning": [],
+   "tax planning": [],
+   "tax-loss harvesting": [],
+   "asset allocation": [],
+   "portfolio management": [],
+   "rebalancing": [
+    "portfolio rebalancing"
+   ],
+   "risk profiling": [
+    "risk tolerance assessment"
+   ],
+   "investment policy statement": [],
+   "insurance planning": [],
+   "trusts": [],
+   "philanthropic planning": [
+    "charitable giving"
+   ],
+   "annuities": [],
+   "401(k)": [
+    "401k"
+   ],
+   "ira": [
+    "roth ira"
+   ],
+   "529 plans": [
+    "529 plan",
+    "education planning"
+   ],
+   "high-net-worth": [
+    "hnw",
+    "uhnw",
+    "ultra-high-net-worth"
+   ],
+   "client onboarding": [],
+   "kyc": [
+    "know your customer"
+   ],
+   "suitability": [],
+   "fiduciary": [],
+   "mutual funds": [],
+   "etfs": [
+    "etf",
+    "exchange-traded funds"
+   ],
+   "fixed income": [],
+   "equities": [],
+   "alternative investments": [
+    "alternatives"
+   ],
+   "structured products": [],
+   "municipal bonds": [
+    "munis"
+   ],
+   "separately managed accounts": [],
+   "modern portfolio theory": [],
+   "monte carlo simulation": [
+    "monte carlo"
+   ],
+   "performance reporting": [],
+   "salesforce": [],
+   "crm": [],
+   "emoney": [
+    "emoney advisor"
+   ],
+   "moneyguidepro": [],
+   "morningstar": [],
+   "orion": [],
+   "envestnet": [],
+   "black diamond": [],
+   "bloomberg": [
+    "bloomberg terminal"
+   ],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "series 7": [],
+   "series 66": [],
+   "series 65": [],
+   "series 63": [],
+   "sie": [],
+   "cfp": [
+    "certified financial planner"
+   ],
+   "chfc": [],
+   "cpwa": [],
+   "cfa": []
+  },
+  "commercial banking": {
+   "credit analysis": [],
+   "underwriting": [],
+   "financial statement spreading": [
+    "spreading financials",
+    "financial spreading"
+   ],
+   "cash flow analysis": [],
+   "global cash flow": [],
+   "debt service coverage ratio": [
+    "dscr",
+    "debt service coverage"
+   ],
+   "leverage ratio": [],
+   "ratio analysis": [],
+   "covenant analysis": [
+    "covenant testing",
+    "covenants"
+   ],
+   "risk rating": [
+    "risk ratings",
+    "risk rating scorecard"
+   ],
+   "loan structuring": [],
+   "term loans": [
+    "term loan"
+   ],
+   "revolving credit facility": [
+    "revolver",
+    "line of credit"
+   ],
+   "asset-based lending": [
+    "abl"
+   ],
+   "commercial real estate lending": [
+    "cre lending"
+   ],
+   "sba lending": [
+    "sba 7(a)",
+    "sba 504"
+   ],
+   "collateral analysis": [
+    "collateral valuation"
+   ],
+   "borrowing base": [],
+   "credit memo": [
+    "credit memos",
+    "credit approval memo"
+   ],
+   "annual credit reviews": [],
+   "loan documentation": [],
+   "syndicated loans": [
+    "loan syndication"
+   ],
+   "kyc": [
+    "know your customer"
+   ],
+   "aml": [
+    "anti-money laundering"
+   ],
+   "cecl": [],
+   "allowance for loan losses": [
+    "alll"
+   ],
+   "probability of default": [],
+   "loss given default": [],
+   "expected loss": [],
+   "treasury management": [
+    "cash management"
+   ],
+   "trade finance": [],
+   "letters of credit": [
+    "letter of credit"
+   ],
+   "industry research": [],
+   "financial statements": [
+    "income statement",
+    "balance sheet",
+    "cash flow statement"
+   ],
+   "accounting": [],
+   "gaap": [],
+   "tax return analysis": [],
+   "sensitivity analysis": [],
+   "stress testing": [],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "ncino": [],
+   "abrigo": [
+    "sageworks"
+   ],
+   "moody's": [
+    "moody's analytics"
+   ],
+   "excel": [
+    "microsoft excel"
+   ],
+   "rma credit risk certification": [
+    "crc"
+   ],
+   "commercial lending": [],
+   "middle market lending": [],
+   "credit risk": [],
+   "loan pricing": [],
+   "portfolio monitoring": [],
+   "equipment financing": [
+    "equipment finance"
+   ],
+   "working capital": [],
+   "ebitda": []
+  },
+  "risk & compliance": {
+   "market risk": [],
+   "credit risk": [],
+   "operational risk": [],
+   "liquidity risk": [],
+   "model risk": [
+    "model validation"
+   ],
+   "value at risk": [
+    "var"
+   ],
+   "expected shortfall": [
+    "cvar"
+   ],
+   "stress testing": [],
+   "scenario analysis": [],
+   "monte carlo simulation": [
+    "monte carlo"
+   ],
+   "basel iii": [
+    "basel"
+   ],
+   "ccar": [],
+   "dfast": [],
+   "frtb": [],
+   "cecl": [],
+   "ifrs 9": [],
+   "probability of default": [],
+   "loss given default": [],
+   "exposure at default": [],
+   "credit scoring": [],
+   "counterparty credit risk": [],
+   "risk appetite framework": [],
+   "key risk indicators": [
+    "kris"
+   ],
+   "rcsa": [
+    "risk and control self-assessment"
+   ],
+   "internal controls": [],
+   "sox": [
+    "sarbanes-oxley"
+   ],
+   "aml": [
+    "anti-money laundering"
+   ],
+   "kyc": [
+    "know your customer"
+   ],
+   "customer due diligence": [
+    "cdd"
+   ],
+   "enhanced due diligence": [
+    "edd"
+   ],
+   "sanctions screening": [
+    "ofac"
+   ],
+   "transaction monitoring": [],
+   "fraud detection": [],
+   "bank secrecy act": [
+    "bsa"
+   ],
+   "regulatory reporting": [],
+   "compliance testing": [],
+   "internal audit": [],
+   "finra": [],
+   "dodd-frank": [],
+   "mifid ii": [],
+   "gdpr": [],
+   "python": [],
+   "r programming": [
+    "rstudio"
+   ],
+   "sql": [],
+   "sas": [],
+   "matlab": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "vba": [],
+   "tableau": [],
+   "power bi": [],
+   "actimize": [
+    "nice actimize"
+   ],
+   "world-check": [],
+   "frm": [
+    "financial risk manager"
+   ],
+   "prm": [],
+   "cams": []
+  },
+  "fintech": {
+   "payments": [
+    "payment processing"
+   ],
+   "card networks": [],
+   "ach": [],
+   "wire transfers": [],
+   "real-time payments": [
+    "rtp",
+    "fednow"
+   ],
+   "swift": [],
+   "iso 20022": [],
+   "open banking": [],
+   "apis": [
+    "api",
+    "rest api",
+    "rest apis"
+   ],
+   "blockchain": [],
+   "cryptocurrency": [
+    "crypto"
+   ],
+   "defi": [
+    "decentralized finance"
+   ],
+   "stablecoins": [
+    "stablecoin"
+   ],
+   "smart contracts": [],
+   "solidity": [],
+   "digital wallets": [
+    "mobile payments"
+   ],
+   "digital lending": [],
+   "credit scoring": [],
+   "fraud detection": [],
+   "kyc": [
+    "know your customer"
+   ],
+   "aml": [
+    "anti-money laundering"
+   ],
+   "regtech": [],
+   "robo-advisors": [
+    "robo-advisor"
+   ],
+   "embedded finance": [],
+   "banking-as-a-service": [
+    "baas"
+   ],
+   "payment reconciliation": [
+    "reconciliation"
+   ],
+   "pci dss": [
+    "pci"
+   ],
+   "data analysis": [],
+   "sql": [],
+   "python": [],
+   "pandas": [],
+   "r programming": [
+    "rstudio"
+   ],
+   "javascript": [],
+   "java": [],
+   "tableau": [],
+   "power bi": [],
+   "looker": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "machine learning": [],
+   "a/b testing": [
+    "ab testing"
+   ],
+   "product analytics": [],
+   "cohort analysis": [],
+   "unit economics": [],
+   "customer acquisition cost": [
+    "cac"
+   ],
+   "lifetime value": [
+    "ltv/cac",
+    "customer lifetime value"
+   ],
+   "churn": [
+    "churn rate"
+   ],
+   "aws": [
+    "amazon web services"
+   ],
+   "gcp": [
+    "google cloud"
+   ],
+   "azure": [],
+   "stripe": [],
+   "plaid": [],
+   "snowflake": [],
+   "dbt": [],
+   "jira": [],
+   "agile": [],
+   "product management": []
+  },
+  "real estate finance": {
+   "argus": [
+    "argus enterprise"
+   ],
+   "real estate financial modeling": [],
+   "pro forma": [
+    "pro formas"
+   ],
+   "underwriting": [],
+   "acquisition underwriting": [],
+   "cap rate": [
+    "capitalization rate",
+    "cap rates"
+   ],
+   "noi": [
+    "net operating income"
+   ],
+   "irr": [
+    "internal rate of return"
+   ],
+   "npv": [
+    "net present value"
+   ],
+   "cash-on-cash return": [
+    "cash on cash"
+   ],
+   "equity multiple": [],
+   "debt service coverage ratio": [
+    "dscr"
+   ],
+   "loan-to-value": [],
+   "debt yield": [],
+   "rent roll": [
+    "rent rolls"
+   ],
+   "lease analysis": [
+    "lease abstracts"
+   ],
+   "net effective rent": [],
+   "tenant improvements": [],
+   "absorption": [],
+   "vacancy analysis": [],
+   "lease-up analysis": [],
+   "dcf": [
+    "discounted cash flow"
+   ],
+   "sensitivity analysis": [],
+   "distribution waterfall": [
+    "waterfall",
+    "jv waterfall"
+   ],
+   "joint venture structuring": [],
+   "development modeling": [],
+   "construction loans": [
+    "construction lending"
+   ],
+   "dispositions": [],
+   "refinancing": [],
+   "bridge loans": [],
+   "loan sizing": [],
+   "sources and uses": [],
+   "capital stack": [],
+   "mezzanine debt": [
+    "mezzanine"
+   ],
+   "preferred equity": [],
+   "cmbs": [],
+   "reits": [
+    "reit"
+   ],
+   "1031 exchange": [],
+   "comparable sales analysis": [
+    "sales comps"
+   ],
+   "rent comps": [],
+   "appraisal": [],
+   "valuation": [
+    "valuations"
+   ],
+   "gross rent multiplier": [],
+   "financial modeling": [
+    "financial model",
+    "financial models"
+   ],
+   "costar": [],
+   "real capital analytics": [],
+   "yardi": [],
+   "excel": [
+    "microsoft excel"
+   ],
+   "powerpoint": [],
+   "operating budgets": [],
+   "capex budgeting": [],
+   "property valuation": []
+  }
+ }
 };

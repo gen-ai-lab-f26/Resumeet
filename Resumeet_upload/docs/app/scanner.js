@@ -39,11 +39,24 @@
     excel: "Excel", powerpoint: "PowerPoint", bloomberg: "Bloomberg", "capital iq": "Capital IQ",
     factset: "FactSet", tableau: "Tableau", python: "Python", sql: "SQL", vba: "VBA",
     dcf: "DCF", lbo: "LBO", "m&a": "M&A", gaap: "GAAP",
+    pitchbook: "PitchBook", ebitda: "EBITDA", irr: "IRR", moic: "MOIC", wacc: "WACC", npv: "NPV",
+    ifrs: "IFRS", ipo: "IPO", "fp&a": "FP&A", noi: "NOI", argus: "ARGUS", arr: "ARR", mrr: "MRR",
+    kyc: "KYC", aml: "AML", cecl: "CECL", sap: "SAP", "power bi": "Power BI", fx: "FX", etfs: "ETFs",
+    "sec filings": "SEC filings", "c++": "C++", r: "R",
   };
   const show = (skill) => SKILL_DISPLAY[skill] || skill;
 
+  // Other wordings of a skill: SKILL_SYNONYMS plus the role word banks
+  // (section 20), merged once.
+  let bankSynonyms = null;
   function skillVariants(skill) {
-    return [skill, ...((rules().SKILL_SYNONYMS || {})[skill] || [])];
+    if (!bankSynonyms) {
+      bankSynonyms = {};
+      Object.values(rules().ROLE_SKILL_BANKS || {}).forEach((bank) => {
+        Object.entries(bank).forEach(([k, vs]) => { bankSynonyms[k] = unique([...(bankSynonyms[k] || []), ...vs]); });
+      });
+    }
+    return unique([skill, ...((rules().SKILL_SYNONYMS || {})[skill] || []), ...(bankSynonyms[skill] || [])]);
   }
   const hasSkill = (text, skill) => skillVariants(skill).some((v) => has(text, v));
 
@@ -67,10 +80,17 @@
   const HEADERS = {
     experience: /^((work|professional|relevant|internship|finance|industry) )?experiences?$|^employment( history)?$|^internships?$/,
     education: /^education( and honors| & honors)?$|^academic background$/,
-    other: /^(skills.*|technical skills|languages?|profile|summary|professional summary|objective|contact( info)?|references?|interests|awards.*|honors.*|activities|leadership.*|extracurricular.*|projects?|certifications?.*|additional.*|volunteer.*|publications?)$/,
+    // Clubs, competitions and projects: read as entries like jobs (Dec 5).
+    activities: /^(activities.*|leadership.*|extracurricular.*|(relevant |selected |academic |finance |personal )?projects?|involvement|campus involvement|organizations|clubs.*|competitions?|leadership & activities)$/,
+    other: /^(skills.*|technical skills|languages?|profile|summary|professional summary|objective|contact( info)?|references?|interests|awards.*|honors.*|certifications?.*|additional.*|volunteer.*|publications?)$/,
   };
 
   const isDateLine = (l) => DATE_RANGE.test(l) || SEASON_DATE.test(l);
+  // Month number (1–12) from a month word ("Dec", "December", "sept.").
+  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const monthNum = (w) => MONTHS.indexOf(w.toLowerCase().slice(0, 3)) + 1;
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const monthLabel = (n) => MONTH_NAMES[(n - 1) % 12] + " " + Math.floor((n - 1) / 12);
 
   function splitLines(text) {
     return text
@@ -84,12 +104,15 @@
     if (line.length > 45) return null;
     const h = line.toLowerCase().replace(/[^a-z& ]/g, " ").replace(/\s+/g, " ").trim();
     if (!h) return null;
-    for (const kind of ["experience", "education", "other"]) if (HEADERS[kind].test(h)) return kind;
+    for (const kind of ["experience", "education", "activities", "other"]) if (HEADERS[kind].test(h)) return kind;
     return null;
   }
 
   // Splits an experience section into roles: a title line or two, then bullets.
-  function parseRoles(lines) {
+  // With newEntries (clubs and projects, which often have no dates), a plain
+  // capitalized line right after a bullet starts a new entry, and bullets
+  // under an undated name line belong to that name.
+  function parseRoles(lines, newEntries = false) {
     const roles = [];
     let cur = null;
     let prev = null; // what the previous line turned out to be
@@ -98,6 +121,11 @@
         const rest = raw.replace(DATE_RANGE, " ").replace(SEASON_DATE, " ").replace(/[|,–—-]\s*$/, "").replace(/\s+/g, " ").trim();
         const title = [];
         // The line just before a date is usually the company or title.
+        if (prev && prev.kind === "newentry" && cur && !cur.bullets.length) {
+          if (rest) cur.title.push(rest);
+          prev = { kind: "date" };
+          continue;
+        }
         if (prev && prev.kind === "loose") title.push(prev.line);
         if (prev && prev.kind === "noglyph" && cur) { cur.bullets.pop(); title.push(prev.line); }
         if (prev && prev.kind === "cont" && cur) { cur.bullets[cur.bullets.length - 1] = prev.before; title.push(prev.line); }
@@ -110,8 +138,20 @@
       const glyph = BULLET.test(raw);
       const line = raw.replace(BULLET, "").trim();
       if (!line) continue;
+      if (!cur && glyph && newEntries && prev && prev.kind === "loose") {
+        cur = { title: [prev.line], bullets: [line] };
+        roles.push(cur);
+        prev = { kind: "bullet", line };
+        continue;
+      }
       if (!cur) { prev = { kind: "loose", line }; continue; }
       if (glyph) { cur.bullets.push(line); prev = { kind: "bullet", line }; continue; }
+      if (newEntries && prev && prev.kind === "bullet" && /^[A-Z0-9]/.test(line) && line.length < 90) {
+        cur = { title: [line], bullets: [] };
+        roles.push(cur);
+        prev = { kind: "newentry", line };
+        continue;
+      }
       if (!cur.bullets.length && cur.title.length < 3) { cur.title.push(line); prev = { kind: "title", line }; continue; }
       const last = cur.bullets[cur.bullets.length - 1];
       if (last !== undefined && (/^[a-z(&,]/.test(line) || !/[.!?;:]$/.test(last))) {
@@ -128,7 +168,7 @@
   function parseResume(text) {
     const R = rules();
     const lines = splitLines(text);
-    const sections = { top: [], experience: [], education: [], other: [] };
+    const sections = { top: [], experience: [], education: [], activities: [], other: [] };
     let section = "top";
     let sawHeader = false;
     for (const l of lines) {
@@ -141,15 +181,37 @@
     const expLines = sections.experience.length
       ? sections.experience
       : sawHeader ? [...sections.top, ...sections.other] : lines;
-    const roles = parseRoles(expLines);
+    const jobs = parseRoles(expLines).map((r) => ({ ...r, kind: "job" }));
+    const activities = parseRoles(sections.activities, true).map((r) => ({ ...r, kind: "activity" }));
+    const roles = [...jobs, ...activities].filter((r) => r.title.length || r.bullets.length);
 
     const lower = text.toLowerCase();
     const eduLines = sections.education.length ? sections.education : lines;
     const eduText = eduLines.join(" ").toLowerCase();
 
-    // Graduation year: the latest year in the education section.
-    const eduYears = (eduText.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number).filter((y) => y <= 2039);
-    const gradYear = eduYears.length && sections.education.length ? Math.max(...eduYears) : null;
+    // Graduation year: the latest year in the education section. With no
+    // Education heading (e.g. the school sits under the name), use only lines
+    // that clearly describe a degree, so "Research Assistant, NYU, 2025" isn't
+    // read as graduating in 2025.
+    const yearsIn = (t) => (t.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number).filter((y) => y <= 2039);
+    const eduYears = yearsIn(eduText);
+    let gradYear = eduYears.length && sections.education.length ? Math.max(...eduYears) : null;
+    if (!sections.education.length) {
+      const GRAD_WORDS = /\b(class of|expected|anticipated|graduation|graduating)\b/i;
+      const SCHOOL = /\b(university|college|institute)\b/i;
+      const DEGREE = /\b(b\.?\s?s\.?|b\.?\s?a\.?|bba|bachelor'?s?|degree)(?=\W|$)/i;
+      const degreeYears = yearsIn(lines.filter((l) => GRAD_WORDS.test(l) || (SCHOOL.test(l) && DEGREE.test(l))).join(" "));
+      if (degreeYears.length) gradYear = Math.max(...degreeYears);
+    }
+
+    // Graduation month, when written next to the graduation year
+    // ("Expected May 2028"). As a month count: year * 12 + month.
+    let gradDate = null;
+    if (gradYear) {
+      const src = (sections.education.length ? eduText : lines.join(" ").toLowerCase());
+      const mm = [...src.matchAll(new RegExp(`(${MONTH})\\s*,?\\s*${gradYear}\\b`, "gi"))];
+      if (mm.length) gradDate = gradYear * 12 + monthNum(mm[mm.length - 1][1]);
+    }
 
     const gpaMatch = lower.match(/gpa[^0-9]{0,12}([0-4]\.\d{1,2})/) || lower.match(/([0-4]\.\d{1,2})\s*(?:\/\s*4(?:\.0+)?)?\s*gpa/);
     const gpa = gpaMatch ? parseFloat(gpaMatch[1]) : null;
@@ -175,7 +237,9 @@
     return {
       text, lower, lines, roles,
       bulletCount: roles.reduce((n, r) => n + r.bullets.length, 0),
-      school, majors, gradYear, gpa, certifications, involvement,
+      jobCount: roles.filter((r) => r.kind === "job").length,
+      activityCount: roles.filter((r) => r.kind === "activity").length,
+      school, majors, gradYear, gradDate, gpa, certifications, involvement,
     };
   }
 
@@ -184,11 +248,13 @@
   // ---------------------------------------------------------------------------
   const HEADING_WORDS = /responsibilit|about|what you('|’)ll do|overview|benefits|compensation|salary|who we are|the role|description|location/i;
 
-  function parseJD(text, answers) {
+  // meta: { title, company } from the boxes on the job screen (optional).
+  function parseJD(text, answers, meta) {
     const R = rules();
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const lower = text.toLowerCase();
-    const title = lines[0] || "";
+    const title = (meta && meta.title && meta.title.trim()) || lines[0] || "";
+    const company = (meta && meta.company && meta.company.trim()) || "";
 
     // Sort each line into required / preferred / neutral.
     const required = [], preferred = [];
@@ -209,7 +275,37 @@
     const reqText = required.join("\n");
     const prefText = preferred.join("\n");
 
-    const skills = R.FINANCE_SKILLS.filter((s) => hasSkill(lower, s));
+    // Areas of finance named in the job title, plus preferred past titles
+    // (experience relevance multiplier, section 9).
+    const sentences = text.split(/[.\n;]/).map((s) => s.toLowerCase());
+    const areasIn = (t) => Object.entries(R.ROLE_TITLE_KEYWORDS || {})
+      .filter(([, vs]) => vs.some((v) => has(t, v))).map(([area]) => area);
+    const titleAreas = areasIn(title.toLowerCase());
+    const pastText = sentences.filter((s) => (R.PAST_TITLE_MARKERS || []).some((m) => s.includes(m))).join(" ");
+    const pastTitleAreas = areasIn(pastText).filter((a) => !titleAreas.includes(a));
+
+    // The posting's role word bank (section 20): the area its title names;
+    // otherwise the bank with the most skills in the posting (ties go to the
+    // student's interests, in the order they picked them).
+    const banks = R.ROLE_SKILL_BANKS || {};
+    let bank = titleAreas.map((a) => (R.ROLE_AREA_TO_BANK || {})[a]).find((b) => banks[b]) || null;
+    let bankPicked = bank ? "title" : null;
+    if (!bank) {
+      const interestBanks = ((answers && answers.fields) || []).map((f) => (R.INTEREST_TO_BANK || {})[f]).filter(Boolean);
+      const hits = Object.entries(banks).map(([name, b]) => [name, Object.keys(b).filter((k) => hasSkill(lower, k)).length]);
+      const best = Math.max(0, ...hits.map(([, n]) => n));
+      if (best > 0) {
+        const tied = hits.filter(([, n]) => n === best).map(([name]) => name);
+        bank = interestBanks.find((b) => tied.includes(b)) || tied[0];
+        bankPicked = "closest";
+      } else if (interestBanks.length) {
+        bank = interestBanks[0];
+        bankPicked = "interests";
+      }
+    }
+    const bankSkills = bank ? Object.keys(banks[bank]) : [];
+
+    const skills = unique([...R.FINANCE_SKILLS, ...bankSkills]).filter((s) => hasSkill(lower, s));
     const requiredSkills = skills.filter((s) => hasSkill(reqText, s));
     const preferredSkills = skills.filter((s) => !requiredSkills.includes(s) && hasSkill(prefText, s));
 
@@ -238,13 +334,30 @@
       title.toLowerCase().split(/[^a-z&]+/).filter((t) => t.length > 1 && !stop.has(t)));
 
     // Class year.
-    const sentences = text.split(/[.\n;]/).map((s) => s.toLowerCase());
     const classYears = new Set();
     for (const s of sentences) {
       if (R.CLASS_YEAR_PHRASES.some((p) => s.includes(p))) {
         (s.match(/\b20[2-3]\d\b/g) || []).forEach((y) => classYears.add(Number(y)));
       }
     }
+    // A graduation window with months, e.g. "graduating from December 2028
+    // to June 2029" or "graduating in May 2029". As month counts.
+    let gradWindow = null;
+    const MD = `(${MONTH})\\s*,?\\s*(20[2-3]\\d)`;
+    const rangeRe = new RegExp(`${MD}\\s*(?:-|–|—|to|and|through|until)\\s*${MD}`, "i");
+    const singleRe = new RegExp(MD, "i");
+    for (const l of lines.map((x) => x.toLowerCase())) {
+      if (!R.CLASS_YEAR_PHRASES.some((p) => l.includes(p))) continue;
+      const r = l.match(rangeRe);
+      if (r) { gradWindow = { start: Number(r[2]) * 12 + monthNum(r[1]), end: Number(r[4]) * 12 + monthNum(r[3]) }; break; }
+      const one = l.match(singleRe);
+      if (one) { const d = Number(one[2]) * 12 + monthNum(one[1]); gradWindow = { start: d, end: d }; break; }
+    }
+    if (gradWindow) {
+      gradWindow.label = gradWindow.start === gradWindow.end ? monthLabel(gradWindow.start)
+        : `${monthLabel(gradWindow.start)} to ${monthLabel(gradWindow.end)}`;
+    }
+
     const titleYear = (title.match(/\b20[2-3]\d\b/) || [])[0];
     const startYear = ((answers && answers.start) || "").match(/\b20\d{2}\b/);
     const internYear = Number(titleYear || (startYear && startYear[0]) || 0);
@@ -270,10 +383,58 @@
       .map(([name]) => name);
     const relatedOk = R.RELATED_FIELD_PHRASES.some((p) => lower.includes(p));
     const anyMajor = R.ANY_MAJOR_PHRASES.some((p) => lower.includes(p));
+    // Majors on a required line only (the major dealbreaker, section 14).
+    const reqDegreeText = required.filter((l) => R.MAJOR_CONTEXT_WORDS.some((w) => has(l, w))).join(" ");
+    const requiredMajors = anyMajor ? [] : Object.entries(R.MAJORS)
+      .filter(([, variants]) => variants.some((v) => has(reqDegreeText, v)))
+      .map(([name]) => name);
+    const requiredRelatedOk = R.RELATED_FIELD_PHRASES.some((p) => reqDegreeText.includes(p));
 
     const certifications = Object.entries(R.CERTIFICATIONS)
       .filter(([, variants]) => variants.some((v) => has(lower, v)))
       .map(([name]) => name);
+    const requiredCerts = certifications.filter((c) => R.CERTIFICATIONS[c].some((v) => has(reqText, v)));
+
+    // The term the job runs, e.g. "Summer 2027": from the title first
+    // ("2027 Summer Analyst"), else the first "summer 2027" in the posting.
+    const SEASONS = ["spring", "summer", "fall", "winter"];
+    let term = null;
+    const tl = title.toLowerCase();
+    const tSeason = (tl.match(/\b(spring|summer|fall|autumn|winter)\b/) || [])[1];
+    const tYear = (tl.match(/\b(20[2-3]\d)\b/) || [])[1];
+    const m1 = lower.match(/\b(spring|summer|fall|autumn|winter)\s+(20[2-3]\d)\b/);
+    const m2 = lower.match(/\b(20[2-3]\d)\s+(spring|summer|fall|autumn|winter)\b/);
+    let season = null, year = null;
+    if (tSeason && tYear) { season = tSeason; year = tYear; }
+    else if (m1 || m2) {
+      const first = !m2 || (m1 && m1.index < m2.index) ? [m1[1], m1[2]] : [m2[2], m2[1]];
+      [season, year] = first;
+    }
+    // No season named: use the job's own dates by month and year
+    // ("June 2, 2028 – August 8, 2028"), from lines about when the job runs,
+    // never graduation or application-deadline lines.
+    let startMonth = null;
+    if (!season) {
+      const when = /\b(start|starts|starting|begin|begins|beginning|run|runs|program|internship|dates?|from|through|duration|period|commence)\b/;
+      const notWhen = /(apply|application|deadline|posted|closes|submit|due)/;
+      const dateRe = new RegExp(`(${MONTH})(?:\\s+\\d{1,2})?,?\\s+(20[2-3]\\d)`, "i");
+      for (const l of lines.map((x) => x.toLowerCase())) {
+        if (R.CLASS_YEAR_PHRASES.some((p) => l.includes(p)) || !when.test(l) || notWhen.test(l)) continue;
+        const d = l.match(dateRe);
+        if (!d) continue;
+        const mo = monthNum(d[1]);
+        year = d[2];
+        season = mo >= 3 && mo <= 5 ? "spring" : mo <= 8 && mo >= 6 ? "summer" : mo >= 9 && mo <= 11 ? "fall" : "winter";
+        if (mo <= 2) year = String(Number(year) - 1); // Jan/Feb belong to the winter that began in December
+        startMonth = MONTH_NAMES[mo - 1] + " " + d[2];
+        break;
+      }
+    }
+    if (season) {
+      season = season === "autumn" ? "fall" : season;
+      const lbl = season[0].toUpperCase() + season.slice(1) + " " + year;
+      term = { label: startMonth ? `${startMonth} (${lbl})` : lbl, index: Number(year) * 4 + SEASONS.indexOf(season) };
+    }
 
     const sectors = Object.entries(R.SECTORS)
       .filter(([, kws]) => kws.some((k) => has(lower, k)))
@@ -290,9 +451,10 @@
       .map(([style]) => style);
 
     return {
-      text, lower, title, skills, requiredSkills, preferredSkills, extraVerbs, titleWords,
-      classYears: [...classYears].sort(), minGpa, majors, relatedOk, anyMajor,
-      certifications, sectors, noSponsorship, roleType, workStyles,
+      text, lower, title, company, skills, requiredSkills, preferredSkills, extraVerbs, titleWords, titleAreas, pastTitleAreas,
+      bank, bankPicked, bankSkills,
+      classYears: [...classYears].sort(), gradWindow, minGpa, majors, relatedOk, anyMajor, requiredMajors, requiredRelatedOk,
+      certifications, requiredCerts, term, sectors, noSponsorship, roleType, workStyles,
       wordCount: (text.match(/\S+/g) || []).length,
     };
   }
@@ -321,11 +483,158 @@
     return Math.min(100, Math.round((got / total) * 100));
   }
 
+  // ---------------------------------------------------------------------------
+  // Experience relevance (section 9): one level per job, club or project.
+  // ---------------------------------------------------------------------------
+  // Finance terms (option A): word banks, FINANCE_SKILLS, every area's title
+  // keywords and FINANCE_INVOLVEMENT_SIGNALS, minus RELEVANCE_GENERIC_TERMS.
+  // Each phrase maps to a group, so "DCF" and "discounted cash flow" count once.
+  let baseTerms = null;
+  function financeTermGroups(extraSkills) {
+    const R = rules();
+    // A generic term's other wordings ("budget", "spreadsheets") are generic too.
+    const generic = new Set((R.RELEVANCE_GENERIC_TERMS || []).flatMap((g) => skillVariants(g)));
+    if (!baseTerms) {
+      baseTerms = new Map();
+      const add = (phrase, group) => { if (!generic.has(phrase) && !baseTerms.has(phrase)) baseTerms.set(phrase, group); };
+      const skillKeys = unique([...R.FINANCE_SKILLS, ...Object.values(R.ROLE_SKILL_BANKS || {}).flatMap((b) => Object.keys(b))]);
+      skillKeys.filter((k) => !generic.has(k)).forEach((k) => skillVariants(k).forEach((v) => add(v, k)));
+      Object.entries(R.ROLE_TITLE_KEYWORDS).forEach(([area, vs]) => vs.forEach((v) => add(v, area)));
+      (R.FINANCE_INVOLVEMENT_SIGNALS || []).forEach((v) => add(v, v));
+    }
+    const all = new Map(baseTerms);
+    // Keywords from this posting (its skills) count too.
+    (extraSkills || []).filter((k) => !generic.has(k)).forEach((k) => skillVariants(k).forEach((v) => { if (!generic.has(v) && !all.has(v)) all.set(v, k); }));
+    return all;
+  }
+  const groupsIn = (text, terms) => {
+    const found = new Map();
+    terms.forEach((group, phrase) => { if (!found.has(group) && has(text, phrase)) found.set(group, phrase); });
+    return [...found.values()];
+  };
+  const rootsIn = (text) => (rules().FINANCE_NAME_ROOTS || []).filter((r) => new RegExp("(?<![a-z])" + escapeRe(r), "i").test(text));
+  // The word in the title a root matched, e.g. "Ventures" for "ventur".
+  const rootWord = (title, root) => (title.match(new RegExp("(?<![A-Za-z])" + escapeRe(root) + "[A-Za-z]*", "i")) || [root])[0];
+  const entryKey = (role) => role.title.join(" · ").toLowerCase().replace(/\s+/g, " ").trim();
+  const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+
+  function relevanceFor(resume, jd, answers) {
+    const R = rules();
+    const L = R.RELEVANCE_LEVEL_SCORES;
+    const areas = unique([...jd.titleAreas, ...jd.pastTitleAreas]);
+    const terms = financeTermGroups(jd.skills);
+    const confirmed = (answers && answers.confirmed) || {};
+    const entries = resume.roles.map((role) => {
+      const title = role.title.join(" · ");
+      const tl = title.toLowerCase();
+      const bl = role.bullets.join(" \n ").toLowerCase();
+      const directAreas = areas.filter((ar) => R.ROLE_TITLE_KEYWORDS[ar].some((v) => has(tl, v)));
+      const titleTerms = groupsIn(tl, terms);
+      const bulletTerms = groupsIn(bl, terms).filter((t) => !titleTerms.includes(t));
+      const roots = rootsIn(tl);
+      const key = entryKey(role);
+      const answer = confirmed[key];
+      const signals = [];
+      let level, ask = false;
+      if (directAreas.length) {
+        level = "direct";
+        signals.push(`Names ${directAreas.join(" / ")}, which this job is in`);
+      } else if (titleTerms.length >= R.RELATED_TITLE_TERMS || bulletTerms.length >= R.RELATED_BULLET_TERMS || (roots.length && bulletTerms.length >= 1)) {
+        level = "related";
+      } else if (roots.length || bulletTerms.length === 1) {
+        level = answer === true ? "related" : answer === false ? "none" : "some";
+        ask = true;
+        if (answer === true) signals.push("You said it's finance-related");
+        if (answer === false) signals.push("You said it isn't finance-related");
+      } else {
+        level = "none";
+      }
+      if (level !== "direct") {
+        if (titleTerms.length) signals.push(`Finance terms in the name: ${titleTerms.map(show).join(", ")}`);
+        if (bulletTerms.length) signals.push(`Finance terms in the bullets: ${bulletTerms.slice(0, 5).map(show).join(", ")}`);
+        if (roots.length && !titleTerms.length) signals.push(`Finance word in the name: ${unique(roots.map((r) => rootWord(title, r))).join(", ")}`);
+      }
+      // Rewording tip for this entry.
+      let tip = null;
+      if (level === "some") tip = `If "${title}" was finance work, add a bullet that says what you analyzed, valued or pitched (e.g. "Built a DCF model to value…"), so it reads as finance without anyone asking.`;
+      else if (level === "related" && areas.length) tip = `If "${title}" touched ${areas[0]}, say so in its name or first bullet (e.g. "${titleCase(areas[0])} team" or "pitched a ${areas[0]} idea").`;
+      else if (level === "related" && roots.length && !titleTerms.length) tip = `Recruiters skim names: make "${title}" show the finance work in its first bullet.`;
+      return { title, kind: role.kind, key, level, points: L[level], ask, answer, signals, tip };
+    });
+    const relatedOrBetter = entries.filter((e) => L[e.level] >= L.related);
+    const best = Math.max(0, ...entries.map((e) => L[e.level]));
+    const extra = Math.max(0, relatedOrBetter.length - (best >= L.related ? 1 : 0));
+    const scoreVal = Math.min(100, best + R.RELEVANCE_EXTRA_ENTRY_BONUS * extra);
+    const counts = ["direct", "related", "some"].map((lv) => [lv, entries.filter((e) => e.level === lv).length]).filter(([, n]) => n);
+    const NAMES = { direct: "direct", related: "finance-related", some: "possibly finance" };
+    return {
+      label: "Experience relevance",
+      score: entries.length ? scoreVal : 0,
+      entries, areas,
+      note: !entries.length ? "We couldn't find any jobs, clubs or projects on your resume"
+        : counts.length ? counts.map(([lv, n]) => `${n} ${NAMES[lv]}`).join(", ") + ` of ${entries.length} entries`
+        : `None of your ${entries.length} entries show finance work yet`,
+    };
+  }
+
   function score(resume, jd, answers) {
     const R = rules();
+    answers = answers || {};
     const bullets = bulletList(resume);
     const out = {}; // criterion key -> { label, score (0–100) or null if not applicable, note }
 
+    // ---- Step 1: dealbreakers (section 19), checked first, no weight ----
+    const dealbreakers = [];
+    const ADD = "Add it to your resume and rescan.";
+    if (jd.minGpa) {
+      if (resume.gpa === null) dealbreakers.push({ key: "gpa", reason: `This posting requires a ${jd.minGpa}+ GPA, and your resume doesn't list one.`, tip: ADD });
+      else if (resume.gpa < jd.minGpa) dealbreakers.push({ key: "gpa", reason: `Your GPA (${resume.gpa}) is below this posting's minimum of ${jd.minGpa}.` });
+    }
+    const missingCerts = (jd.requiredCerts || []).filter((c) => !resume.certifications.includes(c));
+    if (missingCerts.length) dealbreakers.push({ key: "certifications", reason: `This posting requires ${missingCerts.join(" and ")}, and we didn't find ${missingCerts.length > 1 ? "them" : "it"} on your resume.`, tip: "If you have it, add it to your resume and rescan." });
+    const foundReq = jd.requiredSkills.filter((s) => hasSkill(resume.lower, s));
+    const missingReq = jd.requiredSkills.filter((s) => !foundReq.includes(s));
+    if (missingReq.length) {
+      const names = missingReq.map(show);
+      const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+      dealbreakers.push({ key: "required_skills", reason: `This posting requires ${list}, and we didn't find ${names.length > 1 ? "them" : "it"} on your resume.`, tip: "If you've used it, add it to a bullet or your skills section and rescan." });
+    }
+    if (jd.gradWindow) {
+      // Month-level window. Without a month on the resume, compare years.
+      const w = jd.gradWindow;
+      const inWindow = resume.gradDate ? resume.gradDate >= w.start && resume.gradDate <= w.end
+        : resume.gradYear && resume.gradYear >= Math.floor((w.start - 1) / 12) && resume.gradYear <= Math.floor((w.end - 1) / 12);
+      const yours = resume.gradDate ? monthLabel(resume.gradDate) : resume.gradYear;
+      if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for students graduating ${w.label}, and your resume doesn't show a graduation date.`, tip: ADD });
+      else if (!inWindow) dealbreakers.push({ key: "class_year", reason: `This posting is for students graduating ${w.label}; you graduate ${yours}.` });
+    } else if (jd.classYears.length) {
+      if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${jd.classYears.join(" or ")}, and your resume doesn't show a graduation year.`, tip: ADD });
+      else if (!jd.classYears.includes(resume.gradYear)) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${jd.classYears.join(" or ")}; you graduate in ${resume.gradYear}.` });
+    }
+    if (jd.term && answers.start && answers.start !== "As soon as possible") {
+      const m = answers.start.toLowerCase().match(/(spring|summer|fall|winter)\s+(20\d{2})/);
+      if (m) {
+        const startIdx = Number(m[2]) * 4 + ["spring", "summer", "fall", "winter"].indexOf(m[1]);
+        // The job's term must be the one the student picked (section 19).
+        if (jd.term.index !== startIdx) dealbreakers.push({ key: "availability", reason: `This job is for ${jd.term.label}, and you said you're looking to start ${answers.start}.`, tip: "If you're open to that term, change your start date in your profile." });
+      }
+    }
+    if (answers.sponsorship === "Yes" && jd.noSponsorship) {
+      dealbreakers.push({ key: "sponsorship", reason: "You need visa sponsorship, and this posting says it doesn't sponsor." });
+    }
+    if (jd.roleType && answers.role && jd.roleType !== answers.role) {
+      dealbreakers.push({ key: "role_type", reason: `This is a ${jd.roleType.toLowerCase()} role; you're looking for ${answers.role.toLowerCase()}.` });
+    }
+    if (answers.workStyle && answers.workStyle !== "No preference" && jd.workStyles.length === 1 && jd.workStyles[0] !== answers.workStyle) {
+      dealbreakers.push({ key: "work_style", reason: `This role is ${jd.workStyles[0].toLowerCase()}; you want ${answers.workStyle.toLowerCase()}.` });
+    }
+    if ((jd.requiredMajors || []).length) {
+      const names = jd.requiredMajors.join(", ");
+      if (!resume.majors.length) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}, and we couldn't find your major on your resume.`, tip: ADD });
+      else if (!resume.majors.some((m) => jd.requiredMajors.includes(m)) && !jd.requiredRelatedOk) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}; you study ${resume.majors.join(" / ")}.` });
+    }
+
+    // ---- Step 2: the 5 criteria ----
     // 1. Action verbs
     const strong = new Set([...Object.values(R.CORE_ACTION_VERBS).flat(), ...jd.extraVerbs].map(stem));
     const verbPass = (b) => {
@@ -337,7 +646,7 @@
     bullets.forEach((b) => { b.verb = verbPass(b); });
     out.action_verbs = { label: "Action verbs", score: weighted(bullets, (b) => b.verb) };
 
-    // 2. Metrics (years removed first)
+    // 2. Measurable results (years removed first)
     const yearRe = new RegExp(R.YEAR_PATTERN, "g");
     const metricRes = R.METRIC_PATTERNS.map((p) => new RegExp(p));
     bullets.forEach((b) => {
@@ -346,208 +655,127 @@
       b.metricEarly = b.metric && metricRes.some((re) => re.test(firstWords(t, R.FIRST_WORDS_TO_CHECK)));
     });
     out.metrics = {
-      label: "Metrics",
+      label: "Measurable results",
       score: weighted(bullets, (b) => (b.metric ? 1 + (b.metricEarly ? R.EARLY_SIGNAL_BONUS : 0) : 0)),
+    };
+
+    // 3. Skills match: skills, certifications that aren't required, and
+    // sectors the posting names, weighted by SKILL_IMPORTANCE_WEIGHTS.
+    const imp = R.SKILL_IMPORTANCE_WEIGHTS || { required: 1, preferred: 1, mentioned: 1 };
+    const kindOf = (s) => (jd.requiredSkills.includes(s) ? "required" : jd.preferredSkills.includes(s) ? "preferred" : "mentioned");
+    const items = [
+      ...jd.skills.map((s) => ({ key: s, label: show(s), type: "skill", kind: kindOf(s), found: hasSkill(resume.lower, s) })),
+      ...jd.certifications.filter((c) => !(jd.requiredCerts || []).includes(c))
+        .map((c) => ({ key: c, label: c, type: "certification", kind: "mentioned", found: resume.certifications.includes(c) })),
+      ...jd.sectors.map((sec) => ({ key: sec, label: sec, type: "sector", kind: "mentioned", found: R.SECTORS[sec].some((k) => has(resume.lower, k)) })),
+    ];
+    const weightOf = (list) => list.reduce((n, it) => n + imp[it.kind], 0);
+    const bankExtra = (jd.bankSkills || []).filter((s) => !jd.skills.includes(s) && hasSkill(resume.lower, s));
+    const postingPart = items.length ? weightOf(items.filter((it) => it.found)) / weightOf(items) : 0;
+    const bankPart = Math.min(1, bankExtra.length / (R.WORD_BANK_FULL_CREDIT_AT || 10));
+    const mix = jd.bank ? R.POSTING_SKILLS_SHARE * postingPart + R.WORD_BANK_SHARE * bankPart : postingPart;
+    const foundN = items.filter((it) => it.found).length;
+    out.skills_match = {
+      label: "Skills match",
+      score: items.length ? Math.round(mix * 100) : null,
+      note: items.length
+        ? `${foundN} of ${items.length} skills and sectors the posting names` + (jd.bank ? `, plus ${bankExtra.length} other ${jd.bank} skill${bankExtra.length === 1 ? "" : "s"} on your resume` : "")
+        : "The posting names none of the skills we look for",
+      items, bank: jd.bank, bankExtra,
     };
 
     // 4. Achievements
     const sig = R.ACHIEVEMENT_SIGNALS;
     const outcomeStems = new Set(sig.outcome_verbs.map(stem));
-    const achieves = (t) => {
-      const low = t.toLowerCase();
-      return sig.result_phrases.some((p) => has(low, p)) ||
-        words(low).some((w) => outcomeStems.has(stem(w))) ||
-        sig.recognition_words.some((e) => matchesEntry(low, e));
+    // Credit by strength (section 7): quantified result or recognition = full,
+    // result word with no number = partial, task only = 0.
+    const C = R.ACHIEVEMENT_CREDIT || { quantified: 1, recognition: 1, unquantified: 1 };
+    const quantRes = (R.QUANTIFIED_RESULT_PATTERNS || []).map((p) => new RegExp(p, "i"));
+    const achieveKind = (t) => {
+      const low = t.toLowerCase().replace(yearRe, " ");
+      if (sig.recognition_words.some((e) => matchesEntry(low, e))) return "recognition";
+      if (quantRes.some((re) => re.test(low))) return "quantified";
+      // Outcome verbs in their listed form ("raised"), or as an -ing word
+      // right after a comma (", increasing sales"), so nouns like "a
+      // financing raise" or "earning drivers" don't count.
+      const outcomeWord = sig.outcome_verbs.some((v) => has(low, v)) ||
+        [...low.matchAll(/[,;]\s*([a-z]+ing)\b/g)].some((m) => outcomeStems.has(stem(m[1])));
+      const word = sig.result_phrases.some((p) => has(low, p)) || outcomeWord;
+      if (!word) return null;
+      return metricRes.some((re) => re.test(low)) ? "quantified" : "unquantified";
     };
     bullets.forEach((b) => {
-      b.achieve = achieves(b.text);
-      b.achieveEarly = b.achieve && achieves(firstWords(b.text, R.FIRST_WORDS_TO_CHECK));
+      b.achieveKind = achieveKind(b.text);
+      b.achieve = b.achieveKind ? C[b.achieveKind] : 0;
+      b.achieveEarly = b.achieve > 0 && !!achieveKind(firstWords(b.text, R.FIRST_WORDS_TO_CHECK));
     });
     out.achievements = {
       label: "Achievements",
-      score: weighted(bullets, (b) => (b.achieve ? 1 + (b.achieveEarly ? R.EARLY_SIGNAL_BONUS : 0) : 0)),
-    };
-
-    // 3. Skills match
-    const foundSkills = jd.skills.filter((s) => hasSkill(resume.lower, s));
-    const missingSkills = jd.skills.filter((s) => !foundSkills.includes(s));
-    out.skills_match = {
-      label: "Skills match",
-      score: jd.skills.length ? pct(foundSkills.length, jd.skills.length) : null,
-      note: jd.skills.length ? `${foundSkills.length} of ${jd.skills.length} skills the posting asks for` : "The posting names none of our finance skills",
-    };
-
-    // 6. Required skills
-    const foundReq = jd.requiredSkills.filter((s) => hasSkill(resume.lower, s));
-    const missingReq = jd.requiredSkills.filter((s) => !foundReq.includes(s));
-    out.required_skills = {
-      label: "Required skills",
-      score: jd.requiredSkills.length ? pct(foundReq.length, jd.requiredSkills.length) : null,
-      note: jd.requiredSkills.length ? `${foundReq.length} of ${jd.requiredSkills.length} required skills` : "The posting doesn't mark skills as required",
+      score: weighted(bullets, (b) => (b.achieve ? b.achieve + (b.achieveEarly ? R.EARLY_SIGNAL_BONUS : 0) : 0)),
     };
 
     // 5. Experience relevance
-    const verbStems = new Set(jd.extraVerbs.map(stem));
-    const keywords = [
-      ...jd.skills.map((s) => ({ label: s, test: (t) => hasSkill(t, s) })),
-      ...jd.extraVerbs.map((v) => ({ label: v, test: (t) => words(t).some((w) => stem(w) === stem(v)) })),
-      ...jd.titleWords.filter((w) => !verbStems.has(stem(w))).map((w) => ({ label: w, test: (t) => has(t, w) })),
-    ];
-    let relevance = null;
-    const titleHits = [];
-    if (keywords.length) {
-      const roleW = R.ROLE_POSITION_WEIGHTS;
-      const top = resume.roles.slice(0, R.RELEVANCE_TOP_ROLES);
-      let sum = 0, wsum = 0;
-      top.forEach((role, ri) => {
-        const titleText = role.title.join(" ").toLowerCase();
-        const bulletText = role.bullets.join(" ").toLowerCase();
-        let got = 0;
-        keywords.forEach((k) => {
-          if (k.test(titleText)) { got += R.TITLE_KEYWORD_WEIGHT; titleHits.push({ role: role.title.join(" · "), word: k.label }); }
-          else if (k.test(bulletText)) got += R.BULLET_KEYWORD_WEIGHT;
-        });
-        const w = roleW[Math.min(ri, roleW.length - 1)];
-        sum += w * Math.min(1, got / keywords.length);
-        wsum += w;
-      });
-      relevance = wsum ? Math.round((sum / wsum) * 100) : 0;
-    }
-    out.experience_relevance = {
-      label: "Experience relevance",
-      score: relevance,
-      note: resume.roles.length ? `Your ${Math.min(resume.roles.length, R.RELEVANCE_TOP_ROLES)} most recent roles vs. ${keywords.length} keywords from the posting` : "We couldn't find any roles with dates on your resume",
-    };
+    out.experience_relevance = relevanceFor(resume, jd, answers);
+    const rel = out.experience_relevance;
 
-    // 7. Class year
-    const dealbreakers = [];
-    let classScore = null, classNote = "The posting doesn't name a graduation year";
-    if (jd.classYears.length) {
-      if (resume.gradYear && jd.classYears.includes(resume.gradYear)) { classScore = 100; classNote = `You graduate in ${resume.gradYear}, which the posting wants`; }
-      else if (resume.gradYear) {
-        classScore = 0;
-        classNote = `The posting wants ${jd.classYears.join(" or ")}; you graduate in ${resume.gradYear}`;
-        dealbreakers.push({ key: "class_year", reason: classNote });
-      } else { classScore = 0; classNote = `The posting wants ${jd.classYears.join(" or ")}, and your resume doesn't show a graduation year`; }
-    }
-    out.class_year = { label: "Class year", score: classScore, note: classNote };
-
-    // 8. Major
-    let majorScore = null, majorNote = "The posting doesn't name majors";
-    if (jd.majors.length && !jd.anyMajor) {
-      const overlap = resume.majors.filter((m) => jd.majors.includes(m));
-      if (overlap.length) { majorScore = 100; majorNote = `Your ${overlap.join(" / ")} major is one the posting names`; }
-      else if (jd.relatedOk && resume.majors.length) { majorScore = Math.round(R.RELATED_MAJOR_CREDIT * 100); majorNote = `The posting accepts related fields; you study ${resume.majors.join(" / ")}`; }
-      else { majorScore = 0; majorNote = resume.majors.length ? `The posting names ${jd.majors.join(", ")}` : "We couldn't find your major on your resume"; }
-    }
-    out.major = { label: "Major", score: majorScore, note: majorNote };
-
-    // 9. GPA
-    let gpaScore = null, gpaNote = "The posting doesn't set a GPA minimum";
-    if (jd.minGpa) {
-      if (resume.gpa === null) { gpaScore = Math.round(R.GPA_NOT_LISTED_CREDIT * 100); gpaNote = `The posting wants a ${jd.minGpa}+ GPA, and your resume doesn't list one`; }
-      else if (resume.gpa >= jd.minGpa) { gpaScore = 100; gpaNote = `Your ${resume.gpa} GPA meets the ${jd.minGpa} minimum`; }
-      else if (resume.gpa >= jd.minGpa - R.GPA_NEAR_MISS_MARGIN) { gpaScore = Math.round(R.GPA_NEAR_MISS_CREDIT * 100); gpaNote = `Your ${resume.gpa} GPA is just under the ${jd.minGpa} minimum`; }
-      else { gpaScore = 0; gpaNote = `Your ${resume.gpa} GPA is below the ${jd.minGpa} minimum`; dealbreakers.push({ key: "gpa", reason: gpaNote }); }
-    }
-    out.gpa = { label: "GPA", score: gpaScore, note: gpaNote };
-
-    // 10. Certifications
-    let certScore = null, certNote = "No certifications on your resume or in the posting";
-    if (jd.certifications.length) {
-      const got = jd.certifications.filter((c) => resume.certifications.includes(c));
-      certScore = pct(got.length, jd.certifications.length);
-      certNote = `${got.length} of ${jd.certifications.length} certifications the posting names`;
-    } else if (resume.certifications.length) {
-      certScore = 100;
-      certNote = `You have ${resume.certifications.join(", ")}`;
-    }
-    out.certifications = { label: "Certifications", score: certScore, note: certNote };
-
-    // 11. Finance involvement
-    const credit = R.INVOLVEMENT_CREDIT_BY_COUNT;
-    out.finance_involvement = {
-      label: "Finance involvement",
-      score: credit[Math.min(resume.involvement.length, credit.length - 1)],
-      note: resume.involvement.length ? `Found: ${resume.involvement.join(", ")}` : "No finance clubs, funds or competitions found",
-    };
-
-    // 12. Sector fit
-    let sectorScore = null, sectorNote = "The posting doesn't name a sector";
-    const sectorHits = [];
-    if (jd.sectors.length) {
-      jd.sectors.forEach((s) => { if (R.SECTORS[s].some((k) => has(resume.lower, k))) sectorHits.push(s); });
-      sectorScore = pct(sectorHits.length, jd.sectors.length);
-      sectorNote = `${sectorHits.length} of ${jd.sectors.length} sectors in the posting show up on your resume`;
-    }
-    out.sector_fit = { label: "Sector fit", score: sectorScore, note: sectorNote };
-
-    // Notes for the resume-strength criteria
     const noBullets = !bullets.length;
-    out.action_verbs.note = noBullets ? "We couldn't find bullet points under your roles" : `${bullets.filter((b) => b.verb === 1).length} of ${bullets.length} bullets start with a strong verb`;
-    out.metrics.note = noBullets ? "We couldn't find bullet points under your roles" : `${bullets.filter((b) => b.metric).length} of ${bullets.length} bullets have a number`;
-    out.achievements.note = noBullets ? "We couldn't find bullet points under your roles" : `${bullets.filter((b) => b.achieve).length} of ${bullets.length} bullets show a result`;
+    const NB = "We couldn't find bullet points under your jobs, clubs or projects";
+    out.action_verbs.note = noBullets ? NB : `${bullets.filter((b) => b.verb === 1).length} of ${bullets.length} bullets start with a strong verb`;
+    out.metrics.note = noBullets ? NB : `${bullets.filter((b) => b.metric).length} of ${bullets.length} bullets have a number`;
+    const fullA = bullets.filter((b) => b.achieve >= 1).length, halfA = bullets.filter((b) => b.achieve > 0 && b.achieve < 1).length;
+    out.achievements.note = noBullets ? NB : `${fullA} of ${bullets.length} bullets show a result with a number or award` + (halfA ? `, ${halfA} more show a result without a number` : "");
 
     // ---- Final score ----
     let sum = 0, wsum = 0;
     for (const [key, w] of Object.entries(R.CRITERIA_WEIGHTS)) {
       if (out[key] && out[key].score !== null) { sum += w * out[key].score; wsum += w; }
     }
-    const raw = wsum ? Math.round(sum / wsum) : 0;
-
-    // ---- Dealbreakers ----
-    if (answers.sponsorship === "Yes" && jd.noSponsorship) {
-      dealbreakers.push({ key: "sponsorship", reason: "You need visa sponsorship, and the posting says it doesn't sponsor" });
-    }
-    if (jd.requiredSkills.length && out.required_skills.score < R.REQUIRED_SKILLS_MIN_PERCENT) {
-      dealbreakers.push({ key: "required_skills", reason: `Missing required skills: ${missingReq.map(show).join(", ")}` });
-    }
-    if (jd.roleType && answers.role && jd.roleType !== answers.role) {
-      dealbreakers.push({ key: "role_type", reason: `This is a ${jd.roleType.toLowerCase()} role; you're looking for ${answers.role.toLowerCase()}` });
-    }
-    if (answers.workStyle && answers.workStyle !== "No preference" && jd.workStyles.length === 1 && jd.workStyles[0] !== answers.workStyle) {
-      dealbreakers.push({ key: "work_style", reason: `This role is ${jd.workStyles[0].toLowerCase()}; you want ${answers.workStyle.toLowerCase()}` });
-    }
-    const cap = dealbreakers.reduce((c, d) => Math.min(c, R.DEALBREAKER_CAPS[d.key] ?? 100), 100);
-    const final = Math.min(raw, cap);
+    const ifMet = Math.round(wsum ? sum / wsum : 0);
+    const failed = dealbreakers.length > 0;
+    const final = failed ? R.DEALBREAKER_SCORE : ifMet;
     const tier = R.MATCH_TIERS.find(([min]) => final >= min)[1];
 
     // ---- "You matched because…" with quotes from the resume ----
     const because = [];
-    foundSkills.slice(0, 4).forEach((s) => {
-      because.push({ text: `The posting asks for ${show(s)}, and your resume shows it`, quote: quoteFor(resume.lines, (l) => hasSkill(l, s)) });
+    items.filter((it) => it.found && it.type === "skill").slice(0, 4).forEach((it) => {
+      because.push({ text: `The posting asks for ${it.label}, and your resume shows it`, quote: quoteFor(resume.lines, (l) => hasSkill(l, it.key)) });
     });
-    unique(titleHits.map((h) => h.role)).slice(0, 2).forEach((role) => {
-      const ws = unique(titleHits.filter((h) => h.role === role).map((h) => h.word));
-      because.push({ text: `Your role shares "${ws.join(", ")}" with the job title`, quote: role });
-    });
-    if (classScore === 100) because.push({ text: classNote });
-    if (majorScore === 100) because.push({ text: majorNote });
-    if (gpaScore === 100) because.push({ text: gpaNote });
-    if (sectorHits.length) because.push({ text: `You have ${sectorHits.join(", ")} experience the posting mentions` });
-    if (resume.involvement.length) because.push({ text: `You're active in finance: ${resume.involvement.join(", ")}` });
+    rel.entries.filter((e) => e.level === "direct").slice(0, 2).forEach((e) =>
+      because.push({ text: `Your experience is in ${rel.areas.filter((a) => R.ROLE_TITLE_KEYWORDS[a].some((v) => has(e.title.toLowerCase(), v))).join(" / ")}, which this job is in`, quote: e.title }));
+    rel.entries.filter((e) => e.level === "related").slice(0, 2).forEach((e) =>
+      because.push({ text: `Your ${e.kind === "activity" ? "club or project" : "role"} shows finance work`, quote: e.title }));
+    if (jd.minGpa && resume.gpa >= jd.minGpa) because.push({ text: `Your ${resume.gpa} GPA meets the ${jd.minGpa} minimum` });
+    if (!dealbreakers.some((d) => d.key === "class_year") && (jd.gradWindow || jd.classYears.includes(resume.gradYear))) because.push({ text: `You graduate in ${resume.gradYear}, which the posting wants` });
 
     const missing = [];
-    missingReq.forEach((s) => missing.push(`Required: ${show(s)}`));
-    missingSkills.filter((s) => !missingReq.includes(s)).forEach((s) => missing.push(jd.preferredSkills.includes(s) ? `Preferred: ${show(s)}` : `Mentioned: ${show(s)}`));
+    items.filter((it) => !it.found).forEach((it) => missing.push(
+      `${it.kind === "required" ? "Required" : it.kind === "preferred" ? "Preferred" : "Mentioned"}: ${it.type === "sector" ? titleCase(it.label) + " experience" : it.label}`));
+    missingReq.filter((s) => !jd.skills.includes(s)).forEach((s) => missing.unshift(`Required: ${show(s)}`));
+    missingCerts.forEach((c) => missing.unshift(`Required: ${c}`));
 
     // ---- "Work on it" fixes ----
+    const fixes = [];
+    dealbreakers.filter((d) => d.tip).forEach((d) => fixes.push({ kind: "Dealbreaker", detail: `${d.reason} ${d.tip}` }));
     const byWeight = [...bullets].sort((a, b) => b.weight - a.weight);
     const suggestVerbs = unique([...jd.extraVerbs, ...Object.values(R.CORE_ACTION_VERBS).flat()]).slice(0, 4);
-    const fixes = [];
     byWeight.filter((b) => b.verb < 1).slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Start with a strong verb", detail: `Try one like ${suggestVerbs.join(", ")}.`, quote: b.text }));
     byWeight.filter((b) => !b.metric).slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Add a number", detail: "How many, how much, or by what %?", quote: b.text }));
+    byWeight.filter((b) => b.achieve > 0 && b.achieve < 1).slice(0, 2).forEach((b) =>
+      fixes.push({ kind: "Add how much", detail: "This bullet shows a result. Say by how much: what %, $ or how many?", quote: b.text }));
     byWeight.filter((b) => !b.achieve).slice(0, 2).forEach((b) =>
-      fixes.push({ kind: "Show the result", detail: "End with what changed, e.g. \"…, resulting in…\".", quote: b.text }));
-    missingReq.concat(missingSkills.filter((s) => !missingReq.includes(s))).slice(0, 4).forEach((s) =>
-      fixes.push({ kind: `Mention ${show(s)}, if you've used it`, detail: "Add it to a bullet that shows how you used it, or to your skills section." }));
-    if (jd.classYears.length && !resume.gradYear) fixes.push({ kind: "Add your graduation year", detail: "The posting screens by class year." });
-    if (jd.minGpa && resume.gpa === null) fixes.push({ kind: "Add your GPA", detail: `The posting asks for ${jd.minGpa}+.` });
+      fixes.push({ kind: "Show the result", detail: "End with what changed, e.g. \"…, resulting in [number] [outcome]\".", quote: b.text }));
+    items.filter((it) => !it.found && it.type !== "sector").slice(0, 4).forEach((it) =>
+      fixes.push({ kind: `Mention ${it.label}, if you've used it`, detail: "Add it to a bullet that shows how you used it, or to your skills section." }));
+    rel.entries.filter((e) => e.tip).slice(0, 3).forEach((e) =>
+      fixes.push({ kind: "Reword this entry", detail: e.tip, quote: e.title }));
+    if (rel.entries.length && !rel.entries.some((e) => R.RELEVANCE_LEVEL_SCORES[e.level] >= R.RELEVANCE_LEVEL_SCORES.related)) {
+      fixes.push({ kind: "Show finance experience", detail: "Add finance clubs, case or stock-pitch competitions, or projects (e.g. a valuation you built) under a Leadership or Projects heading." });
+    }
 
-    return { final, raw, tier, capped: final < raw, dealbreakers, criteria: out, because, missing, fixes, bullets };
+    return { v: 4, final, ifMet, failed, tier, dealbreakers, criteria: out, because, missing, fixes, bullets };
   }
 
-  global.Scanner = { parseResume, parseJD, score };
+  global.Scanner = { parseResume, parseJD, score, show, entryKey };
 })(typeof window !== "undefined" ? window : globalThis);
