@@ -687,7 +687,6 @@ window.SCORING_RULES = {
   "requirements",
   "must have",
   "must be",
-  "qualifications",
   "minimum qualifications",
   "basic qualifications",
   "what you'll need",
@@ -695,6 +694,7 @@ window.SCORING_RULES = {
  ],
  "PREFERRED_MARKERS": [
   "preferred",
+  "preferably",
   "a plus",
   "nice to have",
   "bonus",

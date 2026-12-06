@@ -75,7 +75,9 @@
   const DATE_RANGE = new RegExp(
     `(?:${MONTH}\\s*)?${YEAR}\\s*(?:-|–|—|to)\\s*(?:(?:${MONTH}\\s*)?${YEAR}|present|current|now)`, "i");
   const SEASON_DATE = new RegExp(`(?:summer|fall|spring|winter)\\s+${YEAR}`, "i");
-  const BULLET = /^(?:[•·▪◦●■►\-–*]|o(?=\s+[A-Z]))\s*/;
+  // Bullet marks, including the big dot (⚫), arrows, checks, and the
+  // private-use symbols Word's Symbol/Wingdings fonts turn into in PDFs.
+  const BULLET = /^(?:[•·▪◦●■►\-–*⚫⚬○◆◇❖➢➤→✓✔▸▹‣⁃∙\uf0b7\uf0a7\uf076\uf0d8\uf0fc\uf02d]|o(?=\s+[A-Z]))\s*/;
 
   const HEADERS = {
     experience: /^((work|professional|relevant|internship|finance|industry) )?experiences?$|^employment( history)?$|^internships?$/,
@@ -223,10 +225,35 @@
     const majors = Object.entries(R.MAJORS)
       .filter(([, variants]) => variants.some((v) => has(majorText, v)))
       .map(([name]) => name);
+    // Majors written after "in" on a degree line ("Double Major in Economics and
+    // International Studies") that aren't in MAJORS. Shown to the student only;
+    // scoring still uses `majors`, so the rules are unchanged.
+    const otherMajors = [];
+    degreeLines.forEach((l) => {
+      const m = l.match(/\b(?:majors?|concentrations?|degree|b\.?\s?[as]\.?|bba|bachelor(?:'?s)?(?: of (?:arts|science|business administration))?)\s*,?\s+in\s+([A-Za-z&,' ]+)/i);
+      if (!m) return;
+      m[1].split(/\s*(?:,|&|\band\b|\bwith\b)\s*/i).map((x) => x.trim().toLowerCase())
+        .filter((x) => x.length > 2 && x.length < 40 && !/expected|graduat|minor|gpa|honors|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:spring|summer|fall|winter)\b/.test(x))
+        .forEach((x) => {
+          const known = Object.values(R.MAJORS).some((vs) => vs.some((v) => has(x, v)));
+          if (!known && !otherMajors.includes(x)) otherMajors.push(x);
+        });
+    });
 
     const schoolLine = (sections.education.length ? sections.education : [])
       .find((l) => /university|college|school|institute/i.test(l));
-    const school = schoolLine ? schoolLine.replace(DATE_RANGE, "").replace(/\b(?:19|20)\d{2}\b/g, "").replace(/\s+/g, " ").trim() : null;
+    // Drops dates and a trailing "City, ST" ("Emory University Atlanta, GA").
+    // Tries the longest city first (up to 3 words) but never leaves the name
+    // ending in "of" / "at" ("University of Michigan Ann Arbor, MI").
+    const dropCity = (name) => {
+      for (let k = 2; k >= 0; k--) {
+        const re = new RegExp(`[\\s,|–-]+(?:(?!(?:University|College|School|Institute|of)\\b)[A-Z][a-z]+\\.?\\s){${k}}(?!(?:University|College|School|Institute)\\b)[A-Z][a-z]+,\\s*[A-Z]{2}\\.?$`);
+        const left = name.replace(re, "").trim();
+        if (left !== name && left && !/\b(?:of|at|in|the|and|&)$/i.test(left)) return left;
+      }
+      return name;
+    };
+    const school = schoolLine ? dropCity(schoolLine.replace(DATE_RANGE, "").replace(/\b(?:19|20)\d{2}\b/g, "").replace(/\s+/g, " ").trim()) : null;
 
     const certifications = Object.entries(R.CERTIFICATIONS)
       .filter(([, variants]) => variants.some((v) => has(lower, v)))
@@ -239,14 +266,14 @@
       bulletCount: roles.reduce((n, r) => n + r.bullets.length, 0),
       jobCount: roles.filter((r) => r.kind === "job").length,
       activityCount: roles.filter((r) => r.kind === "activity").length,
-      school, majors, gradYear, gradDate, gpa, certifications, involvement,
+      school, majors, otherMajors, gradYear, gradDate, gpa, certifications, involvement,
     };
   }
 
   // ---------------------------------------------------------------------------
   // Reading the job posting
   // ---------------------------------------------------------------------------
-  const HEADING_WORDS = /responsibilit|about|what you('|’)ll do|overview|benefits|compensation|salary|who we are|the role|description|location/i;
+  const HEADING_WORDS = /responsibilit|about|what you('|’)ll do|overview|benefits|compensation|salary|who we are|the role|description|location|qualifications/i;
 
   // meta: { title, company } from the boxes on the job screen (optional).
   function parseJD(text, answers, meta) {
@@ -268,9 +295,15 @@
         mode = isPref ? "preferred" : isReq ? "required" : "neutral";
         continue;
       }
-      const kind = isPref ? "preferred" : isReq ? "required" : mode;
-      if (kind === "preferred") preferred.push(low);
-      else if (kind === "required") required.push(low);
+      // Each part of a line split at ";" is sorted on its own, so "Excel and
+      // PowerPoint; modeling is preferred" makes only modeling preferred.
+      for (const part of low.split(/\s*;\s*/).filter(Boolean)) {
+        const pPref = R.PREFERRED_MARKERS.some((m) => has(part, m));
+        const pReq = R.REQUIRED_MARKERS.some((m) => has(part, m));
+        const kind = pPref ? "preferred" : pReq ? "required" : mode;
+        if (kind === "preferred") preferred.push(part);
+        else if (kind === "required") required.push(part);
+      }
     }
     const reqText = required.join("\n");
     const prefText = preferred.join("\n");
@@ -305,9 +338,20 @@
     }
     const bankSkills = bank ? Object.keys(banks[bank]) : [];
 
-    const skills = unique([...R.FINANCE_SKILLS, ...bankSkills]).filter((s) => hasSkill(lower, s));
-    const requiredSkills = skills.filter((s) => hasSkill(reqText, s));
-    const preferredSkills = skills.filter((s) => !requiredSkills.includes(s) && hasSkill(prefText, s));
+    // On a degree line ("Bachelor's in Accounting, Finance, Economics…") the
+    // subject names are majors, not skills: the major check handles them as
+    // "any one of". So major names are taken out of degree lines before
+    // looking for skills; other skills on the line ("…and strong Excel") stay.
+    const majorWords = Object.values(R.MAJORS).flat().sort((a, b) => b.length - a.length)
+      .map((v) => new RegExp(`\\b${v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"));
+    const skillText = (t) => R.MAJOR_CONTEXT_WORDS.some((w) => has(t, w)) ? majorWords.reduce((x, re) => x.replace(re, " "), t) : t;
+    const skillLower = lines.flatMap((l) => l.toLowerCase().split(/\s*;\s*/)).map(skillText).join("\n");
+    const reqSkillText = required.map(skillText).join("\n");
+    const prefSkillText = preferred.map(skillText).join("\n");
+
+    const skills = unique([...R.FINANCE_SKILLS, ...bankSkills]).filter((s) => hasSkill(skillLower, s));
+    const requiredSkills = skills.filter((s) => hasSkill(reqSkillText, s));
+    const preferredSkills = skills.filter((s) => !requiredSkills.includes(s) && hasSkill(prefSkillText, s));
 
     // Extra strong verbs taken from the posting (section 4).
     const coreStems = new Set(Object.values(R.CORE_ACTION_VERBS).flat().map(stem));
@@ -453,7 +497,7 @@
     return {
       text, lower, title, company, skills, requiredSkills, preferredSkills, extraVerbs, titleWords, titleAreas, pastTitleAreas,
       bank, bankPicked, bankSkills,
-      classYears: [...classYears].sort(), gradWindow, minGpa, majors, relatedOk, anyMajor, requiredMajors, requiredRelatedOk,
+      classYears: [...classYears].sort(), gradWindow, minGpa, majors, relatedOk, anyMajor, requiredMajors, requiredRelatedOk, requiredMajorText: reqDegreeText,
       certifications, requiredCerts, term, sectors, noSponsorship, roleType, workStyles,
       wordCount: (text.match(/\S+/g) || []).length,
     };
@@ -630,8 +674,15 @@
     }
     if ((jd.requiredMajors || []).length) {
       const names = jd.requiredMajors.join(", ");
-      if (!resume.majors.length) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}, and we couldn't find your major on your resume.`, tip: ADD });
-      else if (!resume.majors.some((m) => jd.requiredMajors.includes(m)) && !jd.requiredRelatedOk) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}; you study ${resume.majors.join(" / ")}.` });
+      // Every major the student lists counts: the ones in the rule list and
+      // any other major read from the degree line (e.g. "International Studies"),
+      // which counts if the posting's required-degree text names it.
+      const other = resume.otherMajors || [];
+      const all = [...resume.majors, ...other];
+      const reqText = (jd.requiredMajorText || "").toLowerCase();
+      const otherMatch = other.some((m) => m && new RegExp(`\\b${m.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(reqText));
+      if (!all.length) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}, and we couldn't find your major on your resume.`, tip: ADD });
+      else if (!resume.majors.some((m) => jd.requiredMajors.includes(m)) && !otherMatch && !jd.requiredRelatedOk) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}; you study ${all.join(" / ")}.` });
     }
 
     // ---- Step 2: the 5 criteria ----

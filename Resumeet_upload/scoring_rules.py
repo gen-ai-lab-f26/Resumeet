@@ -508,13 +508,19 @@ SKILL_SYNONYMS = {
 # A job-description line counts as PREFERRED if it, or the heading above it,
 # contains a preferred marker. Otherwise it counts as REQUIRED if it, or the
 # heading above it, contains a required marker.
+# A line with semicolons is split there and each part is sorted on its own
+# (since Dec 5): in "Excel and PowerPoint; modeling experience is preferred",
+# only modeling is preferred, and Excel and PowerPoint follow the heading.
+# A plain "Qualifications" heading is NOT a required marker (changed Dec 5,
+# Anna): many postings use it for a general wish list, and a missing required
+# skill is a dealbreaker. "Minimum/basic qualifications" still count.
 REQUIRED_MARKERS = [
-    "required", "requirements", "must have", "must be", "qualifications",
+    "required", "requirements", "must have", "must be",
     "minimum qualifications", "basic qualifications", "what you'll need",
     "what we're looking for",
 ]
 PREFERRED_MARKERS = [
-    "preferred", "a plus", "nice to have", "bonus", "ideally", "desired",
+    "preferred", "preferably", "a plus", "nice to have", "bonus", "ideally", "desired",
 ]
 
 # Skills match (criterion 3) weights each skill by how the posting asks for it:
@@ -526,6 +532,11 @@ SKILL_IMPORTANCE_WEIGHTS = {"required": 3, "preferred": 2, "mentioned": 1}
 
 # Required skills dealbreaker (since Dec 5): if even one skill on a required
 # line is missing from the resume, the match is 0% (section 19).
+# Degree lines don't count here (changed Dec 5, Anna): on a line with a
+# MAJOR_CONTEXT_WORDS word ("Bachelor's in Accounting, Finance, Economics…"),
+# names from MAJORS are majors, not skills, so they never become required
+# skills. The major check reads that line as "any one of" instead. Other
+# skills on the same line ("…with strong Excel skills") still count.
 
 
 # =============================================================================
