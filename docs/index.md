@@ -5,7 +5,7 @@
 
 [One sentence: who it's for, and the job it does for them.]
 
-[See it work](#see-it-work) · [Try it](https://example.com) · [Code](https://github.com/gen-ai-lab-f26/your-repo)
+[See it work](#see-it-work) · [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) · [Code](https://github.com/gen-ai-lab-f26/your-repo)
 
 ## Who it's for
 

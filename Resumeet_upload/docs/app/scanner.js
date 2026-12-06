@@ -30,6 +30,12 @@
 
   // Rough word stem so analyze / analyzed / analyzing / analyzes all match.
   const stem = (w) => w.toLowerCase().replace(/[^a-z-]/g, "").replace(/(ing|ed|es|s|e)$/, "");
+  // Verb key: like stem, but irregular verbs map to one key, so "build" in a
+  // posting matches "Built" on a resume (IRREGULAR_VERBS, section 3).
+  const verbKey = (w) => {
+    const low = (w || "").toLowerCase().replace(/[^a-z-]/g, "");
+    return stem(((rules().IRREGULAR_VERBS || {})[low]) || low);
+  };
   const words = (text) => text.toLowerCase().match(/[a-z][a-z-]*/g) || [];
   const firstWords = (text, n) => text.split(/\s+/).slice(0, n).join(" ");
   const unique = (arr) => [...new Set(arr)];
@@ -300,7 +306,10 @@
       for (const part of low.split(/\s*;\s*/).filter(Boolean)) {
         const pPref = R.PREFERRED_MARKERS.some((m) => has(part, m));
         const pReq = R.REQUIRED_MARKERS.some((m) => has(part, m));
-        const kind = pPref ? "preferred" : pReq ? "required" : mode;
+        // An interest ("interest in growth equity") can't be checked on a
+        // resume, so it is preferred even under a requirements heading.
+        const pInterest = (R.INTEREST_MARKERS || []).some((m) => has(part, m));
+        const kind = pPref || pInterest ? "preferred" : pReq ? "required" : mode;
         if (kind === "preferred") preferred.push(part);
         else if (kind === "required") required.push(part);
       }
@@ -353,25 +362,58 @@
     const requiredSkills = skills.filter((s) => hasSkill(reqSkillText, s));
     const preferredSkills = skills.filter((s) => !requiredSkills.includes(s) && hasSkill(prefSkillText, s));
 
-    // Extra strong verbs taken from the posting (section 4).
-    const coreStems = new Set(Object.values(R.CORE_ACTION_VERBS).flat().map(stem));
-    const masterByStem = new Map([...R.MASTER_VERBS].map((v) => [stem(v), v]));
-    // Only words used as verbs: the first word of a line or bullet, or an
-    // -ed / -ing form. Words inside a skill ("accounting") don't count.
-    const skillWords = new Set(R.FINANCE_SKILLS.flatMap((s) => words(s)));
-    const verbCandidates = [
-      ...lines.map((l) => words(l.replace(BULLET, ""))[0]).filter(Boolean),
-      ...words(text).filter((w) => /(ed|ing)$/.test(w)),
-    ].filter((w) => !skillWords.has(w));
-    const counts = new Map();
+    // Verbs the posting uses (section 4). They count as strong for this
+    // scan, even ones on no list: that's how the score tailors to the role.
+    const listed = new Map([...(R.STRONG_VERBS || []), ...(R.NEUTRAL_VERBS || [])].map((v) => [verbKey(v), v]));
+    const weakKeys = new Set((R.WEAK_VERBS || []).filter((w) => !w.includes(" ")).map(verbKey));
+    const strongKeys = new Set((R.STRONG_VERBS || []).map(verbKey));
+    const skillWords = new Set([...R.FINANCE_SKILLS, ...bankSkills].flatMap((s) => words(s)));
+    const stopJD = new Set(R.JD_VERB_STOPWORDS || []);
+    const NOUNISH = /(tion|sion|ment|ity|ness|ance|ence|ship|ism|ist|ing|al|ive|ous|ic|ful|less|able|ible|ary|ory|ics|ers|or|er|ly|ate|work|s)$/;
+    const okVerb = (w, mustBeListed) => {
+      if (!w || w.length < 3 || stopJD.has(w) || skillWords.has(w) || weakKeys.has(verbKey(w))) return false;
+      if (listed.has(verbKey(w))) return true;
+      return !mustBeListed && !NOUNISH.test(w);
+    };
+    const verbCandidates = [];
+    // A list of actions: the first item's verb may be any verb shape; later
+    // items ("…models AND conduct research") count only if on our lists.
+    const listVerbs = (clause, firstMustBeListed) => clause.split(/,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+/).forEach((piece, i) => {
+      const w = words(piece)[0];
+      if (okVerb(w, i > 0 || firstMustBeListed)) verbCandidates.push(w);
+    });
+    // Requirement lines ("• Minimum 3.5 GPA", "• Coursework in finance")
+    // describe the candidate, not the job, so they're skipped.
+    const reqParts = [...required, ...preferred];
+    lines.forEach((l) => {
+      if (reqParts.some((p) => p && l.toLowerCase().includes(p))) return;
+      // A bullet starts with a verb unless it looks like a noun; any other
+      // line's first word only counts if it's on our lists.
+      const body = l.replace(BULLET, "").split(/[.;:]/)[0];
+      if (BULLET.test(l)) listVerbs(body.toLowerCase(), false);
+      else { const first = words(body)[0]; if (okVerb(first, true)) verbCandidates.push(first); }
+    });
+    // After "will", "to", ... and each item of a list that follows.
+    const leads = (R.JD_VERB_LEADS || []).map(escapeRe).join("|");
+    if (leads) {
+      const low = text.toLowerCase();
+      for (const m of low.matchAll(new RegExp(`(?:^|[^a-z'])(?:${leads})\\s+([^.;:\\n]+)`, "g"))) {
+        listVerbs(m[1], false);
+      }
+    }
+    const counts = new Map(), shown = new Map();
     for (const w of verbCandidates) {
-      const s = stem(w);
-      if (masterByStem.has(s) && !coreStems.has(s)) counts.set(s, (counts.get(s) || 0) + 1);
+      const k = verbKey(w);
+      if (strongKeys.has(k)) continue; // already strong everywhere
+      counts.set(k, (counts.get(k) || 0) + 1);
+      if (!shown.has(k)) shown.set(k, listed.get(k) || w);
     }
     const extraVerbs = [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, R.JD_EXTRA_VERBS_LIMIT)
-      .map(([s]) => masterByStem.get(s));
+      .map(([k]) => shown.get(k));
+    // Strong verbs the posting uses, for ordering suggestions (section 4b).
+    const postingStrong = unique(verbCandidates.filter((w) => strongKeys.has(verbKey(w))).map((w) => listed.get(verbKey(w))));
 
     const stop = new Set(R.JD_TITLE_STOPWORDS);
     const titleWords = unique(
@@ -385,22 +427,40 @@
       }
     }
     // A graduation window with months, e.g. "graduating from December 2028
-    // to June 2029" or "graduating in May 2029". As month counts.
+    // to June 2029", "December 2027 or spring 2028" or "May 2029". As month
+    // counts. Only dates after the graduation phrase count, so a start date
+    // earlier on the line ("start in August 2028 (graduating in 2028)") is
+    // skipped. The window runs from the earliest to the latest date named;
+    // "or later" leaves it open-ended (scoring_rules.py section 13).
     let gradWindow = null;
-    const MD = `(${MONTH})\\s*,?\\s*(20[2-3]\\d)`;
-    const rangeRe = new RegExp(`${MD}\\s*(?:-|–|—|to|and|through|until)\\s*${MD}`, "i");
-    const singleRe = new RegExp(MD, "i");
+    const seasons = R.GRAD_SEASON_MONTHS || {};
+    const seasonWords = Object.keys(seasons).join("|");
+    const dateRe = new RegExp(`\\b((?:${MONTH}\\s*/\\s*)*${MONTH}${seasonWords ? `|${seasonWords}` : ""})\\s*,?\\s*(?:of\\s+)?(20[2-3]\\d)\\b`, "gi");
+    const openEnded = (t) => (R.GRAD_OPEN_ENDED || []).some((p) => t.includes(p));
     for (const l of lines.map((x) => x.toLowerCase())) {
-      if (!R.CLASS_YEAR_PHRASES.some((p) => l.includes(p))) continue;
-      const r = l.match(rangeRe);
-      if (r) { gradWindow = { start: Number(r[2]) * 12 + monthNum(r[1]), end: Number(r[4]) * 12 + monthNum(r[3]) }; break; }
-      const one = l.match(singleRe);
-      if (one) { const d = Number(one[2]) * 12 + monthNum(one[1]); gradWindow = { start: d, end: d }; break; }
+      const at = R.CLASS_YEAR_PHRASES.map((p) => l.indexOf(p)).filter((i) => i >= 0);
+      if (!at.length) continue;
+      const tail = l.slice(Math.min(...at));
+      const spans = [...tail.matchAll(dateRe)].map((m) => {
+        const y = Number(m[2]) * 12;
+        const s = seasons[m[1].toLowerCase()];
+        if (s) return [y + s[0], y + s[1]];
+        const months = m[1].split("/").map((x) => monthNum(x.trim())); // "May/June" -> May to June
+        return [y + Math.min(...months), y + Math.max(...months)];
+      });
+      if (!spans.length) continue;
+      gradWindow = { start: Math.min(...spans.map((s) => s[0])), end: Math.max(...spans.map((s) => s[1])) };
+      // A far-off end month, not Infinity, so the window survives being saved as JSON.
+      if (openEnded(tail)) { gradWindow.end = 9999 * 12; gradWindow.orLater = true; }
+      break;
     }
     if (gradWindow) {
-      gradWindow.label = gradWindow.start === gradWindow.end ? monthLabel(gradWindow.start)
+      gradWindow.label = gradWindow.orLater ? `${monthLabel(gradWindow.start)} or later`
+        : gradWindow.start === gradWindow.end ? monthLabel(gradWindow.start)
         : `${monthLabel(gradWindow.start)} to ${monthLabel(gradWindow.end)}`;
     }
+    // "Class of 2027, 2028, 2029 or later": any later year passes too.
+    const classYearsOrLater = sentences.some((s) => R.CLASS_YEAR_PHRASES.some((p) => s.includes(p)) && openEnded(s));
 
     const titleYear = (title.match(/\b20[2-3]\d\b/) || [])[0];
     const startYear = ((answers && answers.start) || "").match(/\b20\d{2}\b/);
@@ -495,9 +555,9 @@
       .map(([style]) => style);
 
     return {
-      text, lower, title, company, skills, requiredSkills, preferredSkills, extraVerbs, titleWords, titleAreas, pastTitleAreas,
+      text, lower, title, company, skills, requiredSkills, preferredSkills, extraVerbs, postingStrong, titleWords, titleAreas, pastTitleAreas,
       bank, bankPicked, bankSkills,
-      classYears: [...classYears].sort(), gradWindow, minGpa, majors, relatedOk, anyMajor, requiredMajors, requiredRelatedOk, requiredMajorText: reqDegreeText,
+      classYears: [...classYears].sort(), classYearsOrLater, gradWindow, minGpa, majors, relatedOk, anyMajor, requiredMajors, requiredRelatedOk, requiredMajorText: reqDegreeText,
       certifications, requiredCerts, term, sectors, noSponsorship, roleType, workStyles,
       wordCount: (text.match(/\S+/g) || []).length,
     };
@@ -652,8 +712,10 @@
       if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for students graduating ${w.label}, and your resume doesn't show a graduation date.`, tip: ADD });
       else if (!inWindow) dealbreakers.push({ key: "class_year", reason: `This posting is for students graduating ${w.label}; you graduate ${yours}.` });
     } else if (jd.classYears.length) {
-      if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${jd.classYears.join(" or ")}, and your resume doesn't show a graduation year.`, tip: ADD });
-      else if (!jd.classYears.includes(resume.gradYear)) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${jd.classYears.join(" or ")}; you graduate in ${resume.gradYear}.` });
+      const years = `${jd.classYears.join(" or ")}${jd.classYearsOrLater ? " or later" : ""}`;
+      const yearOk = jd.classYears.includes(resume.gradYear) || (jd.classYearsOrLater && resume.gradYear > Math.max(...jd.classYears));
+      if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${years}, and your resume doesn't show a graduation year.`, tip: ADD });
+      else if (!yearOk) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${years}; you graduate in ${resume.gradYear}.` });
     }
     if (jd.term && answers.start && answers.start !== "As soon as possible") {
       const m = answers.start.toLowerCase().match(/(spring|summer|fall|winter)\s+(20\d{2})/);
@@ -686,15 +748,51 @@
     }
 
     // ---- Step 2: the 5 criteria ----
-    // 1. Action verbs
-    const strong = new Set([...Object.values(R.CORE_ACTION_VERBS).flat(), ...jd.extraVerbs].map(stem));
-    const verbPass = (b) => {
-      const low = b.text.toLowerCase();
-      if (strong.has(stem(low.split(/\s+/)[0] || ""))) return 1;
-      if (R.WEAK_VERBS.some((w) => low.startsWith(w))) return R.WEAK_VERB_CREDIT;
-      return 0;
+    // 1. Action verbs (sections 2–4). Each bullet's first verb has a tier:
+    // strong (STRONG_VERBS or a verb the posting uses) = 1.0, NEUTRAL_VERBS =
+    // NEUTRAL_VERB_CREDIT, WEAK_VERBS = WEAK_VERB_CREDIT, anything else 0.
+    // A verb used on more than one bullet loses credit on EVERY bullet that
+    // uses it: tier credit - REPEATED_VERB_PENALTY x (uses - 1), never below
+    // WEAK_VERB_CREDIT.
+    const strongList = unique([...(R.STRONG_VERBS || []), ...jd.extraVerbs]);
+    const strong = new Set(strongList.map(verbKey));
+    const neutral = new Set((R.NEUTRAL_VERBS || []).map(verbKey));
+    const weakWords = new Set(R.WEAK_VERBS.filter((w) => !w.includes(" ")).map(verbKey));
+    const weakPhrases = R.WEAK_VERBS.filter((w) => w.includes(" "));
+    const firstWord = (b) => (b.text.trim().split(/\s+/)[0] || "").replace(/[^A-Za-z-]/g, "");
+    const firstStem = (b) => verbKey(firstWord(b));
+    const tierOf = (b) => {
+      const k = firstStem(b), low = b.text.trim().toLowerCase();
+      if (weakPhrases.some((w) => low.startsWith(w + " "))) return "weak";
+      if (k && strong.has(k)) return "strong";
+      if (k && neutral.has(k)) return "neutral";
+      if (k && weakWords.has(k)) return "weak";
+      return null;
     };
-    bullets.forEach((b) => { b.verb = verbPass(b); });
+    const TIER_CREDIT = { strong: 1, neutral: R.NEUTRAL_VERB_CREDIT ?? 0.75, weak: R.WEAK_VERB_CREDIT };
+    const verbUses = new Map(); // verb key -> { word as first written, n }
+    bullets.forEach((b) => {
+      b.verbTier = tierOf(b);
+      if (b.verbTier === "strong" || b.verbTier === "neutral") {
+        const k = firstStem(b);
+        const u = verbUses.get(k) || { word: firstWord(b), n: 0 };
+        u.n++;
+        verbUses.set(k, u);
+      }
+    });
+    bullets.forEach((b) => {
+      b.verbRepeat = null;
+      b.verbUses = 0;
+      if (!b.verbTier) { b.verb = 0; return; }
+      b.verb = TIER_CREDIT[b.verbTier];
+      if (b.verbTier === "weak") return;
+      const u = verbUses.get(firstStem(b));
+      b.verbUses = u.n;
+      if (u.n > 1) {
+        b.verbRepeat = u.word;
+        b.verb = Math.max(R.WEAK_VERB_CREDIT, b.verb - (R.REPEATED_VERB_PENALTY || 0) * (u.n - 1));
+      }
+    });
     out.action_verbs = { label: "Action verbs", score: weighted(bullets, (b) => b.verb) };
 
     // 2. Measurable results (years removed first)
@@ -771,7 +869,13 @@
 
     const noBullets = !bullets.length;
     const NB = "We couldn't find bullet points under your jobs, clubs or projects";
-    out.action_verbs.note = noBullets ? NB : `${bullets.filter((b) => b.verb === 1).length} of ${bullets.length} bullets start with a strong verb`;
+    const repeats = [...verbUses.values()].filter((u) => u.n > 1);
+    const strongN = bullets.filter((b) => b.verbTier === "strong").length;
+    const neutralN = bullets.filter((b) => b.verbTier === "neutral").length;
+    const capW = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    out.action_verbs.note = noBullets ? NB : `${strongN} of ${bullets.length} bullets start with a strong verb` +
+      (neutralN ? `, ${neutralN} with a generic one` : "") +
+      (repeats.length ? `; ${repeats.map((u) => `"${capW(u.word)}" is used ${u.n} times`).join(", ")}, so ${repeats.length === 1 && repeats[0].n === 2 ? "both count" : "each counts"} less` : "");
     out.metrics.note = noBullets ? NB : `${bullets.filter((b) => b.metric).length} of ${bullets.length} bullets have a number`;
     const fullA = bullets.filter((b) => b.achieve >= 1).length, halfA = bullets.filter((b) => b.achieve > 0 && b.achieve < 1).length;
     out.achievements.note = noBullets ? NB : `${fullA} of ${bullets.length} bullets show a result with a number or award` + (halfA ? `, ${halfA} more show a result without a number` : "");
@@ -796,7 +900,7 @@
     rel.entries.filter((e) => e.level === "related").slice(0, 2).forEach((e) =>
       because.push({ text: `Your ${e.kind === "activity" ? "club or project" : "role"} shows finance work`, quote: e.title }));
     if (jd.minGpa && resume.gpa >= jd.minGpa) because.push({ text: `Your ${resume.gpa} GPA meets the ${jd.minGpa} minimum` });
-    if (!dealbreakers.some((d) => d.key === "class_year") && (jd.gradWindow || jd.classYears.includes(resume.gradYear))) because.push({ text: `You graduate in ${resume.gradYear}, which the posting wants` });
+    if (!dealbreakers.some((d) => d.key === "class_year") && (jd.gradWindow || jd.classYears.includes(resume.gradYear) || (jd.classYearsOrLater && resume.gradYear > Math.max(...jd.classYears)))) because.push({ text: `You graduate in ${resume.gradYear}, which the posting wants` });
 
     const missing = [];
     items.filter((it) => !it.found).forEach((it) => missing.push(
@@ -808,9 +912,71 @@
     const fixes = [];
     dealbreakers.filter((d) => d.tip).forEach((d) => fixes.push({ kind: "Dealbreaker", detail: `${d.reason} ${d.tip}` }));
     const byWeight = [...bullets].sort((a, b) => b.weight - a.weight);
-    const suggestVerbs = unique([...jd.extraVerbs, ...Object.values(R.CORE_ACTION_VERBS).flat()]).slice(0, 4);
-    byWeight.filter((b) => b.verb < 1).slice(0, 2).forEach((b) =>
-      fixes.push({ kind: "Start with a strong verb", detail: `Try one like ${suggestVerbs.join(", ")}.`, quote: b.text }));
+    // Verbs that fit what each bullet is about (section 4b), never one that
+    // already starts another bullet.
+    // Candidates come from STRONG_VERBS only (in past form, ready to use).
+    const verbByStem = new Map((R.STRONG_VERBS || []).map((v) => [verbKey(v), v]));
+    const leaderKeys = new Set((R.LEADERSHIP_VERBS || []).map(verbKey));
+    const blockedOpeners = R.LEADERSHIP_BLOCKED_OPENERS || [];
+    const usedStems = new Set(bullets.map(firstStem));
+    const jdStems = new Set([...(jd.postingStrong || []), ...jd.extraVerbs].map(verbKey));
+    const roleVerbs = unique((answers.fields || []).flatMap((f) => (R.ROLE_VERBS || {})[f] || []));
+    const roleStems = new Set(roleVerbs.map(verbKey));
+    const FILLER = new Set(["with", "on", "in", "to", "the", "a", "an", "and", "of"]);
+    const suggestVerbsFor = (b) => {
+      const low = b.text.toLowerCase();
+      const list = [];
+      // A "helped / assisted / supported" bullet never gets a leadership verb.
+      const noLead = blockedOpeners.some((w) => low.startsWith(w));
+      const add = (v) => {
+        const st = verbKey(v);
+        if (!verbByStem.has(st) || usedStems.has(st) || (noLead && leaderKeys.has(st)) || list.some((x) => verbKey(x) === st)) return;
+        list.push(verbByStem.get(st));
+      };
+      // 1. A strong verb inside a weak or plain opener: "Helped analyze 20 deals".
+      const weak = R.WEAK_VERBS.find((w) => low.startsWith(w));
+      if (weak || b.verbTier === "weak" || b.verbTier === "neutral") {
+        const after = words(weak ? low.slice(weak.length) : low).slice(weak ? 0 : 1).filter((w) => !FILLER.has(w));
+        const inner = after[0] && verbByStem.get(verbKey(after[0]));
+        if (inner) add(inner);
+      }
+      // 2. Topics this bullet is about, most words found first; topics tied on
+      // words take turns, so one doesn't crowd out the others. Within a level,
+      // verbs for the student's roles go first. The posting's verbs first of all.
+      const topics = Object.values(R.VERB_SUGGESTIONS || {})
+        .map((t) => ({ verbs: t.verbs, hits: t.words.filter((w) => has(low, w)).length }))
+        .filter((t) => t.hits);
+      const topicVerbs = [];
+      [...new Set(topics.map((t) => t.hits))].sort((x, y) => y - x).forEach((h) => {
+        const tied = topics.filter((t) => t.hits === h);
+        const level = [];
+        for (let i = 0; i < Math.max(...tied.map((t) => t.verbs.length)); i++) tied.forEach((t) => { if (t.verbs[i]) level.push(t.verbs[i]); });
+        topicVerbs.push(...level.filter((v) => roleStems.has(verbKey(v))), ...level.filter((v) => !roleStems.has(verbKey(v))));
+      });
+      topicVerbs.filter((v) => jdStems.has(verbKey(v))).forEach(add);
+      topicVerbs.forEach(add);
+      // 3. No topic fits this line: verbs for the student's roles.
+      if (!topics.length) roleVerbs.forEach(add);
+      // 4. General verbs only when nothing else fits.
+      if (list.length < 2) (R.VERB_SUGGESTIONS_GENERAL || []).forEach(add);
+      return list.slice(0, R.VERB_SUGGESTIONS_PER_BULLET || 5);
+    };
+    const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+    byWeight.filter((b) => b.verb < 1 && !b.verbRepeat).slice(0, 2).forEach((b) => {
+      const verbs = suggestVerbsFor(b);
+      fixes.push({ kind: "Start with a strong verb", detail: `Try one that fits this line: ${verbs.map(capWord).join(", ")}.`, verbs, quote: b.text });
+    });
+    // Repeated verbs: the most-read bullet keeps the verb; suggest new ones for the rest.
+    const keepVerb = new Set();
+    byWeight.filter((b) => b.verbRepeat).filter((b) => {
+      const st = firstStem(b);
+      if (keepVerb.has(st)) return true;
+      keepVerb.add(st);
+      return false;
+    }).slice(0, 3).forEach((b) => {
+      const verbs = suggestVerbsFor(b);
+      fixes.push({ kind: "Use a different verb", detail: `"${capWord(b.verbRepeat.toLowerCase())}" starts ${b.verbUses} of your bullets, so each counts less. Try: ${verbs.map(capWord).join(", ")}.`, verbs, quote: b.text });
+    });
     byWeight.filter((b) => !b.metric).slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Add a number", detail: "How many, how much, or by what %?", quote: b.text }));
     byWeight.filter((b) => b.achieve > 0 && b.achieve < 1).slice(0, 2).forEach((b) =>
@@ -828,5 +994,5 @@
     return { v: 4, final, ifMet, failed, tier, dealbreakers, criteria: out, because, missing, fixes, bullets };
   }
 
-  global.Scanner = { parseResume, parseJD, score, show, entryKey };
+  global.Scanner = { parseResume, parseJD, score, show, entryKey, stem, verbKey };
 })(typeof window !== "undefined" ? window : globalThis);

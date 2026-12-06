@@ -53,8 +53,8 @@ them through testing.
 # =============================================================================
 # 1. CORE ACTION VERBS (criterion 1: action verbs)
 # =============================================================================
-# 50 strong, specific verbs in 6 groups. A bullet that starts with one of
-# these (in any word form) counts as starting with a strong verb.
+# 50 strong, specific verbs in 6 groups. All of them are also in
+# STRONG_VERBS (section 2); the groups are kept for the verb bank.
 CORE_ACTION_VERBS = {
     "analysis_modeling": [
         "analyzed", "modeled", "forecasted", "projected", "appraised",
@@ -85,88 +85,306 @@ CORE_ACTION_VERBS = {
 
 
 # =============================================================================
-# 2. MASTER VERBS (source for extra verbs taken from the job description)
+# 2. VERB TIERS (rebuilt Dec 6, team-approved)
 # =============================================================================
-# A larger set of acceptable action verbs. It is NOT used to score bullets
-# directly. Instead, on each scan, verbs that appear in the job description
-# AND in this set (but not already in CORE_ACTION_VERBS) can be added as
-# extra strong verbs for that scan. See JD_EXTRA_VERBS_LIMIT below.
-MASTER_VERBS = {
-    "accounted", "adjusted", "administered", "allocated", "analyzed",
-    "appraised", "approved", "assessed", "audited", "balanced", "budgeted",
-    "calculated", "certified", "closed", "collected", "complied",
-    "controlled", "coordinated", "corrected", "distributed", "examined",
-    "financed", "forecasted", "identified", "inventoried", "investigated",
-    "invoiced", "justified", "managed", "migrated", "organized", "planned",
-    "prepared", "processed", "projected", "reconciled", "recorded",
-    "recovered", "reported", "researched", "reviewed", "standardized",
-    "traced", "tracked", "verified", "increased", "improved", "maintained",
-    "achieved", "presented", "initiated", "founded", "redesigned", "built",
-    "started", "performed", "created", "conducted", "evaluated", "led",
-    "spearheaded", "mentored", "directed", "obtained", "grew", "refined",
-    "implemented", "developed", "wrote", "trained", "oversaw",
-    "collaborated", "facilitated", "recommended", "redefined", "delivered",
-    "resolved", "generated", "designed", "completed", "exceeded",
-    "provided", "reduced", "advised", "arbitrated", "clarified",
-    "consulted", "counseled", "defined", "formulated", "influenced",
-    "negotiated", "promoted", "represented", "adapted", "conceptualized",
-    "integrated", "innovated", "synthesized", "compiled", "documented",
-    "computed", "assigned", "delegated", "established", "prioritized",
-    "produced", "chaired", "executed", "expanded", "supervised",
-    "correlated", "diagnosed", "discovered", "extrapolated", "monitored",
-    "surveyed", "tested", "engineered", "programmed", "solved", "coached",
-    "orchestrated", "headed", "operated", "devised", "formalized",
-    "instituted", "introduced", "launched", "pioneered", "proposed",
-    "accelerated", "boosted", "capitalized", "consolidated", "decreased",
-    "enhanced", "expedited", "gained", "maximized", "outpaced", "saved",
-    "sustained", "yielded", "centralized", "converted", "customized",
-    "digitized", "merged", "modernized", "overhauled", "reorganized",
-    "restructured", "revamped", "simplified", "streamlined", "strengthened",
-    "transformed", "upgraded", "aligned", "cultivated", "fostered",
-    "guided", "hired", "mobilized", "recruited", "unified", "acquired",
-    "forged", "navigated", "partnered", "pitched", "secured", "signed",
-    "sourced", "upsold", "advocated", "educated", "mapped", "measured",
-    "modeled", "quantified", "visualized", "authored", "briefed", "drafted",
-    "edited", "persuaded", "outlined", "ensured", "inspected", "screened",
-    "scrutinized", "attained", "earned", "outperformed", "overcame",
-    "surpassed", "won", "traded", "priced", "hedged", "covered",
-    "published", "benchmarked", "backtested", "automated", "coded",
-    "simulated", "stress-tested", "retained", "onboarded", "prospected",
-    "valued",
-}
+# Every bullet's first verb (any word form) falls in one of three tiers:
+#   STRONG_VERBS   credit 1.0: names a specific skill or result
+#                  ("benchmarked", "underwrote", "hedged", "valued").
+#   NEUTRAL_VERBS  credit NEUTRAL_VERB_CREDIT: generic verbs that say what
+#                  happened but not the skill ("managed", "prepared").
+#   WEAK_VERBS     credit WEAK_VERB_CREDIT (section 3): "helped",
+#                  "responsible for", plain verbs like "did" or "used".
+# A verb the job posting uses counts as strong for that scan, even if it's
+# not on any list here (section 4). Anything else scores 0.
+# CORE_ACTION_VERBS (section 1) are all strong; they stay as groups for the
+# verb bank on the fix screen.
+STRONG_VERBS = [
+    "accelerated", "acquired", "advised", "allocated", "analyzed",
+    "appraised", "assessed", "audited", "authored", "automated",
+    "backtested", "benchmarked", "boosted", "briefed", "budgeted",
+    "built", "capitalized", "centralized", "chaired", "championed",
+    "closed", "co-founded", "co-led", "coded", "conceptualized",
+    "consolidated", "converted", "correlated", "covered", "cultivated",
+    "customized", "decreased", "designed", "developed", "devised",
+    "diagnosed", "digitized", "diligenced", "directed", "discovered",
+    "drafted", "drove", "earned", "engineered", "enhanced", "evaluated",
+    "exceeded", "executed", "expanded", "expedited", "extrapolated",
+    "financed", "forecasted", "forged", "formalized", "formulated",
+    "founded", "generated", "grew", "headed", "hedged", "identified",
+    "implemented", "improved", "increased", "initiated", "innovated",
+    "instituted", "integrated", "introduced", "investigated", "launched",
+    "led", "mapped", "maximized", "mentored", "merged", "migrated",
+    "mobilized", "modeled", "modernized", "negotiated", "optimized",
+    "orchestrated", "originated", "outpaced", "outperformed",
+    "overhauled", "oversaw", "persuaded", "pioneered", "pitched",
+    "presented", "priced", "programmed", "projected", "promoted",
+    "prospected", "published", "quantified", "raised", "rebalanced",
+    "recommended", "reconciled", "recovered", "recruited", "redefined",
+    "redesigned", "reduced", "refined", "reorganized", "researched",
+    "resolved", "restructured", "retained", "revamped", "revitalized",
+    "saved", "scaled", "screened", "scrutinized", "secured", "signed",
+    "simplified", "simulated", "solved", "sourced", "spearheaded",
+    "standardized", "streamlined", "strengthened", "stress-tested",
+    "structured", "supervised", "surpassed", "syndicated", "synthesized",
+    "traded", "transformed", "underwrote", "unified", "upgraded",
+    "upsold", "valued", "verified", "visualized", "won", "yielded",
+]
+
+NEUTRAL_VERBS = [
+    "accounted", "achieved", "adapted", "adjusted", "administered",
+    "advocated", "aligned", "approved", "arbitrated", "assigned",
+    "attained", "balanced", "calculated", "certified", "clarified",
+    "coached", "collaborated", "collected", "compiled", "completed",
+    "complied", "computed", "conducted", "consulted", "controlled",
+    "coordinated", "corrected", "counseled", "created", "defined",
+    "delegated", "delivered", "distributed", "documented", "edited",
+    "educated", "ensured", "established", "examined", "facilitated",
+    "fostered", "gained", "guided", "hired", "influenced", "inspected",
+    "inventoried", "invoiced", "justified", "maintained", "managed",
+    "measured", "monitored", "navigated", "obtained", "onboarded",
+    "operated", "organized", "outlined", "overcame", "partnered",
+    "performed", "planned", "prepared", "prioritized", "processed",
+    "produced", "proposed", "provided", "recorded", "reported",
+    "represented", "reviewed", "surveyed", "sustained", "tested",
+    "traced", "tracked", "trained", "wrote",
+]
+
+# Credit for a bullet that starts with a neutral verb (1.0 = full credit).
+NEUTRAL_VERB_CREDIT = 0.75
 
 
 # =============================================================================
 # 3. WEAK VERBS (partial credit, not zero)
 # =============================================================================
-# Junior finance resumes often use these phrases honestly, so a bullet that
-# starts with one gets partial credit instead of zero.
+# Junior finance resumes often use these honestly, so a bullet that starts
+# with one gets partial credit instead of zero. Phrases match the start of
+# the bullet; single words match in any word form.
 WEAK_VERBS = [
-    "responsible for",
-    "helped",
-    "assisted",
-    "worked on",
-    "participated",
-    "utilized",
-    "supported",
-    "duties included",
+    "responsible for", "helped", "assisted", "worked on", "participated",
+    "utilized", "supported", "duties included",
+    # Plain verbs (moved here from SIMPLE_VERBS, Dec 6).
+    "did", "made", "used", "got", "had", "took", "gave", "kept", "attended",
+    "learned", "tasked", "worked", "started", "handled",
 ]
 
 # Credit given to a bullet that starts with a weak verb (1.0 = full credit).
 WEAK_VERB_CREDIT = 0.5
 
+# Repeated verbs. When the same verb (any word form) starts more than one
+# bullet, EVERY bullet that uses it gets less credit, more so the more it's
+# used:   credit = tier credit - REPEATED_VERB_PENALTY x (times used - 1)
+# never below WEAK_VERB_CREDIT. A strong verb used twice = 0.75 each, three
+# times = 0.5 each; a neutral verb used twice = 0.5 each.
+# Starter value: Anna and Anthony to tune.
+REPEATED_VERB_PENALTY = 0.25
+
+# Verbs that claim you were in charge. Never suggested for a bullet that
+# starts with "helped", "assisted" or "supported" (LEADERSHIP_BLOCKED_OPENERS),
+# so a fix never turns helping into leading.
+LEADERSHIP_VERBS = ["led", "spearheaded", "directed", "oversaw", "orchestrated"]
+LEADERSHIP_BLOCKED_OPENERS = ["helped", "assisted", "supported"]
+
+# Irregular verbs: present form -> past form, so "build" in a posting
+# matches "Built" on a resume (regular verbs match by word stem).
+IRREGULAR_VERBS = {
+    "build": "built", "lead": "led", "drive": "drove", "grow": "grew",
+    "write": "wrote", "underwrite": "underwrote", "win": "won",
+    "oversee": "oversaw", "co-lead": "co-led", "sell": "sold",
+    "buy": "bought", "teach": "taught", "run": "ran", "make": "made",
+    "take": "took", "give": "gave", "get": "got", "keep": "kept",
+    "do": "did", "have": "had", "draw": "drew", "seek": "sought",
+}
+
 
 # =============================================================================
-# 4. JOB-DESCRIPTION VERBS
+# 4. JOB-DESCRIPTION VERBS (tailoring to the role)
 # =============================================================================
-# On each scan, add up to this many extra verbs taken from the job
-# description. A verb qualifies if it:
-#   - appears in the job description,
-#   - is in MASTER_VERBS, and
-#   - is not already in CORE_ACTION_VERBS.
-# Pick the most frequent ones first. For that scan only, these count as
-# strong verbs, just like CORE_ACTION_VERBS.
+# On each scan, verbs the posting itself uses count as strong for that scan,
+# even ones on no list above (or on NEUTRAL_VERBS). This is how the score
+# tailors to the role: if the posting says "underwrite" or "prepare", a
+# bullet that starts with that verb gets full credit.
+# A word counts as a posting verb if it:
+#   - starts a bullet in the posting ("• Build models..."), or
+#   - comes right after one of JD_VERB_LEADS ("you will collaborate..."), or
+#   - starts a later item of a list in either of those ("build models,
+#     conduct research and prepare pitch books" gives conduct, prepare);
+#     later items count only if they're on our verb lists, so "pitch books
+#     and client presentations" doesn't make "client" a verb, or
+#   - is on STRONG_VERBS / NEUTRAL_VERBS and starts any other line,
+# and it is not a weak verb, a skill word, in JD_VERB_STOPWORDS, or shaped
+# like a noun, adjective or adverb (-tion, -ment, -ity, -ing, -ly, plural
+# -s, ... unless it's on our verb lists). Lines under a requirements
+# heading are skipped: they describe the candidate, not the job.
+# The most frequent ones are kept, up to JD_EXTRA_VERBS_LIMIT.
 JD_EXTRA_VERBS_LIMIT = 10
+
+JD_VERB_LEADS = ["will", "you'll", "to", "responsible for", "help"]
+
+# Words that start posting lines or follow "to"/"will" but aren't real job
+# actions ("Strong Excel skills", "to be", "will have").
+JD_VERB_STOPWORDS = [
+    "a", "an", "the", "we", "our", "you", "your", "this", "these", "that",
+    "all", "other", "at", "in", "on", "for", "with", "as", "or", "and", "of",
+    "be", "is", "are", "have", "has", "work", "join", "apply", "learn",
+    "help", "support", "assist", "ensure", "include", "includes",
+    "including", "receive", "become", "gain", "meet", "start", "begin",
+    "continue", "strong", "excellent", "exceptional", "outstanding",
+    "ability", "experience", "knowledge", "proficiency", "proficient",
+    "familiarity", "interest", "demonstrated", "bachelor", "bachelors",
+    "currently", "must", "minimum", "preferred", "required", "requirements",
+    "qualifications", "responsibilities", "candidates", "students",
+    "applicants", "high", "solid", "prior", "previous", "basic", "advanced",
+    "superior", "effective", "attention", "detail", "self", "team",
+    "intellectual", "genuine", "able", "willing", "eligible", "who", "what",
+    "about", "location", "salary", "pay", "compensation", "benefits",
+    "summer", "full-time", "part-time", "internship", "analyst", "analysts",
+    "new", "york", "please", "us", "if", "any", "each", "both",
+    "provide", "grow", "get", "take", "make", "do", "use", "develop",
+    "word", "year", "not", "find", "relevant", "fast", "gpa", "resume",
+    "microsoft", "train", "excel", "minimum", "proven", "prefer",
+]
+
+
+# =============================================================================
+# 4b. VERB SUGGESTIONS (the "Start with a strong verb" fix, added Dec 6)
+# =============================================================================
+# Before, every weak bullet got the same 4 verbs ("analyzed, modeled,
+# forecasted, projected"), even when they didn't fit the line. Now the
+# scanner reads what the bullet is about and suggests verbs that fit it:
+#   1. A strong verb already inside the bullet ("Helped ANALYZE 20 deals")
+#      comes first, as "Analyzed".
+#   2. Each topic below whose words appear in the bullet adds its verbs,
+#      the topic with the most words found first (topics tied on words take
+#      turns). Verbs the posting uses (section 4) go first.
+#   3. Verbs for the roles the student picked (ROLE_VERBS) go first among
+#      topic verbs that fit equally well; if no topic fits the line, the
+#      role verbs are suggested instead.
+#   4. VERB_SUGGESTIONS_GENERAL, only when fewer than 2 verbs fit.
+# The fix screen also shows a verb bank to browse: ROLE_VERBS for the
+# student's roles, then every CORE_ACTION_VERBS group, then MASTER_VERBS.
+# Verbs that already start another bullet are never suggested, so the fix
+# doesn't create a repeated verb. Every verb here is in STRONG_VERBS, and a
+# "helped / assisted / supported" bullet never gets LEADERSHIP_VERBS.
+VERB_SUGGESTIONS = {
+    "modeling_valuation": {
+        "words": ["model", "models", "dcf", "lbo", "valuation", "comps",
+                  "comparable", "forecast", "projections", "merger model",
+                  "sensitivity", "wacc", "irr", "three-statement"],
+        "verbs": ["built", "modeled", "valued", "forecasted", "benchmarked",
+                  "projected"],
+    },
+    "research_analysis": {
+        "words": ["research", "analysis", "industry", "market", "markets",
+                  "companies", "sector", "data", "trends", "filings",
+                  "earnings", "competitors", "comps", "comparables"],
+        "verbs": ["analyzed", "researched", "evaluated", "assessed",
+                  "benchmarked", "synthesized"],
+    },
+    "investing_trading": {
+        "words": ["portfolio", "stock", "stocks", "equity", "equities",
+                  "position", "positions", "trade", "trades", "trading",
+                  "fund", "investment", "investments", "thesis", "options",
+                  "bonds", "securities"],
+        "verbs": ["pitched", "allocated", "traded", "rebalanced", "hedged",
+                  "recommended"],
+    },
+    "clients_deals": {
+        "words": ["client", "clients", "deal", "deals", "pitch", "pitches",
+                  "pitch book", "pitchbook", "transaction", "transactions",
+                  "m&a", "acquisition", "acquisitions", "due diligence",
+                  "buyers", "target", "targets", "ipo", "financing", "loan",
+                  "loans", "credit", "cim", "teaser"],
+        "verbs": ["pitched", "advised", "executed", "sourced", "negotiated",
+                  "diligenced", "structured", "underwrote"],
+    },
+    "presenting_writing": {
+        "words": ["presentation", "presentations", "deck", "decks", "memo",
+                  "memos", "committee", "slides", "newsletter", "article",
+                  "management"],
+        "verbs": ["presented", "drafted", "authored", "briefed", "pitched",
+                  "advised"],
+    },
+    "leading_organizing": {
+        "words": ["team", "members", "club", "event", "events", "chapter",
+                  "students", "volunteers", "organization", "board",
+                  "workshop", "workshops", "conference"],
+        "verbs": ["led", "directed", "mentored", "recruited", "chaired",
+                  "spearheaded"],
+    },
+    "process_efficiency": {
+        "words": ["process", "processes", "workflow", "report", "reports",
+                  "reporting", "template", "templates", "system",
+                  "operations", "procedure", "schedule", "database",
+                  "tracker"],
+        "verbs": ["streamlined", "automated", "standardized", "redesigned",
+                  "simplified", "overhauled"],
+    },
+    "accounting_budgeting": {
+        "words": ["budget", "budgets", "expenses", "ledger", "invoice",
+                  "invoices", "reconciliation", "accounts", "audit",
+                  "payroll", "journal entries", "financial statements", "tax"],
+        "verbs": ["reconciled", "audited", "budgeted", "forecasted",
+                  "consolidated", "verified"],
+    },
+    "sales_fundraising": {
+        "words": ["sales", "customers", "clients", "sponsors", "sponsorships",
+                  "donors", "fundraising", "revenue", "partnerships", "leads",
+                  "outreach"],
+        "verbs": ["secured", "generated", "negotiated", "raised", "sourced",
+                  "cultivated"],
+    },
+    "tech_data": {
+        "words": ["python", "sql", "vba", "code", "script", "scripts",
+                  "dashboard", "dashboards", "tableau", "power bi",
+                  "algorithm", "backtest", "app", "website",
+                  "machine learning"],
+        "verbs": ["built", "automated", "coded", "developed", "engineered",
+                  "visualized"],
+    },
+}
+
+# Used when fewer than 2 topic or role verbs fit the bullet.
+VERB_SUGGESTIONS_GENERAL = [
+    "built", "analyzed", "developed", "improved", "launched", "designed",
+    "led", "identified",
+]
+
+# How many verbs to suggest for one bullet (display only, not scoring).
+VERB_SUGGESTIONS_PER_BULLET = 5
+
+# Added Dec 6: strong verbs for each field the student can pick at the start
+# ("What fields interest you?"). Keys match those options exactly. Used to
+# tailor verb suggestions and the verb bank. Every verb here is in
+# STRONG_VERBS.
+ROLE_VERBS = {
+    "Investment banking": ["modeled", "valued", "executed", "pitched",
+                           "diligenced", "structured", "drafted", "benchmarked"],
+    "Sales & trading": ["traded", "priced", "hedged", "executed", "covered",
+                        "pitched", "rebalanced", "quantified"],
+    "Asset management": ["allocated", "rebalanced", "researched", "screened",
+                         "benchmarked", "recommended", "evaluated", "valued"],
+    "Private equity": ["sourced", "diligenced", "modeled", "valued",
+                       "structured", "screened", "underwrote", "evaluated"],
+    "Venture capital": ["sourced", "screened", "evaluated", "diligenced",
+                        "researched", "pitched", "advised", "mapped"],
+    "Hedge funds": ["backtested", "traded", "hedged", "modeled", "pitched",
+                    "quantified", "researched", "stress-tested"],
+    "Equity research": ["researched", "forecasted", "modeled", "valued",
+                        "authored", "published", "benchmarked", "recommended"],
+    "Corporate finance": ["forecasted", "budgeted", "modeled", "consolidated",
+                          "reconciled", "streamlined", "presented", "evaluated"],
+    "Wealth management": ["advised", "allocated", "rebalanced", "prospected",
+                          "upsold", "retained", "cultivated", "presented"],
+    "Commercial banking": ["underwrote", "originated", "structured", "assessed",
+                           "evaluated", "screened", "negotiated", "secured"],
+    "Risk & compliance": ["assessed", "audited", "scrutinized", "stress-tested",
+                          "investigated", "verified", "standardized", "diagnosed"],
+    "Fintech": ["built", "automated", "launched", "engineered", "scaled",
+                "optimized", "developed", "analyzed"],
+    "Real estate finance": ["underwrote", "valued", "modeled", "sourced",
+                            "negotiated", "structured", "appraised", "diligenced"],
+}
+
 
 
 # =============================================================================
@@ -442,13 +660,15 @@ FINANCE_NAME_ROOTS = [
 # =============================================================================
 # 10. SCORING CONVERSION
 # =============================================================================
-# How each criterion is measured, then turned into a 1–10 score:
+# How each criterion is measured:
 #
 # - Action verbs: check only the first word(s) of each bullet, and match all
 #   word forms (e.g. analyze / analyzed / analyzing).
 # - Skills match: percent of FINANCE_SKILLS found in the job description
 #   that also appear in the resume.
-# - Every criterion's percentage (0–100) becomes a 1–10 score with:
+# Note (Dec 6): the app shows every criterion as 0–100 and does not use the
+# 1–10 conversion below (MIN_SCORE, MAX_SCORE, PERCENT_TO_SCORE_DIVISOR).
+# The values are kept in case the team wants it back:
 #       score = max(1, min(10, round(percent / 10)))
 
 # Lowest and highest possible score for each criterion.
@@ -523,6 +743,15 @@ PREFERRED_MARKERS = [
     "preferred", "preferably", "a plus", "nice to have", "bonus", "ideally", "desired",
 ]
 
+# A line that asks for an interest, not a skill ("Demonstrated interest in
+# private markets, growth equity or secondaries"), is treated as PREFERRED even
+# under a requirements heading (added Dec 5, Anna): an interest can't be
+# checked on a resume, so its skills are never a dealbreaker. Lines that ask
+# for knowledge ("Familiarity with estate planning") stay required.
+INTEREST_MARKERS = [
+    "interest in", "interested in", "passion for", "curiosity about",
+]
+
 # Skills match (criterion 3) weights each skill by how the posting asks for it:
 # score = weight of skills found / weight of all skills the posting names.
 # A posting with no required/preferred headings marks every skill
@@ -564,6 +793,27 @@ CLASS_STANDING_YEARS = {
 # If the job gives months ("graduating from December 2028 to June 2029"), the
 # resume's graduation month and year must fall inside that window
 # (e.g. May 2028 fails). Without a month on the resume, the year is compared.
+#
+# How graduation dates are read (fixed Dec 5, Anna):
+#   - Only dates AFTER the graduation phrase on a line count, so in "Available
+#     to start in August 2028 (graduating in 2028)" August is the start date,
+#     not the graduation date.
+#   - The window runs from the earliest to the latest date named, whatever
+#     joins them ("to", "and", "or", a dash): "December 2027 or spring 2028"
+#     means December 2027 to June 2028.
+#   - "May/June 2029" counts as May to June 2029.
+#   - A season counts as the months below (first and last month).
+#   - With a GRAD_OPEN_ENDED phrase ("December 2027 or later", "class of 2027
+#     or later") the window has no end: any later graduation passes.
+GRAD_SEASON_MONTHS = {
+    "spring": [1, 6],
+    "summer": [6, 8],
+    "fall": [9, 12],
+    "autumn": [9, 12],
+}
+GRAD_OPEN_ENDED = [
+    "or later", "and later", "or after", "and after", "or beyond",
+]
 
 
 # =============================================================================

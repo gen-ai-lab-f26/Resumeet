@@ -4,7 +4,7 @@
 
 - **Team:** [Names]
 - **Product Page:** `https://gen-ai-lab-f26.github.io/[your-repo]/`
-- **Live app or demo:** [Link, if you have one]
+- **Live app or demo:** https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/
 
 ## Start here
 
