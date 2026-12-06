@@ -36,6 +36,45 @@
   .progress { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
   .bar { width: 120px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .25s; }
+  header { flex-wrap: wrap; gap: 12px; }
+
+  /* Jobs menu: three dropdowns in the header */
+  .nav { position: relative; display: flex; gap: 6px; }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    padding: 7px 12px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  .nav-btn::after { content: "▾"; font-size: 11px; color: var(--muted); }
+  .nav-btn:hover, .nav-btn[aria-expanded="true"] { border-color: var(--ink); }
+  .nav-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .nav-btn .n { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--line); font-size: 12px; line-height: 20px; text-align: center; }
+  .nav-btn .n.has { background: var(--accent); color: #fff; }
+  .menu {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+    width: 340px; max-width: calc(100vw - 32px);
+    background: var(--card); border: 1.5px solid var(--ink); border-radius: 16px; padding: 8px;
+    box-shadow: 0 12px 32px rgba(28, 26, 23, .12);
+  }
+  .menu h4 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 10px 4px; font-weight: 600; }
+  .menu p { margin: 6px 10px 10px; font-size: 14px; color: var(--muted); }
+  .menu ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+  .menu li.day {
+    position: sticky; top: 0; background: var(--card);
+    font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 10px 4px;
+    border-top: 1px solid var(--line);
+  }
+  .menu li.day:first-child { border-top: 0; }
+  .menu li button {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%;
+    font: inherit; text-align: left; color: var(--ink); cursor: pointer;
+    background: none; border: 0; border-radius: 10px; padding: 10px;
+  }
+  .menu li button:hover { background: var(--accent-soft); }
+  .menu .t { font-weight: 600; font-size: 15px; }
+  .menu .s { grid-column: 1; font-size: 13px; color: var(--muted); }
+  .menu .pct { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 
   main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 24px 64px; }
   section { display: none; }
@@ -118,6 +157,14 @@
     font: 15px/1.5 var(--sans); color: var(--ink);
     padding: 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card);
   }
+  .job-meta { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; margin: 0 0 12px; }
+  .job-meta label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .job-meta input {
+    font: 15px/1.4 var(--sans); color: var(--ink); padding: 12px 14px;
+    border: 1.5px solid var(--line); border-radius: 12px; background: var(--card);
+  }
+  .job-meta input:focus { border-color: var(--ink); outline: none; }
+  @media (max-width: 560px) { .job-meta { grid-template-columns: 1fr; } }
   textarea.small { min-height: 200px; font-size: 14px; }
   textarea:focus { border-color: var(--ink); outline: none; }
   .error { color: var(--accent); font-size: 14px; min-height: 20px; margin: 8px 0 0; }
@@ -155,6 +202,62 @@
   .tags { display: flex; flex-wrap: wrap; gap: 8px; }
   .tag { font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent); background: var(--card); }
   .empty { color: var(--muted); font-size: 15px; margin: 0; }
+  .why { margin-top: 18px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); }
+  .why[open] { border-color: var(--ink); }
+  .why > summary {
+    list-style: none; cursor: pointer; padding: 14px 18px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .why > summary::-webkit-details-marker, .why-row > summary::-webkit-details-marker { display: none; }
+  .why > summary::after, .why-row > summary .chev::after { content: "▾"; color: var(--muted); transition: transform .15s; }
+  .why[open] > summary::after, .why-row[open] > summary .chev::after { transform: rotate(180deg); }
+  .why > summary small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: auto; }
+  .why-body { padding: 0 18px 16px; font-size: 14px; }
+  .why-body > p { margin: 0 0 12px; color: var(--muted); }
+  .why-row > summary, .why-total {
+    display: grid; grid-template-columns: 1fr auto 16px; gap: 12px; align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .why-row > summary .pts, .why-total .pts { text-align: right; font-weight: 600; }
+  .why-row.full .pts { color: #2f7a4b; }
+  .why-row.none .pts { color: var(--muted); font-weight: 500; }
+  .why-row.cap .pts { color: var(--accent); }
+  .why-row.flat > summary { cursor: default; }
+  .why-row.flat > summary .chev { visibility: hidden; }
+  .why-total { padding: 12px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .why-total.final { border-bottom: 0; font-size: 18px; }
+  .why-lines { list-style: none; margin: 0; padding: 0; }
+  .why-detail .why-lines li { display: grid; grid-template-columns: 1fr auto; margin: 0; gap: 2px 12px; padding: 8px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+  .why-lines li:first-child { border-top: 0; }
+  .why-lines .pts { text-align: right; font-weight: 600; }
+  .why-lines .note { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+  .why-lines li.full .pts { color: #2f7a4b; }
+  .why-lines li.none .pts { color: var(--muted); font-weight: 500; }
+  .why-row { border-bottom: 1px solid var(--line); }
+  .why-row > summary { list-style: none; cursor: pointer; padding: 10px 0; }
+  .why-row > summary .lost { color: var(--accent); font-weight: 600; }
+  .why-row.na > summary { color: var(--muted); }
+  .why-detail { padding: 0 0 12px; color: var(--ink); }
+  .why-detail p { margin: 0 0 8px; }
+  .why-detail .muted { color: var(--muted); }
+  .why-detail ul { margin: 6px 0 0; padding-left: 0; list-style: none; }
+  .why-detail li { display: grid; grid-template-columns: 22px 1fr; gap: 4px; margin: 4px 0; }
+  .why-detail .ok { color: #2f7a4b; font-weight: 700; }
+  .why-detail .half { color: #a8741a; font-weight: 700; }
+  .why-detail .no { color: var(--accent); font-weight: 700; }
+  .deal { background: #fbeee9; border-radius: 10px; padding: 12px 14px; margin: 4px 0 12px; }
+  .deal ul { margin: 6px 0; padding-left: 18px; }
+  .deal li { margin: 4px 0; }
+  .deal p { margin: 6px 0 0; }
+  .deal .tip { color: var(--muted); }
+  .why-detail ul.entries li { grid-template-columns: 22px 1fr; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .why-detail ul.entries li:first-child { border-top: 0; }
+  .entry-head { display: flex; justify-content: space-between; gap: 12px; }
+  .entry-head .lvl { color: var(--muted); white-space: nowrap; font-size: 13px; }
+  .why-detail .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  .btn.small { padding: 4px 12px; font-size: 13px; min-height: 0; }
+  .why-detail .tip { font-size: 13px; margin: 4px 0 0; }
+  .why-sub { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; font-weight: 600; }
   .crit-group { margin-top: 20px; }
   .crit-group h4 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
   .crit { display: grid; grid-template-columns: 1fr 140px 44px; gap: 4px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -250,6 +353,10 @@
     .item { grid-template-columns: 1fr auto; gap: 4px 12px; }
     .item dt { grid-column: 1 / -1; }
     .crit { grid-template-columns: 1fr 64px 40px; }
+    .why-row > summary, .why-total { gap: 8px; }
+    .nav { order: 3; width: 100%; }
+    .nav-btn { flex: 1; justify-content: center; padding: 7px 6px; font-size: 13px; }
+    .menu { left: 0; right: 0; width: auto; max-width: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     section.on, .scan li { animation: none; }
@@ -261,6 +368,14 @@
 
 <header>
   <div class="brand">Resu<span>meet</span></div>
+  <nav class="nav" id="nav" aria-label="Your jobs">
+    <button class="nav-btn" type="button" data-menu="matches" aria-expanded="false" aria-controls="menu-matches">Your matches <span class="n">0</span></button>
+    <button class="nav-btn" type="button" data-menu="past" aria-expanded="false" aria-controls="menu-past">Past jobs <span class="n">0</span></button>
+    <button class="nav-btn" type="button" data-menu="worked" aria-expanded="false" aria-controls="menu-worked">Worked on <span class="n">0</span></button>
+    <div class="menu" id="menu-matches" hidden></div>
+    <div class="menu" id="menu-past" hidden></div>
+    <div class="menu" id="menu-worked" hidden></div>
+  </nav>
   <div class="progress" id="progress" hidden>
     <span id="stepLabel"></span>
     <div class="bar"><i id="barFill"></i></div>
@@ -378,7 +493,11 @@
     <p class="eyebrow">Let's find your match</p>
     <div class="banner" id="jobBanner" hidden></div>
     <h2>Paste a job posting.</h2>
-    <p class="hint">Copy the whole posting from the firm's site or Handshake, starting with the job title: the role, what you'd do, and what they're looking for.</p>
+    <p class="hint">Add the company and job title, then copy the whole posting from the firm's site or Handshake: what you'd do, when it runs, and what they're looking for.</p>
+    <div class="job-meta">
+      <label>Company <input id="jdCompany" type="text" placeholder="e.g. Jefferies" autocomplete="off"></label>
+      <label>Job title <input id="jdTitle" type="text" placeholder="e.g. 2028 Investment Banking Summer Analyst" autocomplete="off"></label>
+    </div>
     <label for="jd" class="sr-only">Job posting</label>
     <textarea id="jd" placeholder="2027 Investment Banking Summer Analyst – New York…"></textarea>
     <p class="error" id="jdError" role="alert"></p>
@@ -405,6 +524,11 @@
     <p class="tier" id="resTier"></p>
     <p class="cap" id="resCap" hidden></p>
 
+    <details class="why" id="why">
+      <summary>How we match <small>see your points</small></summary>
+      <div class="why-body" id="whyBody"></div>
+    </details>
+
     <div class="actions">
       <button class="act" type="button" id="btnPass" aria-keyshortcuts="ArrowLeft">← Pass</button>
       <button class="act" type="button" id="btnWork" aria-keyshortcuts="ArrowDown">↓ Work on it</button>
@@ -426,16 +550,16 @@
     <h3>What's missing</h3>
     <div id="resMissing"></div>
 
-    <h3>All 12 criteria</h3>
+    <h3 id="critHead">All criteria</h3>
     <div id="resCriteria"></div>
   </section>
 </main>
 
 <footer>Resumeet is a class prototype for NYC finance roles. Your resume stays in your browser. Don't upload anything you wouldn't want to share.</footer>
 
-<script src="scoring_rules.js?v=2026-12-05"></script>
-<script src="scanner.js?v=2026-12-05"></script>
-<script src="jobs.js?v=2026-12-05"></script>
+<script src="scoring_rules.js?v=2026-12-05-merge2"></script>
+<script src="scanner.js?v=2026-12-05-merge2"></script>
+<script src="jobs.js?v=2026-12-05-merge2"></script>
 <script>
   // The five sign-up questions. A group with max > 1 lets the student pick several.
   const QUESTIONS = [
@@ -475,8 +599,7 @@
 
   // Criteria shown on the result screen, in groups. Keys match CRITERIA_WEIGHTS.
   const CRITERIA_GROUPS = [
-    ["Fit with this job", ["skills_match", "required_skills", "experience_relevance", "class_year", "major", "gpa", "sector_fit"]],
-    ["Finance background", ["certifications", "finance_involvement"]],
+    ["Fit with this job", ["skills_match", "experience_relevance"]],
     ["Resume strength", ["action_verbs", "metrics", "achievements"]],
   ];
 
@@ -491,11 +614,31 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, reducedMotion ? 0 : ms));
 
+  // history: every job checked, newest first. Each entry:
+  // { id, title, jdText, jd, result, decision: null | "in" | "pass", worked, checkedAt }
+  // It's saved in this browser (localStorage) so it survives a reload. Nothing
+  // leaves the device. If storage is blocked or full, the app still works and
+  // the lists just reset on reload.
+  const HISTORY_KEY = "resumeet.history.v1";
+  function loadHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      if (!Array.isArray(saved)) return [];
+      return saved
+        .filter((j) => j && j.id && j.result && j.jd && j.checkedAt)
+        .map((j) => ({ ...j, checkedAt: new Date(j.checkedAt) }))
+        .filter((j) => !isNaN(j.checkedAt));
+    } catch { return []; }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch { /* storage off or full */ }
+  }
   const state = {
-    fileName: "", resume: null, answers: {}, job: null, result: null, saved: [],
+    fileName: "", resume: null, answers: {}, job: null, result: null, history: loadHistory(), currentId: null,
     mode: "paste",          // "paste" or "discover": where the result screen came from
     deck: [], deckIndex: 0, // swipe cards, best match first
   };
+  let jobSeq = state.history.reduce((m, j) => Math.max(m, j.id), 0);
   const QIDS = QUESTIONS.map((_, i) => "q" + i);
   const STEPS = ["welcome", "resume", ...QIDS, "profile", "choose", "job", "scan", "result"];
   const FLOW = ["resume", ...QIDS]; // the steps that show the progress bar
@@ -509,6 +652,7 @@
   }
 
   // ---- Build the question screens ----
+  // (state.answers.confirmed holds the "Is this finance-related?" answers.)
   QUESTIONS.forEach((q, i) => {
     const s = document.createElement("section");
     s.dataset.step = "q" + i;
@@ -592,6 +736,9 @@
     clearTimeout(advanceTimer);
     document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.dataset.step === step));
     current = step;
+    // The scan screen moves on by itself, so the jobs menu waits until it's done.
+    closeMenus();
+    document.querySelectorAll(".nav-btn").forEach((b) => { b.disabled = step === "scan"; });
 
     const at = FLOW.indexOf(step);
     $("#progress").hidden = at < 0;
@@ -766,7 +913,7 @@
       ["Major", r.majors.map(cap).join(", ")],
       ["Graduation year", r.gradYear],
       ["GPA", r.gpa],
-      ["Roles found", r.roles.length ? `${r.roles.length} (${r.bulletCount} bullets)` : ""],
+      ["Jobs, clubs & projects", r.roles.length ? `${r.jobCount} job${r.jobCount === 1 ? "" : "s"}, ${r.activityCount} club${r.activityCount === 1 ? "" : "s"} or project${r.activityCount === 1 ? "" : "s"} (${r.bulletCount} bullets)` : ""],
     ];
     const missing = [];
     items.forEach(([label, value]) => {
@@ -816,6 +963,11 @@
     const text = $("#jd").value.trim();
     const words = text ? text.split(/\s+/).length : 0;
     const err = $("#jdError");
+    if (!$("#jdCompany").value.trim() || !$("#jdTitle").value.trim()) {
+      err.textContent = "Add the company name and job title.";
+      ($("#jdCompany").value.trim() ? $("#jdTitle") : $("#jdCompany")).focus();
+      return;
+    }
     if (words < 60) {
       err.textContent = words
         ? `That's only ${words} words. Paste the whole posting, including what you'd do and what they're looking for.`
@@ -824,25 +976,35 @@
     }
     err.textContent = "";
     state.mode = "paste";
-    await runScan(text);
+    await runScan(text, { company: $("#jdCompany").value.trim(), title: $("#jdTitle").value.trim() });
   });
 
-  async function runScan(jdText) {
+  async function runScan(jdText, meta) {
     const r = Scanner.parseResume($("#resumeText").value);
     state.resume = r;
-    const jd = Scanner.parseJD(jdText, state.answers);
+    const jd = Scanner.parseJD(jdText, state.answers, meta);
     const result = Scanner.score(r, jd, state.answers);
     state.job = jd;
     state.result = result;
+
+    // Save it to the jobs menu. Rescanning the same posting (after editing the
+    // resume) updates its entry instead of adding a second one.
+    let entry = state.history.find((j) => j.jdText === jdText && (j.company || "") === (meta.company || "") && j.title === jd.title);
+    if (entry) state.history.splice(state.history.indexOf(entry), 1);
+    else entry = { id: ++jobSeq, jdText, decision: null, worked: false };
+    Object.assign(entry, { title: jd.title, company: jd.company, jd, result, checkedAt: new Date() });
+    state.history.unshift(entry);
+    state.currentId = entry.id;
+    renderMenus();
 
     go("scan");
     const list = $("#scanList");
     list.innerHTML = "";
     const steps = [
-      ["Reading your resume", `${r.roles.length} roles, ${r.bulletCount} bullets${r.majors.length ? ", " + r.majors.map(cap).join(" & ") : ""}${r.gradYear ? ", class of " + r.gradYear : ""}`],
+      ["Reading your resume", `${r.jobCount} jobs, ${r.activityCount} clubs or projects, ${r.bulletCount} bullets${r.majors.length ? ", " + r.majors.map(cap).join(" & ") : ""}${r.gradYear ? ", class of " + r.gradYear : ""}`],
       ["Reading the posting", `${jd.skills.length} finance skills, ${jd.requiredSkills.length} marked required${jd.classYears.length ? ", class of " + jd.classYears.join("/") : ""}`],
-      ["Checking dealbreakers", result.dealbreakers.length ? `${result.dealbreakers.length} found` : "None found"],
-      ["Scoring 12 criteria", `${Object.values(result.criteria).filter((c) => c.score !== null).length} apply to this posting`],
+      ["Checking dealbreakers", result.dealbreakers.length ? `${result.dealbreakers.length} missed` : "All met"],
+      [`Scoring ${Object.keys(result.criteria).length} criteria`, `${Object.values(result.criteria).filter((c) => c.score !== null).length} apply to this posting`],
     ];
     for (const [title, detail] of steps) {
       await wait(500);
@@ -860,15 +1022,15 @@
   function renderResult() {
     const res = state.result, jd = state.job;
     $("#backToDeck").hidden = state.mode !== "discover";
-    $("#resTitle").textContent = state.mode === "discover" ? `${jd.title} · ${state.deck[state.deckIndex].job.company}` : jd.title;
+    $("#resTitle").textContent = jd.company ? `${jd.title} · ${jd.company}` : jd.title;
     $("#resScore").textContent = res.final;
     $("#resTier").textContent = res.tier;
     $("#resTier").dataset.tier = res.tier;
     const capEl = $("#resCap");
-    capEl.hidden = !res.dealbreakers.length;
-    if (res.dealbreakers.length) {
-      capEl.textContent = (res.capped ? `Without dealbreakers this would be ${res.raw}%. ` : "") +
-        "Dealbreaker" + (res.dealbreakers.length > 1 ? "s" : "") + ": " + res.dealbreakers.map((d) => d.reason).join("; ") + ".";
+    capEl.hidden = !res.failed;
+    if (res.failed) {
+      capEl.textContent = "Dealbreaker" + (res.dealbreakers.length > 1 ? "s" : "") + ": " +
+        res.dealbreakers.map((d) => d.reason).join(" ") + ` If met, you'd score ${res.ifMet}%.`;
     }
 
     const because = $("#resBecause");
@@ -892,11 +1054,13 @@
 
     const crit = $("#resCriteria");
     crit.innerHTML = "";
+    $("#critHead").textContent = `All ${CRITERIA_GROUPS.flatMap(([, k]) => k).filter((k) => res.criteria[k]).length} criteria` + (res.failed ? " (if the dealbreakers were met)" : "");
     CRITERIA_GROUPS.forEach(([groupName, keys]) => {
       const g = el("div", "crit-group");
       g.appendChild(el("h4", "", groupName));
       keys.forEach((k) => {
         const c = res.criteria[k];
+        if (!c) return;
         const na = c.score === null;
         const row = el("div", "crit" + (na ? " na" : ""));
         const meter = el("div", "meter");
@@ -908,6 +1072,8 @@
       });
       crit.appendChild(g);
     });
+
+    renderBreakdown();
 
     const fixList = $("#fixList");
     fixList.innerHTML = "";
@@ -921,11 +1087,181 @@
     $("#fixPanel").hidden = true;
   }
 
+  // ---- "How we match" breakdown ----
+  // Display only: points per criterion, bonuses and the final score. It never
+  // changes a score.
+  const RULES = window.SCORING_RULES;
+
+  // Round a list of numbers so the rounded values still add up to `total`.
+  function roundToTotal(values, total) {
+    const floors = values.map(Math.floor);
+    let left = total - floors.reduce((n, v) => n + v, 0);
+    values.map((v, i) => [v - floors[i], i]).sort((a, b) => b[0] - a[0])
+      .forEach(([, i]) => { if (left > 0) { floors[i]++; left--; } });
+    return floors;
+  }
+
+  function markList(items) {
+    const ul = el("ul");
+    items.forEach(([mark, text]) => {
+      const li = el("li");
+      const sym = { ok: "✓", half: "½", no: "✗" }[mark];
+      li.append(el("span", mark, sym), el("span", "", text));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function evidenceFor(key, res, jd) {
+    const box = el("div");
+    const KIND = { required: " (required)", preferred: " (preferred)", mentioned: "" };
+    const sm = res.criteria.skills_match;
+    if (key === "skills_match" && sm && sm.items && sm.items.length) {
+      box.appendChild(el("div", "why-sub", "Skills in the posting"));
+      box.appendChild(markList(sm.items.map((it) => [it.found ? "ok" : "no",
+        (it.type === "sector" ? cap(it.label) + " (sector)" : it.label) + KIND[it.kind]])));
+      if (sm.bank) {
+        const why = jd.bankPicked === "title" ? "from the job title" : jd.bankPicked === "closest" ? "closest match to the posting" : "from your interests";
+        box.appendChild(el("div", "why-sub", `Other ${sm.bank} skills on your resume`));
+        box.appendChild(el("p", "muted", `Role used: ${sm.bank} (${why}). These add a little extra credit.`));
+        if (sm.bankExtra.length) box.appendChild(markList(sm.bankExtra.map((x) => ["ok", Scanner.show(x)])));
+        else box.appendChild(el("p", "muted", "None found yet."));
+      }
+    } else if (["action_verbs", "metrics", "achievements"].includes(key) && res.bullets.length) {
+      const pick = { action_verbs: (b) => (b.verb === 1 ? "ok" : b.verb > 0 ? "half" : "no"), metrics: (b) => (b.metric ? "ok" : "no"), achievements: (b) => (b.achieve >= 1 ? "ok" : b.achieve > 0 ? "half" : "no") }[key];
+      box.appendChild(el("div", "why-sub", "Your bullets"));
+      box.appendChild(markList(res.bullets.map((b) => [pick(b), b.text.replace(/^[•·▪◦●■►\-–*]\s*/, "")])));
+    } else if (key === "experience_relevance") {
+      const rel = res.criteria.experience_relevance;
+      const LEVEL = { direct: "Direct", related: "Finance-related", some: "Some overlap", none: "Not finance" };
+      const MARK = { direct: "ok", related: "ok", some: "half", none: "no" };
+      if (rel.areas && rel.areas.length) box.appendChild(el("p", "muted", `This job is in ${rel.areas.join(" / ")}.`));
+      const ul = el("ul", "entries");
+      rel.entries.forEach((e) => {
+        const li = el("li");
+        li.appendChild(el("span", MARK[e.level], { ok: "✓", half: "½", no: "✗" }[MARK[e.level]]));
+        const body = el("div");
+        const head = el("div", "entry-head");
+        head.append(el("b", "", e.title || "(untitled entry)"), el("span", "lvl", `${LEVEL[e.level]} · ${e.points}`));
+        body.appendChild(head);
+        body.appendChild(el("small", "muted", (e.kind === "activity" ? "Club, competition or project" : "Job") + (e.signals.length ? " · " + e.signals.join(" · ") : "")));
+        if (e.ask && e.answer === undefined) {
+          const q = el("div", "ask");
+          q.appendChild(el("span", "", `Is "${e.title}" finance-related?`));
+          [["Yes", true], ["No", false]].forEach(([label, val]) => {
+            const b = el("button", "btn small" + (val ? "" : " ghost"), label);
+            b.type = "button";
+            b.addEventListener("click", () => confirmEntry(e.key, val));
+            q.appendChild(b);
+          });
+          body.appendChild(q);
+        } else if (e.ask) {
+          const undo = el("button", "link", "Change answer");
+          undo.type = "button";
+          undo.addEventListener("click", () => confirmEntry(e.key, undefined));
+          body.appendChild(undo);
+        }
+        if (e.tip) body.appendChild(el("p", "tip", "Tip: " + e.tip));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      if (!rel.entries.length) box.appendChild(el("p", "muted", "Add your jobs, clubs and projects with bullets under each."));
+      box.appendChild(ul);
+      box.appendChild(el("p", "muted", `Your best entry sets the score, and each other finance entry adds ${RULES.RELEVANCE_EXTRA_ENTRY_BONUS}, up to 100.`));
+    }
+    return box;
+  }
+
+  // The student's Yes / No answers to "Is this finance-related?", kept in
+  // this browser by entry name, then the current job is rescored.
+  const CONFIRM_KEY = "resumeet.confirm.v1";
+  function loadConfirm() {
+    try { const c = JSON.parse(localStorage.getItem(CONFIRM_KEY) || "{}"); return c && typeof c === "object" ? c : {}; } catch { return {}; }
+  }
+  function confirmEntry(key, val) {
+    const c = state.answers.confirmed || (state.answers.confirmed = {});
+    if (val === undefined) delete c[key]; else c[key] = val;
+    try { localStorage.setItem(CONFIRM_KEY, JSON.stringify(c)); } catch { /* storage off */ }
+    const r = Scanner.parseResume($("#resumeText").value);
+    if (!r.roles.length) return;
+    state.resume = r;
+    state.result = Scanner.score(r, state.job, state.answers);
+    const entry = currentEntry();
+    if (entry) { entry.result = state.result; renderMenus(); }
+    renderResult();
+    $("#why").open = true;
+    const relRow = $("#whyBody [data-key='experience_relevance']");
+    if (relRow) relRow.open = true;
+  }
+
+  function renderBreakdown() {
+    const res = state.result, jd = state.job;
+    const body = $("#whyBody");
+    body.innerHTML = "";
+    $("#why").open = false;
+
+    const addRow = (label, value, cls, detail, key) => {
+      const d = el("details", "why-row" + (cls ? " " + cls : ""));
+      if (key) d.dataset.key = key;
+      const sum = el("summary");
+      sum.append(el("span", "", label), el("span", "pts", value), el("span", "chev"));
+      d.appendChild(sum);
+      if (detail) { const det = el("div", "why-detail"); det.append(...detail); d.appendChild(det); }
+      else d.classList.add("flat");
+      body.appendChild(d);
+      return d;
+    };
+    const line = (label, value, cls) => {
+      const div = el("div", "why-total" + (cls ? " " + cls : ""));
+      div.append(el("span", "", label), el("span", "pts", value));
+      body.appendChild(div);
+    };
+
+    // Step 1: dealbreakers.
+    if (res.failed) {
+      const box = el("div", "deal");
+      box.appendChild(el("b", "", res.dealbreakers.length > 1 ? `You missed ${res.dealbreakers.length} dealbreakers` : "You missed a dealbreaker"));
+      const ul = el("ul");
+      res.dealbreakers.forEach((d) => {
+        const li = el("li", "", d.reason);
+        if (d.tip) li.appendChild(el("span", "tip", " " + d.tip));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      box.appendChild(el("p", "", `If ${res.dealbreakers.length > 1 ? "these were" : "this were"} met, you'd score ${res.ifMet}%. Here's how:`));
+      body.appendChild(box);
+    } else {
+      body.appendChild(el("p", "", "Dealbreakers: none. You meet every must-have we could find."));
+    }
+
+    // Step 2: the 5 criteria, each worth an equal share of 100.
+    const W = RULES.CRITERIA_WEIGHTS;
+    const keys = Object.keys(W).filter((k) => res.criteria[k] && res.criteria[k].score !== null);
+    const wsum = keys.reduce((n, k) => n + W[k], 0) || 1;
+    const worth = roundToTotal(keys.map((k) => (W[k] / wsum) * 100), 100);
+    const earned = roundToTotal(keys.map((k) => (W[k] / wsum) * res.criteria[k].score), res.ifMet);
+    Object.keys(W).forEach((k) => {
+      const c = res.criteria[k];
+      const i = keys.indexOf(k);
+      if (i < 0) return addRow(c ? c.label : k, "–", "none", [el("p", "muted", (c ? c.note : "Not checked") + ". Not counted for this posting.")], k);
+      const cls = earned[i] >= worth[i] ? "full" : "";
+      addRow(c.label, `${earned[i]} / ${worth[i]}`, cls, [el("p", "muted", c.note + "."), evidenceFor(k, res, jd)], k);
+    });
+    if (res.failed) {
+      line("If the dealbreakers were met", res.ifMet + "%");
+      line("Final score (dealbreaker)", res.final + "%", "final");
+    } else {
+      line("Final score", res.final + "%", "final");
+    }
+  }
+
   // ---- Pass / Work on it / I'm in ----
   function decide(choice) {
     if (current !== "result") return;
     const title = state.job.title;
+    const entry = currentEntry();
     if (choice === "work") {
+      if (entry) { entry.worked = true; renderMenus(); }
       $("#fixPanel").hidden = false;
       $("#fixPanel").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
       return;
@@ -937,14 +1273,16 @@
       return;
     }
     const banner = $("#jobBanner");
+    if (entry) { entry.decision = choice; renderMenus(); }
     if (choice === "in") {
-      state.saved.push({ title, score: state.result.final, tier: state.result.tier });
       banner.textContent = `It's a match! "${title}" is saved to your apply list. Paste another posting.`;
     } else {
       banner.textContent = `You passed on "${title}". Paste another posting.`;
     }
     banner.hidden = false;
     $("#jd").value = "";
+    $("#jdCompany").value = "";
+    $("#jdTitle").value = "";
     go("job");
   }
   $("#btnPass").addEventListener("click", () => decide("pass"));
@@ -983,10 +1321,24 @@
     const resume = Scanner.parseResume($("#resumeText").value);
     state.resume = resume;
     state.deck = (window.SAMPLE_JOBS || []).map((job) => {
-      const jd = Scanner.parseJD(job.text, state.answers);
+      const jd = Scanner.parseJD(job.text, state.answers, { company: job.company, title: job.title });
       return { job, jd, result: Scanner.score(resume, jd, state.answers) };
-    }).sort((a, b) => b.result.final - a.result.final);
+    }).sort((a, b) => (b.result.final - a.result.final) || (b.result.ifMet - a.result.ifMet));
     state.deckIndex = 0;
+  }
+
+  // A deck card's entry in the history, matched the same way runScan matches.
+  function findEntry(item) {
+    return state.history.find((j) => j.jdText === item.job.text && (j.company || "") === item.job.company && j.title === item.jd.title);
+  }
+  // Find or add the card's history entry and move it to the top.
+  function deckEntry(item) {
+    let entry = findEntry(item);
+    if (entry) state.history.splice(state.history.indexOf(entry), 1);
+    else entry = { id: ++jobSeq, jdText: item.job.text, decision: null, worked: false };
+    Object.assign(entry, { title: item.jd.title, company: item.job.company, jd: item.jd, result: item.result, checkedAt: new Date() });
+    state.history.unshift(entry);
+    return entry;
   }
 
   const initials = (name) => name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -1014,6 +1366,7 @@
 
     if (state.answers.fields.includes(job.field)) card.appendChild(el("span", "jc-flag", "In your fields"));
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag", "Dealbreaker: " + d.reason)));
+    if (result.failed) card.appendChild(el("p", "jc-sub", `If met, you'd score ${result.ifMet}%`));
 
     const facts = el("dl", "jc-facts");
     [["Location", job.location], ["Work style", job.workStyle], ["Type", job.type],
@@ -1027,7 +1380,8 @@
     if (result.because.length) {
       card.appendChild(el("p", "jc-sub", "Why you match"));
       const ul = el("ul", "jc-list");
-      result.because.slice(0, 3).forEach((b) => ul.appendChild(el("li", "", b.text)));
+      // The card shows reasons without their quotes, so drop repeated wording.
+      [...new Set(result.because.map((b) => b.text))].slice(0, 3).forEach((t) => ul.appendChild(el("li", "", t)));
       card.appendChild(ul);
     }
     if (result.missing.length) {
@@ -1064,7 +1418,8 @@
     $("#deckKeys").hidden = done;
     $("#discCount").textContent = done ? "" : `${state.deckIndex + 1} of ${state.deck.length}`;
     if (done) {
-      const mine = state.saved;
+      const mine = state.deck.map(findEntry).filter((e) => e && e.decision === "in")
+        .map((e) => ({ title: `${e.title} · ${e.company}`, score: e.result.final, tier: e.result.tier }));
       $("#deckDoneNote").textContent = mine.length ? `You saved ${mine.length} to your apply list:` : "You didn't save any this round.";
       const list = $("#deckSaved");
       list.innerHTML = "";
@@ -1142,9 +1497,9 @@
     const item = state.deck[state.deckIndex];
     setTimeout(() => {
       flying = false;
-      if (choice === "in") {
-        state.saved.push({ title: `${item.job.title} · ${item.job.company}`, score: item.result.final, tier: item.result.tier });
-      }
+      const entry = deckEntry(item);
+      entry.decision = choice;
+      renderMenus();
       state.deckIndex++;
       renderDeck();
       if (choice === "in") showMatch(item);
@@ -1161,6 +1516,8 @@
     const item = state.deck[state.deckIndex];
     if (!item) return;
     state.mode = "discover";
+    state.currentId = deckEntry(item).id;
+    renderMenus();
     state.job = item.jd;
     state.result = item.result;
     renderResult();
@@ -1182,15 +1539,136 @@
   $("#editResume").addEventListener("click", () => { editing = true; go("resume"); });
 
   function renderSaved() {
+    const saved = state.history.filter((j) => j.decision === "in");
     const list = $("#savedList");
     list.innerHTML = "";
-    $("#savedWrap").hidden = !state.saved.length;
-    state.saved.forEach((s) => {
+    $("#savedWrap").hidden = !saved.length;
+    saved.forEach((s) => {
       const li = el("li");
-      li.append(el("span", "", s.title), el("span", "", `${s.score}% · ${s.tier}`));
+      li.append(el("span", "", s.company ? `${s.title} · ${s.company}` : s.title), el("span", "", `${s.result.final}% · ${s.result.tier}`));
       list.appendChild(li);
     });
   }
+
+  // ---- Jobs menu: Your matches / Past jobs / Worked on ----
+  const MENUS = {
+    matches: {
+      title: "Your matches",
+      empty: "No matches yet. Tap “I'm in” on a job and it's saved here.",
+      pick: (j) => j.decision === "in",
+    },
+    past: {
+      title: "Past jobs",
+      empty: "No jobs yet. Every posting you check shows up here.",
+      pick: () => true,
+    },
+    worked: {
+      title: "Jobs you've worked on",
+      empty: "Nothing yet. Tap “Work on it” on a job to see it here.",
+      pick: (j) => j.worked,
+    },
+  };
+
+  const currentEntry = () => state.history.find((j) => j.id === state.currentId);
+
+  function jobStatus(j) {
+    const parts = [j.result.tier];
+    if (j.decision === "in") parts.push("saved");
+    if (j.decision === "pass") parts.push("passed");
+    if (j.worked) parts.push("worked on");
+    parts.push("checked " + j.checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    return parts.join(" · ");
+  }
+
+  // Day label for grouping: "Today", "Yesterday", else e.g. "Mon, Dec 1"
+  // (adds the year if it isn't this year).
+  function dayLabel(d) {
+    const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Yesterday";
+    const opts = { weekday: "short", month: "short", day: "numeric" };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+    return d.toLocaleDateString([], opts);
+  }
+
+  function renderMenus() {
+    saveHistory();
+    Object.entries(MENUS).forEach(([key, m]) => {
+      const jobs = state.history.filter(m.pick);
+      const n = document.querySelector(`.nav-btn[data-menu="${key}"] .n`);
+      n.textContent = jobs.length;
+      n.classList.toggle("has", jobs.length > 0);
+
+      const panel = $("#menu-" + key);
+      panel.innerHTML = "";
+      panel.appendChild(el("h4", "", m.title));
+      if (!jobs.length) { panel.appendChild(el("p", "", m.empty)); return; }
+      const ul = el("ul");
+      let lastDay = null;
+      jobs.forEach((j) => {
+        const day = dayLabel(j.checkedAt);
+        if (day !== lastDay) { ul.appendChild(el("li", "day", day)); lastDay = day; }
+        const b = el("button");
+        b.type = "button";
+        b.dataset.job = j.id;
+        b.append(el("span", "t", j.company ? `${j.title} · ${j.company}` : j.title), el("span", "pct", j.result.final + "%"), el("span", "s", jobStatus(j)));
+        const li = el("li");
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+    });
+  }
+
+  function closeMenus() {
+    document.querySelectorAll(".nav-btn").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    document.querySelectorAll(".menu").forEach((p) => { p.hidden = true; });
+  }
+
+  function toggleMenu(key) {
+    const btn = document.querySelector(`.nav-btn[data-menu="${key}"]`);
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    closeMenus();
+    if (!open) return;
+    btn.setAttribute("aria-expanded", "true");
+    $("#menu-" + key).hidden = false;
+  }
+
+  // Reopen a job's result from the menu. Pass / Work on it / I'm in then
+  // update that same job.
+  function openJob(id) {
+    const j = state.history.find((x) => x.id === id);
+    if (!j || current === "scan") return;
+    // Jobs checked with older scoring are rescored with the current rules.
+    if (j.result.v !== 4 && $("#resumeText").value.trim()) {
+      j.jd = Scanner.parseJD(j.jdText, state.answers, j.company ? { company: j.company, title: j.title } : null);
+      j.result = Scanner.score(Scanner.parseResume($("#resumeText").value), j.jd, state.answers);
+      saveHistory();
+    }
+    state.mode = "paste";
+    state.job = j.jd;
+    state.result = j.result;
+    state.currentId = j.id;
+    renderResult();
+    go("result");
+  }
+
+  $("#nav").addEventListener("click", (e) => {
+    const menuBtn = e.target.closest("[data-menu]");
+    if (menuBtn) { toggleMenu(menuBtn.dataset.menu); return; }
+    const jobBtn = e.target.closest("[data-job]");
+    if (jobBtn) openJob(Number(jobBtn.dataset.job));
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#nav")) closeMenus(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = document.querySelector('.nav-btn[aria-expanded="true"]');
+    if (open) { closeMenus(); open.focus(); }
+  });
+
+  state.answers.confirmed = loadConfirm();
+  renderMenus();
 </script>
 </body>
 </html>

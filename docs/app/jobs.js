@@ -29,7 +29,7 @@ Responsibilities:
 - Learn financial modeling and analysis of companies and industries
 - Build an understanding of how capital markets work
 Qualifications:
-- Graduating in December 2028 or May/June 2029
+- Graduating in December 2028 or May/June 2029 (December 2028 to June 2029)
 - Pursuing a bachelor's degree in accounting, finance, economics or another business-related field
 - Word, Excel and PowerPoint skills
 - Leadership and teamwork
@@ -64,7 +64,7 @@ Qualifications:
 - Strong analytical and quantitative skills
 - Strong Excel, Word and PowerPoint skills
 Preferred:
-- Cumulative GPA of 3.5 or above preferred, but all applicants are considered
+- A cumulative grade point average of 3.5 or above is preferred, but all applicants are considered
 This role does not offer sponsorship for employment visas now or in the future.`,
   },
   {
@@ -88,10 +88,10 @@ Responsibilities:
 - Conduct due diligence on funds, managers, portfolio companies and industries
 - Prepare investment memos and investment committee materials
 - Support transaction execution and portfolio monitoring
-Requirements:
-- Graduating in December 2027 or spring 2028 from a US undergraduate school
-- Demonstrated interest in private markets, growth equity, venture capital or secondaries
-- Strong quantitative skills and written and verbal communication
+You're invited to apply if you:
+- Are graduating in December 2027 or spring 2028 (December 2027 to June 2028) from a US undergraduate school
+- Have demonstrated interest in private markets through coursework, work experience or other activities
+- Have strong quantitative skills and written and verbal communication
 Preferred:
 - Prior experience in investments, investment banking, transaction advisory, valuation or consulting`,
   },
@@ -144,9 +144,9 @@ Responsibilities:
 - Use SQL and AI tools to investigate business problems
 - Help develop risk policies for fraud prevention, onboarding and portfolio management
 - Present findings to stakeholders
-Requirements:
+What you need:
 - Pursuing a B.S. or higher in computer science or a related technical field
-- Graduating December 2027 or later (class of 2027, 2028, 2029 or later)
+- Graduating in December of 2027 or later (class of 2027, 2028, 2029 or later)
 - Coursework or projects in data science, business analytics, machine learning or AI
 - SQL for data analysis
 - Hands-on experience using AI or LLMs to solve problems
@@ -176,8 +176,9 @@ Responsibilities:
 - Prepare for market catalysts
 - Build financial and statistical models across asset classes and time horizons
 - Work with internal teams to gather information and feedback
-Requirements:
-- Available to start full-time in August 2028 (graduating in 2028)
+About you:
+- Graduating in 2028
+- Available to start working full-time in August of 2028
 - Strong communicator
 - Highly analytical and comfortable working with numbers
 - Curious about financial markets
@@ -205,7 +206,7 @@ Controllers keeps the firm's financial and regulatory information accurate, mana
 What interns do:
 - Attend orientation and training
 - Take on real responsibilities alongside other interns and full-time staff
-Requirements:
+Who can apply:
 - Pursuing a bachelor's or graduate degree
 - Each applicant can apply to up to 4 business and location combinations per recruiting year`,
   },
@@ -228,7 +229,7 @@ Responsibilities:
 - Build quantitative models that drive trading in global markets
 - Use mathematics, programming and logical thinking to solve real problems
 - Research and analyze a broad range of problems
-Requirements:
+Who can apply:
 - Pursuing a bachelor's or graduate degree
 - Advanced training in mathematics and programming`,
   },
@@ -252,12 +253,13 @@ Responsibilities:
 - Analyze clients' retirement, tax, insurance, estate and education planning
 - Build financial planning templates for client meetings
 - Research financial planning topics
-Requirements:
-- Pursuing a bachelor's degree, ideally a rising junior or rising senior in summer 2027
+Key competencies:
 - Basic understanding of financial planning and investment concepts
 - Familiarity with insurance, estate planning and tax principles
 - Microsoft Office, including Excel
 - Strong communication, organization and attention to detail
+Education and credentials:
+- Pursuing a bachelor's degree, ideally a rising junior or rising senior in summer 2027
 Unrestricted US work authorization is required (the firm hires US citizens or permanent residents).`,
   },
 ];
