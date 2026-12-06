@@ -60,6 +60,39 @@ Record these measures for each tool and check:
 | Achievements | 8 to 8.5 (8, 8.5, 8.5) | 0 to 0 |
 | Experience relevance | 9 to 9.5 (9, 9.5, 9.5) | 100 to 100 |
 
+**ChatGPT rerun in fresh tabs (check 1, Dec 6, 2026).** The three runs above were new chats in the same browser tab. For this rerun, each chat was in a brand-new tab: we closed the old tab, opened a new one, went to chatgpt.com logged out and started a new chat.
+
+| Category | Run A | Run B | Run C | Low to high |
+| --- | --- | --- | --- | --- |
+| Action verbs | 8.5 | 9 | 9 | 8.5 to 9 |
+| Measurable results | 8.5 | 9 | 9 | 8.5 to 9 |
+| Skills match | 10 | 10 | 10 | 10 |
+| Achievements | 8 | 8 | 8 | 8 |
+| Experience relevance | 9 | 9 | 9 | 9 |
+
+All three runs found no missing required skills. In this rerun, skills match, achievements and experience relevance held steady, but action verbs and measurable results moved. Across all six ChatGPT runs of check 1, every category changed at least once, by 0.5 to 1 point.
+
+**Same résumé, different AIs (check 1, Dec 6, 2026).** Résumé A and posting A, with the same prompt word for word, one new chat each, no account.
+
+- **Microsoft Copilot:** not tested. It now asks you to sign in before chatting.
+- **Gemini and Perplexity:** neither page showed a model name.
+- **Duck.ai:** its page named the model "GPT-6 Luna", which is an OpenAI model, so it isn't fully independent of ChatGPT.
+- **Claude:** Anna will run this one herself.
+
+| Category | ChatGPT free (runs A–C) | Gemini (logged out) | Perplexity (logged out) | Duck.ai (GPT-6 Luna) | Claude | Resumeet (0–100) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Action verbs | 8.5 to 9 | 7 | 7 | 8 | [Anna to run] | 100 |
+| Measurable results | 8.5 to 9 | 8 | 7 | 8 | [Anna to run] | 100 |
+| Skills match | 10 | 10 | 9 | 10 | [Anna to run] | 82 |
+| Achievements | 8 | 6 | 6 | 7 | [Anna to run] | 0 |
+| Experience relevance | 9 | 10 | 9 | 9 | [Anna to run] | 100 |
+| Missing skills named | None required | None required; suggested adding M&A | None of the five listed; pointed to capital markets | Not checked | [Anna to run] | M&A |
+
+**What it shows:**
+- **Different AIs disagree.** The same résumé got action verbs from 7 to 9 and achievements from 6 to 8, depending on which AI read it.
+- **All four AIs rate it strong.** Every AI put skills match at 9 or 10, and they agree on what's missing: nothing the posting requires.
+- **Resumeet is harsher on achievements.** The AIs gave achievements 6 to 8 and credited the club pitch that was added to the portfolio. Resumeet scored it 0, which is its known limit with results that have no number (section 5).
+
 **Other measures (run 1):**
 
 | Measure | ChatGPT free | Resumeet |
