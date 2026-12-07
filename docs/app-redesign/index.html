@@ -1122,6 +1122,8 @@
   .dl-btn:disabled { opacity: .6; cursor: default; }
   .dl-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
   .jp-changes .dl-row { margin: 10px 0 6px; }
+  .hero-file .welcome-back { position: relative; z-index: 2; width: var(--env-w); max-width: 100%; margin: 0 auto 4px; text-align: center; }
+  .hero-file .welcome-back .row { justify-content: center; flex-wrap: wrap; }
   .welcome-back { margin: 0 0 18px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #fde3e9, #fff7f8); border: 1.5px solid #f4c3cf; }
   .welcome-back p { margin: 0 0 10px; font-size: 14.5px; }
   .welcome-back b { font: 600 18px var(--serif); }
@@ -1193,14 +1195,6 @@
     <div class="hero">
     <!-- Left: what Resumeet does and the four steps -->
     <div class="hero-text">
-      <!-- Coming back: your profile and jobs are still in this browser (Dec 7, Anna) -->
-      <div class="welcome-back" id="welcomeBack" hidden>
-        <p><b id="wbTitle">Welcome back.</b> <span id="wbSub">Your resume and jobs are saved in this browser.</span></p>
-        <div class="row">
-          <button class="btn pink" type="button" id="wbSwipe">Keep swiping</button>
-          <button class="btn ghost" type="button" id="wbProfile">My profile</button>
-        </div>
-      </div>
       <p class="hero-chip"><span aria-hidden="true">♥</span> Made for students chasing NYC finance internships</p>
       <h1>See how well your resume <em>matches</em> NYC finance internships, before you apply.</h1>
       <ol class="hero-steps">
@@ -1218,6 +1212,15 @@
     <!-- Right: the paper file. Drop a resume on it and it tucks the resume in,
          closes, gets a heart sticker and slides away. -->
     <div class="hero-file">
+    <!-- Coming back: sits on top of the folder so both columns balance (Dec 7, Anna) -->
+    <div class="welcome-back" id="welcomeBack" hidden>
+      <p><b id="wbTitle">Welcome back.</b> <span id="wbSub">Your jobs are still here, and we're ready to find you a match.</span></p>
+      <div class="row">
+        <button class="btn pink" type="button" id="wbSwipe">Keep swiping</button>
+        <button class="btn ghost" type="button" id="wbPaste">Paste a job</button>
+        <button class="btn ghost" type="button" id="wbProfile">My profile</button>
+      </div>
+    </div>
     <div class="env-scene" id="envScene">
       <div class="envelope" id="envelope">
         <div class="env-back"></div>
@@ -4655,12 +4658,12 @@
   // Welcome back: skip the upload and go straight to new jobs.
   if (hasProfile()) {
     const first = firstName();
-    const saved = state.history.filter((j) => j.decision === "in").length;
     $("#wbTitle").textContent = first ? `Welcome back, ${first}.` : "Welcome back.";
-    $("#wbSub").textContent = `Your resume${saved ? ` and ${saved} saved match${saved === 1 ? "" : "es"}` : ""} are still here. We'll skip jobs you've already swiped.`;
+    $("#wbSub").textContent = "Your jobs are still here, and we're ready to find you a match.";
     $("#welcomeBack").hidden = false;
   }
   $("#wbSwipe").addEventListener("click", () => openDeck());
+  $("#wbPaste").addEventListener("click", () => { state.mode = "paste"; newPosting(""); });
   $("#wbProfile").addEventListener("click", openProfile);
   window.addEventListener("pagehide", saveProfile);
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveProfile(); });
