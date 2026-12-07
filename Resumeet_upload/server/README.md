@@ -12,6 +12,11 @@ The AI never sets a score, and it never fills in numbers. Its suggested wording
 leaves `[number]` blanks, and the app won't save a line until the student
 replaces them.
 
+It also runs the team's **AI job search** and **bullet rewrites** from
+`app.py` (`/api/jobs`, `/api/rewrite`). It reuses `app.py`'s job boards and
+prompts, but their AI calls go through this server, so they use the same key
+handling, password lock and caps. Each one counts as one AI check.
+
 ## Why a server at all
 
 Anything in a web page, including a key, can be read by anyone who opens the

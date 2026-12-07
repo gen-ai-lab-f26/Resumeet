@@ -1,5 +1,6 @@
 # Render setup for Resumeet (render.com > New > Blueprint > pick this repo).
-# One free web service serves the app and the AI. Every push to main redeploys it.
+# One free web service serves the app (docs/, the same pages as GitHub Pages) and all
+# the AI: résumé suggestions, AI job search and bullet rewrites. Every push to main redeploys it.
 #
 # The key and password are NOT in this file. "sync: false" makes Render ask you
 # for them during setup, and they're stored only in your Render account.
@@ -34,6 +35,8 @@ services:
       - key: AI_PER_USER_BUDGET_USD
         value: "1.00"
       # Hosting settings (Render sets PORT itself).
+      - key: RESUMEET_DOCS
+        value: docs
       - key: HOST
         value: 0.0.0.0
       - key: TRUST_PROXY

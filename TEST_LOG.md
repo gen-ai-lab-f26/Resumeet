@@ -375,6 +375,14 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
   - Render's health check (`/healthz`) answered 200 throughout and shows nothing;
   - with no password set, the site opened to everyone as before;
   - **not checked yet:** clicking through the browser's login box and running the AI behind it. To check on the live Render link.
+- **Merged with Anthony's Dec 6 work, one server for both AI setups (Dec 7, at Anna's request):** Anthony had added `app.py` (AI job search and bullet rewrites) with its own `render.yaml`. Render can run only one server, so `resumeet_server.py` now also answers `/api/status`, `/api/jobs` and `/api/rewrite` with `app.py`'s own code, but sends their AI calls through its key handling and caps. Six files had conflicts; both sides were kept: `scanner.js` exports both `notResumeReason` and `quickWins`, `TEST_LOG.md` keeps both failures and both lists of limits, and a job card shows the Boost card or, when that has nothing to suggest, Anthony's quick-wins box, never both. A fresh export of the merged `scoring_rules.py` matched the merged `scoring_rules.js` exactly. Tested with a local stand-in for OpenRouter (fake key, no real AI calls; the job boards were the firms' real public ones):
+  - without the password, `/api/status` and `/api/jobs` got 401;
+  - the job search read 166 open NYC early-career jobs from 26 boards and returned 5 picks; a made-up job id from the AI was dropped;
+  - a rewrite came back for the bullet sent;
+  - with a cap of 3 checks, a job search, a rewrite and a suggestion used all 3, and a 4th was refused, also from a second browser on the same network;
+  - every AI call reached the stand-in with the key, low thinking and the 4,000-token limit;
+  - in the browser, the merged page loaded all four scripts with no errors, the AI showed as on, and a job card showed the match line, the paper clip and one Boost card, with no second fix box.
+  - **Not tested:** a real job search or rewrite through OpenRouter, and a failed AI call on these two routes (it uses the same refund code as the suggestions).
 - **Per-student cap changed (Dec 7, at Anna's request):** each student now gets 50 AI checks or $1.00 a day, whichever runs out first (it was 5 checks). The whole app now gets $5.00 or 250 checks a day (it was $1.00 or 50). Tested on a throwaway usage file, with no real calls:
   - at $0.001 a call, student A was stopped by the 50-check cap after 50 calls;
   - at $0.30 a call, student B was stopped by the $1 cap after 4 calls ($1.20 spent). The server only learns a call's cost after it ends, so the last call can go over by up to one call's cost;
@@ -398,6 +406,56 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 | A5 | Same input, same score | Run check 1 three times with AI features on. | Pass if scores stay identical, which means AI writes suggestions but never sets a score. |
 | A6 | Wording-based matching (only if AI is used for check 4) | Résumé C4 and posting C4. | Pass if valuation counts as matched, with the DCF bullet quoted as the reason. |
 
+### AI features in `app.py` (Dec 6)
+
+Run by Anthony's coding agent. **Simulated:** no OpenRouter key was available, so the AI answers came from a local stand-in that returns valid JSON with token counts estimated as characters ÷ 4. The job boards, the page and the scoring were real.
+
+| Check | Result |
+| --- | --- |
+| Live job boards | Pass: 168 open NYC early-career jobs from 26 firms' Greenhouse and Ashby boards, downloaded in under 1 second. |
+| AI job search, end to end | Pass (simulated AI): 20 cards in the swipe deck, each scored by `scanner.js`. A made-up job id in the AI's answer was dropped. |
+| AI rewrites on the fix screen | Pass (simulated AI): a suggestion under each of 4 bullets. "Use this" fills the box; Apply and rescore took the job from 73% to 74%. |
+| Swipe prompt after a pasted job | Pass: after passing on a pasted job, the paste screen shows "Want more jobs like this?" and its button opens the swipe deck. |
+| AI unreachable | Pass: the page says "The AI request failed: Connection error. Showing our picks instead." and shows our 9 jobs. |
+| Per-person budget | Pass: with a $0.001 budget, the third search was refused with "You've used your $0.0010 AI budget." |
+| Wrong API key (real OpenRouter, no credits used) | Pass: `python3 app.py --check` prints "OpenRouter rejected the API key." |
+| No key | Pass: `python3 app.py --check` prints how to create a key; the page works without AI. |
+| Live app can call the hosted server (CORS) | Pass: `/api/status` and the POST preflight answer the GitHub Pages address; another site gets no access header. |
+| Rate limit | Pass: the 7th AI request in a minute from one visitor got 429 "Too many AI requests in a minute." |
+| Daily budget | Pass (simulated AI): with a $0.001 daily budget, a third student was refused with "Resumeet's AI is resting for today." |
+| Real model answers | **Not run yet**: needs a real key. |
+
+### Scoring rebalance (Dec 6)
+
+Same 18 built-in jobs, scored before (live site) and after the change, with three test resumes: a strong IB resume, a weak one (task-only bullets), and the weak one with its bullets rewritten using the same facts. Section scores are averages over the 18 jobs, in the order Action verbs / Measurable results / Skills match / Achievements→Impact / Experience relevance.
+
+| Check | Before (equal 20s) | After (25/25/20/15/15 + Impact + related skills) |
+| --- | --- | --- |
+| Strong resume, sections | 77 / 87 / 38 / **19** / 90 | 77 / 87 / 35 / **62** / 90 |
+| Strong resume, average match | 62% | **68%** |
+| Strong resume, William Blair IB Summer Analyst (perfect fit) | 72% | **81%** |
+| Strong resume, jobs at 70%+ ("Solid match") | 2 of 18 | **9 of 18** |
+| Weak resume, average match | 26% | 27% (still low, as it should be) |
+| Weak resume after rewriting its bullets, average match | n/a | **69%**: bullet fixes move it about 40 points |
+| Sectors found per posting | 1.4 | 1.0 (benefits lines like "health care, dental" no longer count) |
+| "Founded a student fintech startup…" (Impact) | 0 | 100 (something created, early in the bullet) |
+| "…, cutting processing time from 5 hours to 2" (Impact) | 0 (missed) | 100 |
+| Posting asks for data mining and SQL; resume has web scraping and Snowflake | 0 credit for both | Half credit for each (related skill) |
+
+Skills match dropped a little for the strong resume (38 → 35) because a fake healthcare sector it used to "match" through the posting's benefits text is gone.
+
+### Quick fixes on the card, and job search eligibility (Dec 6)
+
+| Check | Result |
+| --- | --- |
+| "Get from X% to Y%" estimate vs. a real rescore | Pass: weak resume on the William Blair posting, estimate 79%, the same resume with its 4 bullets rewritten scored 78%. |
+| Box shows only when it can help | Pass: shown on a 55% card ("Get from 55% to 80%, Potential match → Solid match", 4 bullets); hidden when a dealbreaker fails or the job is already 70%+. |
+| "Fix my resume" button | Pass: opens the fix screen for that job. |
+| Job search drops jobs the student can't apply for (simulated AI that ignores the rules) | Pass: of 20 picks for a class-of-2028 student wanting a Summer 2027 internship, 10 were dropped (another class year or full-time), 10 shown. |
+| Senior "Experienced/Lateral" roles kept out of the job list | Pass: 0 of 20 picks. |
+| The AI sees each job's class year or term | Pass: found in 47 of 166 open jobs (e.g. "2027 Summer, Class of 2028"), sent with the student's grad year. |
+| Real model picks only eligible jobs | **Not run yet**: needs a real key. |
+
 ## 3. Outside testers (2–3, no coaching)
 
 *People outside your team. Hand it over, stay quiet, and write down what happens.*
@@ -410,6 +468,8 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 
 ## 4. One real failure, and the fix
 
+### Failure 1: short "required" lines read as headings (Anna, Dec 6)
+
 - **What broke:** a posting line that says a skill is required doesn't trigger a dealbreaker when the line is short. In check 2, "- LBO modeling and Bloomberg required" is under 70 characters, has 7 words or fewer and contains "required", so `scanner.js` treats it as a section heading, like "Requirements:". The line is skipped as a requirement. LBO and Bloomberg are counted only as "mentioned" skills, and the student sees a 73% "Solid match" instead of a dealbreaker.
 - **How we found it:** check 2 on Dec 6, 2026. The posting said "required", but the scan showed no dealbreaker. We traced it to the heading check in `parseJD` in `scanner.js`.
 - **What we fixed (Dec 6, 2026, at Anna's request):**
@@ -420,6 +480,13 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
   - **Check 2, rerun in the app:** after fix 1 it showed 0% with a dealbreaker naming LBO and Bloomberg. With fix 3 it now shows 73% "Check first", with "This posting seems to require LBO and Bloomberg, and we didn't find them on your resume." Skills match dropped from 82 (check 1) to 48.
   - **D3,** which uses a real "Requirements:" heading, gives the same warning.
   - **Real postings:** fix 1 changed 4 bullet lines that the old code had read as headings (run 2), and all 4 are now read correctly. Fix 3 left every score the same in 648 runs on the 18 real postings, and turned every former dealbreaker into a warning (run 4).
+
+### Failure 2: strong résumés scored low on jobs they fit (Anthony, Dec 6)
+
+- **What broke:** Strong resumes scored low on jobs they fit. A strong IB resume got 72% on a perfect-fit IB posting, because Achievements gave 0 to almost every student bullet (it only counted a number going up or down) and all five criteria weighed 20%, so three that ignore the posting decided 60% of the match.
+- **How we found it:** Anthony swiped jobs on the live link and saw Achievements at 0 on nearly every job, which capped every match at 80%.
+- **What we changed:** In `scoring_rules.py` (Dec 6): weights 25 relevance / 25 skills / 20 Impact / 15 verbs / 15 numbers; Achievements became Impact with steps (1.0 number result or award, 0.75 outcome such as founded / launched / used by the client, 0.5 scope, 0 task); related skills get half credit; sector words tightened and benefits lines skipped.
+- **How we checked the fix:** The same 18 jobs and three resumes before and after (table in section 2): the perfect-fit match went from 72% to 81%, a weak resume stayed near 27%, and rewriting its bullets lifted it to 69%.
 
 ## 5. Known limits
 
@@ -441,6 +508,10 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 - **Per-student AI cap is per browser and network:** a student who clears their browser and changes networks gets more checks. The whole-app caps and the OpenRouter key's own credit limit still hold.
 - **Links:** only Google Docs, Google Drive, Dropbox and links ending in .pdf work, and the file must be shared so anyone with the link can view it.
 - **Untested inputs:** the six checks use one synthetic investment-banking résumé, so other fields (sales and trading, wealth management) and real résumés are untested.
+- Related skills come from a hand-written list (`RELATED_SKILL_GROUPS`), so pairs we didn't think of still get 0. A related skill also doesn't clear a *required* skill: that is still a dealbreaker.
+- Impact reads wording, not truth: "Founded" gets credit whether the startup had 1 user or 10,000.
+- The new weights and Impact credits were set from these test runs, not yet from the 100 labeled pairs.
+- The scanner reads "SIE and Series 79 must be acquired within 150 days of employment" as a license you need now, so those jobs show a dealbreaker. Fixing it means changing how required certifications are read (team call).
 
 ## 6. Test inputs (synthetic)
 

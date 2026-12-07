@@ -364,7 +364,8 @@
     const reqSkillText = required.map(skillText).join("\n");
     const prefSkillText = preferred.map(skillText).join("\n");
 
-    const skills = unique([...R.FINANCE_SKILLS, ...bankSkills]).filter((s) => hasSkill(skillLower, s));
+    const groupSkills = (R.RELATED_SKILL_GROUPS || []).flat();
+    const skills = unique([...R.FINANCE_SKILLS, ...bankSkills, ...groupSkills]).filter((s) => hasSkill(skillLower, s));
     const requiredSkills = skills.filter((s) => hasSkill(reqSkillText, s));
     const preferredSkills = skills.filter((s) => !requiredSkills.includes(s) && hasSkill(prefSkillText, s));
 
@@ -550,8 +551,10 @@
       term = { label: startMonth ? `${startMonth} (${lbl})` : lbl, index: Number(year) * 4 + SEASONS.indexOf(season) };
     }
 
+    const skipMarks = R.SECTOR_SKIP_LINE_MARKERS || [];
+    const sectorText = lower.split("\n").filter((l) => !skipMarks.some((m) => l.includes(m))).join("\n");
     const sectors = Object.entries(R.SECTORS)
-      .filter(([, kws]) => kws.some((k) => has(lower, k)))
+      .filter(([, kws]) => kws.some((k) => has(sectorText, k)))
       .map(([name]) => name);
 
     const noSponsorship = R.NO_SPONSORSHIP_PHRASES.some((p) => lower.includes(p));
@@ -859,28 +862,49 @@
         .map((c) => ({ key: c, label: c, type: "certification", kind: "mentioned", found: resume.certifications.includes(c) })),
       ...jd.sectors.map((sec) => ({ key: sec, label: sec, type: "sector", kind: "mentioned", found: R.SECTORS[sec].some((k) => has(resume.lower, k)) })),
     ];
+    // A skill the resume lacks gets RELATED_SKILL_CREDIT when the resume has
+    // another skill from the same RELATED_SKILL_GROUPS group (section 11).
+    const groups = R.RELATED_SKILL_GROUPS || [];
+    const relCredit = R.RELATED_SKILL_CREDIT ?? 0;
+    items.forEach((it) => {
+      it.related = null;
+      if (it.found || it.type !== "skill") return;
+      for (const g of groups.filter((g) => g.includes(it.key))) {
+        const alt = g.find((t) => t !== it.key && hasSkill(resume.lower, t));
+        if (alt) { it.related = show(alt); break; }
+      }
+    });
+    const creditOf = (it) => (it.found ? 1 : it.related ? relCredit : 0);
     const weightOf = (list) => list.reduce((n, it) => n + imp[it.kind], 0);
+    const earnedOf = (list) => list.reduce((n, it) => n + imp[it.kind] * creditOf(it), 0);
     const bankExtra = (jd.bankSkills || []).filter((s) => !jd.skills.includes(s) && hasSkill(resume.lower, s));
-    const postingPart = items.length ? weightOf(items.filter((it) => it.found)) / weightOf(items) : 0;
+    const postingPart = items.length ? earnedOf(items) / weightOf(items) : 0;
     const bankPart = Math.min(1, bankExtra.length / (R.WORD_BANK_FULL_CREDIT_AT || 10));
     const mix = jd.bank ? R.POSTING_SKILLS_SHARE * postingPart + R.WORD_BANK_SHARE * bankPart : postingPart;
     const foundN = items.filter((it) => it.found).length;
+    const relatedN = items.filter((it) => it.related).length;
     out.skills_match = {
       label: "Skills match",
       score: items.length ? Math.round(mix * 100) : null,
       note: items.length
-        ? `${foundN} of ${items.length} skills and sectors the posting names` + (jd.bank ? `, plus ${bankExtra.length} other ${jd.bank} skill${bankExtra.length === 1 ? "" : "s"} on your resume` : "")
+        ? `${foundN} of ${items.length} skills and sectors the posting names` + (relatedN ? `, plus ${relatedN} related skill${relatedN === 1 ? "" : "s"} for half credit` : "") + (jd.bank ? `, plus ${bankExtra.length} other ${jd.bank} skill${bankExtra.length === 1 ? "" : "s"} on your resume` : "")
         : "The posting names none of the skills we look for",
       items, bank: jd.bank, bankExtra,
     };
 
-    // 4. Achievements
+    // 4. Impact (key "achievements"; section 7)
     const sig = R.ACHIEVEMENT_SIGNALS;
-    const outcomeStems = new Set(sig.outcome_verbs.map(stem));
-    // Credit by strength (section 7): quantified result or recognition = full,
-    // result word with no number = partial, task only = 0.
-    const C = R.ACHIEVEMENT_CREDIT || { quantified: 1, recognition: 1, unquantified: 1 };
+    // Credit in steps: quantified result or recognition = 1, a tangible
+    // outcome with no number = 0.75, scope or ownership = 0.5, a task = 0.
+    const C = R.ACHIEVEMENT_CREDIT || { quantified: 1, recognition: 1, outcome: 0.75, scope: 0.5 };
     const quantRes = (R.QUANTIFIED_RESULT_PATTERNS || []).map((p) => new RegExp(p, "i"));
+    // Outcome verbs as -ing words ("cutting", "growing"): their stems, plus
+    // the present form of irregular ones (grew -> grow), with doubled final
+    // letters undone ("cutt" -> "cut").
+    const irregularPresent = Object.fromEntries(Object.entries(R.IRREGULAR_VERBS || {}).map(([pres, past]) => [past, pres]));
+    const outcomeStems = new Set(sig.outcome_verbs.flatMap((v) => [stem(v), stem(irregularPresent[v] || v)]));
+    const ingStem = (w) => { const s0 = stem(w); return /([b-df-hj-np-tv-z])\1$/.test(s0) ? s0.slice(0, -1) : s0; };
+    const scopeOpeners = new Set((sig.scope_openers || []).map(verbKey));
     const achieveKind = (t) => {
       const low = t.toLowerCase().replace(yearRe, " ");
       if (sig.recognition_words.some((e) => matchesEntry(low, e))) return "recognition";
@@ -889,10 +913,14 @@
       // right after a comma (", increasing sales"), so nouns like "a
       // financing raise" or "earning drivers" don't count.
       const outcomeWord = sig.outcome_verbs.some((v) => has(low, v)) ||
-        [...low.matchAll(/[,;]\s*([a-z]+ing)\b/g)].some((m) => outcomeStems.has(stem(m[1])));
-      const word = sig.result_phrases.some((p) => has(low, p)) || outcomeWord;
-      if (!word) return null;
-      return metricRes.some((re) => re.test(low)) ? "quantified" : "unquantified";
+        [...low.matchAll(/[,;]\s*([a-z]+ing)\b/g)].some((m) => outcomeStems.has(ingStem(m[1])));
+      const number = metricRes.some((re) => re.test(low));
+      if (sig.result_phrases.some((p) => has(low, p)) || outcomeWord) return number ? "quantified" : "outcome";
+      if ((sig.creation_verbs || []).some((v) => has(low, v)) ||
+        (sig.delivery_phrases || []).some((e) => matchesEntry(low, e))) return "outcome";
+      if (number) return "scope";
+      const first = (low.trim().split(/\s+/)[0] || "").replace(/[^a-z-]/g, "");
+      return scopeOpeners.has(verbKey(first)) ? "scope" : null;
     };
     bullets.forEach((b) => {
       b.achieveKind = achieveKind(b.text);
@@ -900,7 +928,7 @@
       b.achieveEarly = b.achieve > 0 && !!achieveKind(firstWords(b.text, R.FIRST_WORDS_TO_CHECK));
     });
     out.achievements = {
-      label: "Achievements",
+      label: "Impact",
       score: weighted(bullets, (b) => (b.achieve ? b.achieve + (b.achieveEarly ? R.EARLY_SIGNAL_BONUS : 0) : 0)),
     };
 
@@ -918,8 +946,10 @@
       (neutralN ? `, ${neutralN} with a generic one` : "") +
       (repeats.length ? `; ${repeats.map((u) => `"${capW(u.word)}" is used ${u.n} times`).join(", ")}, so ${repeats.length === 1 && repeats[0].n === 2 ? "both count" : "each counts"} less` : "");
     out.metrics.note = noBullets ? NB : `${bullets.filter((b) => b.metric).length} of ${bullets.length} bullets have a number`;
-    const fullA = bullets.filter((b) => b.achieve >= 1).length, halfA = bullets.filter((b) => b.achieve > 0 && b.achieve < 1).length;
-    out.achievements.note = noBullets ? NB : `${fullA} of ${bullets.length} bullets show a result with a number or award` + (halfA ? `, ${halfA} more show a result without a number` : "");
+    const kindN = (k) => bullets.filter((b) => b.achieveKind === k).length;
+    const fullA = kindN("quantified") + kindN("recognition"), outA = kindN("outcome"), scopeA = kindN("scope");
+    out.achievements.note = noBullets ? NB : `${fullA} of ${bullets.length} bullets show a result with a number or award` +
+      (outA ? `, ${outA} show${outA === 1 ? "s" : ""} an outcome without a number` : "") + (scopeA ? `, ${scopeA} show${scopeA === 1 ? "s" : ""} scope but no result` : "");
 
     // ---- Final score ----
     let sum = 0, wsum = 0;
@@ -947,7 +977,7 @@
 
     const missing = [];
     items.filter((it) => !it.found).forEach((it) => missing.push(
-      `${it.kind === "required" ? "Required" : it.kind === "preferred" ? "Preferred" : "Mentioned"}: ${it.type === "sector" ? titleCase(it.label) + " experience" : it.label}`));
+      `${it.kind === "required" ? "Required" : it.kind === "preferred" ? "Preferred" : "Mentioned"}: ${it.type === "sector" ? titleCase(it.label) + " experience" : it.label}${it.related ? ` (you have ${it.related}, a related skill)` : ""}`));
     missingReq.filter((s) => !jd.skills.includes(s)).forEach((s) => missing.unshift(`Required: ${show(s)}`));
     missingCerts.forEach((c) => missing.unshift(`Required: ${c}`));
 
@@ -1023,12 +1053,12 @@
     });
     byWeight.filter((b) => !b.metric).slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Add a number", detail: "How many, how much, or by what %?", quote: b.text }));
-    byWeight.filter((b) => b.achieve > 0 && b.achieve < 1).slice(0, 2).forEach((b) =>
+    byWeight.filter((b) => b.achieveKind === "outcome").slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Add how much", detail: "This bullet shows a result. Say by how much: what %, $ or how many?", quote: b.text }));
-    byWeight.filter((b) => !b.achieve).slice(0, 2).forEach((b) =>
+    byWeight.filter((b) => !b.achieve || b.achieveKind === "scope").slice(0, 2).forEach((b) =>
       fixes.push({ kind: "Show the result", detail: "End with what changed, e.g. \"…, resulting in [number] [outcome]\".", quote: b.text }));
     items.filter((it) => !it.found && it.type !== "sector").slice(0, 4).forEach((it) =>
-      fixes.push({ kind: `Mention ${it.label}, if you've used it`, detail: "Add it to a bullet that shows how you used it, or to your skills section." }));
+      fixes.push({ kind: `Mention ${it.label}, if you've used it`, detail: (it.related ? `You have ${it.related}, which is related, so this counts for half. ` : "") + "Add it to a bullet that shows how you used it, or to your skills section." }));
     rel.entries.filter((e) => e.tip).slice(0, 3).forEach((e) =>
       fixes.push({ kind: "Reword this entry", detail: e.tip, quote: e.title }));
     if (rel.entries.length && !rel.entries.some((e) => R.RELEVANCE_LEVEL_SCORES[e.level] >= R.RELEVANCE_LEVEL_SCORES.related)) {
@@ -1065,5 +1095,48 @@
     return "";
   }
 
-  global.Scanner = { parseResume, parseJD, score, show, entryKey, stem, verbKey, notResumeReason };
+  // ---------------------------------------------------------------------------
+  // Quick wins: which bullets to rewrite first, and the score you'd reach.
+  // Only the three resume-strength criteria count here (verbs, numbers,
+  // impact): we can't add skills or experience for a student, but they can
+  // rewrite a bullet with real facts. A fixed bullet is assumed to reach full
+  // credit on each part it misses. Uses the same weighted() and
+  // CRITERIA_WEIGHTS as score(), so the estimate matches a rescore.
+  // ---------------------------------------------------------------------------
+  function quickWins(res, limit) {
+    const R = rules();
+    const bullets = res.bullets || [];
+    if (!bullets.length) return { from: res.ifMet, to: res.ifMet, fixes: [] };
+    const bonus = R.EARLY_SIGNAL_BONUS || 0;
+    const pass = {
+      action_verbs: (b) => b.verb,
+      metrics: (b) => (b.metric ? 1 + (b.metricEarly ? bonus : 0) : 0),
+      achievements: (b) => (b.achieve ? b.achieve + (b.achieveEarly ? bonus : 0) : 0),
+    };
+    const finalWith = (fixed) => {
+      let sum = 0, wsum = 0;
+      for (const [key, w] of Object.entries(R.CRITERIA_WEIGHTS)) {
+        const c = res.criteria[key];
+        if (!c || c.score === null) continue;
+        const sc = pass[key] ? weighted(bullets, (b) => (fixed.has(b) ? Math.max(1, pass[key](b)) : pass[key](b))) : c.score;
+        sum += w * sc; wsum += w;
+      }
+      return wsum ? sum / wsum : 0;
+    };
+    const base = finalWith(new Set());
+    const fixes = bullets.map((b) => {
+      const todo = [];
+      if (b.verb < 1) todo.push(b.verbRepeat ? `a new verb ("${b.verbRepeat}" is used ${b.verbUses}×)` : "a strong verb");
+      if (!b.metric) todo.push("a real number");
+      if (b.achieve < 1) todo.push(b.achieveKind === "outcome" ? "how much it changed" : "what happened because of it");
+      return { bullet: b, text: b.text.replace(/^[•·▪◦●■►\-–*]\s*/, ""), todo, gain: finalWith(new Set([b])) - base };
+    }).filter((f) => f.todo.length && f.gain >= 0.5)
+      .sort((a, b) => b.gain - a.gain)
+      .slice(0, limit);
+    const to = Math.round(finalWith(new Set(fixes.map((f) => f.bullet))));
+    const tier = R.MATCH_TIERS.find(([min]) => to >= min)[1];
+    return { from: res.ifMet, to: Math.max(res.ifMet, to), tier, fixes: fixes.map(({ text, todo, gain }) => ({ text, todo, points: Math.max(1, Math.round(gain)) })) };
+  }
+
+  global.Scanner = { parseResume, parseJD, score, quickWins, show, entryKey, stem, verbKey, notResumeReason };
 })(typeof window !== "undefined" ? window : globalThis);

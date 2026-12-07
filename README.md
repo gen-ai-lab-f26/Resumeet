@@ -62,4 +62,41 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Running it
 
-[Ask your agent to write the exact install and run commands here and in `AGENTS.md`.]
+The live link works without AI: it scores jobs with the team's rules and shows our list of real NYC jobs.
+
+To turn on the AI features, run the app on your laptop:
+
+1. Get an OpenRouter key at https://openrouter.ai/keys. Give it a credit limit, like $2–5.
+2. In this folder, copy `.env.example` to `.env` and put your key after `OPENROUTER_API_KEY=`. Never commit `.env`.
+3. Install and run:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python3 app.py --check
+python3 app.py
+```
+
+`--check` sends one small test request so you know the key works. Then open http://localhost:8000.
+
+What the AI adds:
+
+- **Swipe jobs:** the AI reads the resume and picks up to 20 open NYC jobs from firms' own job boards (Greenhouse and Ashby). It can only choose from postings `app.py` downloaded, so it can't make up a job.
+- **Work on it:** "Suggest rewrites with AI" rewrites the bullets on screen for that job, without adding facts. Placeholders like `[X%]` are for the student's real numbers.
+- The match score never comes from the AI. Every job is scored by `scanner.js` with the rules in `scoring_rules.py`.
+
+Settings in `.env`, all optional: `OPENROUTER_MODEL` for the job search and `OPENROUTER_REWRITE_MODEL` for the wording fixes (both default to `anthropic/claude-haiku-5.5`, the cheapest; `anthropic/claude-opus-5.5` writes better but costs about 40 times as much), and `AI_BUDGET_PER_PERSON` (default `0.50` dollars). The terminal shows the cost of every AI call.
+
+### AI on the live link (hosted on Render)
+
+The key can't live in a web page, so one server on Render's free plan holds it: `Resumeet_upload/server/resumeet_server.py`. It serves the same pages as GitHub Pages (`docs/`) and all the AI: résumé suggestions on the Work on it page, plus the AI job search and bullet rewrites from `app.py` (it reuses `app.py`'s job boards and prompts, but sends their AI calls through its own key handling and caps). `render.yaml` has every setting except the secrets.
+
+1. Sign in at https://render.com with GitHub, and give Render access to this repo only.
+2. Choose **New → Blueprint** and pick this repo.
+3. Render asks for three values; type them there and nowhere else: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (e.g. `anthropic/claude-haiku-5.5`) and `SITE_PASSWORD` (a password for testing).
+4. Click **Apply**. After 2–5 minutes the app is live at the address Render shows.
+
+While `SITE_PASSWORD` is set, the browser asks for it before showing anything, so only people you give it to can use the site. Delete it in Render (Environment) to open the site to everyone.
+
+Spending caps, each day: each student gets 100 AI checks or $1, and the whole app 250 checks or $5, whichever comes first (every suggestion, job search or rewrite is one check). Also give your OpenRouter key a credit limit. The free server sleeps after 15 idle minutes; the first visit after that takes up to a minute. Details: `Resumeet_upload/server/README.md`.
+
+The GitHub Pages link keeps working without AI (`ai_server.js` is empty, so the AI stays off there).

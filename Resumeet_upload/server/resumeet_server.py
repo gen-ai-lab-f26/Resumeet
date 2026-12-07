@@ -1,4 +1,12 @@
-"""Resumeet server: AI suggestions through OpenRouter, résumé links, and the app.
+"""Resumeet server: the app, résumé links, and all the AI through OpenRouter.
+
+AI features:
+  POST /api/ai/suggest   verbs, number and result tips for each bullet (Work on it page)
+  POST /api/jobs         AI job search from firms' job boards   (from app.py)
+  POST /api/rewrite      rewrites bullets for one job           (from app.py)
+The job search and rewrites reuse app.py's job boards, prompts and checks, but
+their AI calls go through this server, so they share its key handling, password
+lock and spending caps. Every AI request counts as one check.
 
 Why a server: an API key in a web page can be read by anyone who opens the
 page, so the key must never reach the browser. This server keeps it, reads it
@@ -208,14 +216,11 @@ Cover every experience bullet, in order, including clubs and activities.
 Return only JSON: {"bullets": [ ... ]}. At most 12 bullets."""
 
 
-def call_openrouter(resume, posting, title, company, fields):
-    user = (
-        f"Job: {title} at {company}\nStudent's fields: {', '.join(fields) or 'not given'}\n\n"
-        f"<posting>\n{posting}\n</posting>\n\n<resume>\n{resume}\n</resume>"
-    )
+def chat_json(system, user, model=None):
+    """One OpenRouter request that must answer in JSON. Returns (dict, cost, finish_reason)."""
     body = {
-        "model": MODEL,
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+        "model": model or MODEL,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "max_tokens": MAX_OUTPUT_TOKENS,
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
@@ -238,11 +243,54 @@ def call_openrouter(resume, posting, title, company, fields):
     choice = data["choices"][0]
     text = choice["message"]["content"] or ""
     m = re.search(r"\{.*\}", text, re.S)
-    parsed = json.loads(m.group(0) if m else text)
+    return json.loads(m.group(0) if m else text), cost, choice.get("finish_reason")
+
+
+def call_openrouter(resume, posting, title, company, fields):
+    user = (
+        f"Job: {title} at {company}\nStudent's fields: {', '.join(fields) or 'not given'}\n\n"
+        f"<posting>\n{posting}\n</posting>\n\n<resume>\n{resume}\n</resume>"
+    )
+    parsed, cost, finish = chat_json(SYSTEM_PROMPT, user)
     out = clean_suggestions(parsed)
-    if choice.get("finish_reason") == "length" and out["bullets"]:
+    if finish == "length" and out["bullets"]:
         out["bullets"].pop()  # the answer was cut off: drop the last, possibly half-written, line
     return out, cost
+
+
+# ---------------------------------------------------------------------------
+# The team's AI job search and rewrites (app.py), run through this server.
+# app.py's own AI call is swapped for one that uses the caps and key above.
+# ---------------------------------------------------------------------------
+_request = threading.local()  # who is asking, for the caps: (client id, address)
+
+try:
+    import sys as _sys
+    _sys.path.insert(0, str(HERE.parent.parent))  # the repo folder, where app.py lives
+    import app as team  # noqa: E402
+except Exception as _e:  # the rest of the server works without it
+    team = None
+    print("Team AI (job search, rewrites): off,", type(_e).__name__, _e, flush=True)
+
+
+def team_ask_json(system, user, max_tokens, person, label, model=None):
+    """Stands in for app.ask_json: same answer shape, our caps and key handling."""
+    cid, ip = getattr(_request, "who", ("", "unknown"))
+    err = reserve(cid, ip)
+    if err:
+        raise team.AIError(err, 429)
+    try:
+        data, cost, _finish = chat_json(system, user, model)
+    except Exception:
+        settle(FALLBACK_COST_USD, cid, ip)  # keep the held amount: we may have been charged
+        refund_user(cid, ip)
+        raise team.AIError("The AI didn't answer this time, so this one doesn't count. Try again in a minute.", 502)
+    settle(cost, cid, ip)
+    return data, cost
+
+
+if team is not None:
+    team.ask_json = team_ask_json
 
 
 def _s(v, n=300):
@@ -441,6 +489,11 @@ class Handler(SimpleHTTPRequestHandler):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             cid = (q.get("client") or [""])[0]
             return self._json(200, usage_status(cid if CLIENT_ID_RE.match(cid) else "", self._ip()))
+        if self.path == "/api/status":  # the team's job search and rewrites
+            on = bool(team is not None and API_KEY and MODEL)
+            return self._json(200, {"ai": on, "reason": "" if on else "AI isn't set up on this server.",
+                                    "model": MODEL if on else "", "rewriteModel": team.REWRITE_MODEL if on else "",
+                                    "maxJobs": team.MAX_JOBS if team is not None else 20})
         if self.path.startswith("/api/"):
             return self._json(404, {"error": "Not found."})
         if self.path in ("/", "/index.html"):  # the public link opens the app
@@ -459,6 +512,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": "Bad request."})
         if self.path == "/api/ai/suggest":
             return self._suggest(data)
+        if self.path in ("/api/jobs", "/api/rewrite"):
+            return self._team(self.path, data)
         if self.path == "/api/resume-from-link":
             try:
                 blob, ctype = fetch_link(str(data.get("url", "")))
@@ -475,6 +530,25 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(blob)
             return None
         return self._json(404, {"error": "Not found."})
+
+    def _team(self, path, data):
+        """The team's AI job search or rewrites (app.py), under this server's caps."""
+        if team is None or not (API_KEY and MODEL):
+            return self._json(503, {"error": "AI isn't set up on this server yet."})
+        if team.too_many_calls(self._ip()):
+            return self._json(429, {"error": "Too many AI requests in a minute. Wait a moment and try again."})
+        person = str(data.get("person", ""))
+        cid = person if CLIENT_ID_RE.match(person) else ""
+        _request.who = (cid, self._ip())
+        try:
+            out = (team.ai_jobs if path == "/api/jobs" else team.ai_rewrite)(data)
+        except team.AIError as e:
+            return self._json(e.status, {"error": str(e)})
+        except Exception:
+            return self._json(500, {"error": "Something went wrong on our side. Try again."})
+        finally:
+            _request.who = ("", "unknown")
+        return self._json(200, {**out, **usage_status(cid, self._ip())})
 
     def _suggest(self, data):
         if not (API_KEY and MODEL):
@@ -507,6 +581,7 @@ def main():
     print(f"Resumeet on http://{HOST}:{PORT}/app-redesign/")
     print("AI suggestions:", "on" if API_KEY and MODEL else "off (set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env)")
     print("Password lock:", "on" if SITE_PASSWORD else "off (anyone with the link can use it)")
+    print("AI job search and rewrites:", "on" if team is not None and API_KEY and MODEL else "off")
     print(f"Caps per day: app ${DAILY_BUDGET_USD:.2f} or {DAILY_MAX_RESUMES} AI checks; "
           f"each student ${PER_USER_BUDGET_USD:.2f} or {PER_USER_DAILY} AI checks")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

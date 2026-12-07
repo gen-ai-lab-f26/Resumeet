@@ -445,25 +445,34 @@ FINANCE_SKILLS = [
 
 
 # =============================================================================
-# 7. ACHIEVEMENT SIGNALS (criterion 4: achievements)
+# 7. IMPACT SIGNALS (criterion 4, key "achievements", shown as "Impact")
 # =============================================================================
-# Each bullet gets credit by how strongly it states a result (rebuilt Dec 5):
+# Rebuilt Dec 6 (Anthony). Impact doesn't need a number going up or down:
+# founding a club, launching a product or closing a deal is a real outcome
+# from day one. Each bullet gets credit in steps:
 #
-#   1.0  a quantified result: a result word (below) plus a number, or a
-#        number with a direction (QUANTIFIED_RESULT_PATTERNS, e.g. "20% faster",
-#        "by $2M", "from 5 to 12", "21% upside") even with no result word;
-#   1.0  outside recognition (recognition_words, e.g. "won 1st place");
-#   0.5  a result word with no number ("improved the reporting process");
-#   0    a task only ("responsible for weekly reports").
+#   1.0   a quantified result: a result word (below) plus a number, or a
+#         number with a direction (QUANTIFIED_RESULT_PATTERNS, e.g. "20%
+#         faster", "by $2M", "from 5 hours to 2", "21% upside");
+#   1.0   outside recognition (recognition_words, e.g. "won 1st place");
+#   0.75  a tangible outcome with no number: a result word ("improved the
+#         process"), something created or launched (creation_verbs, e.g.
+#         "Founded", "Launched"), or work that was used or delivered
+#         (delivery_phrases, e.g. ", supporting the client's final bid",
+#         "presented to", "organized 12 events");
+#   0.5   scope or ownership: a number with no result ("for a $500M deal",
+#         "analyzed 40 companies"), or a bullet that opens with a scope
+#         verb ("Led", "Managed");
+#   0     a bare task ("prepared weekly reports").
 #
 # Numbers are found with METRIC_PATTERNS (section 5), years removed first.
-# Plain scope numbers ("analyzed 40 companies") have no direction, so they
-# don't count here; they count under Measurable results.
-# Placeholder credits (Dec 5), Anna and Anthony to tune on the labeled pairs.
+# Before Dec 6 only the 1.0 steps and a 0.5 for result words counted, so most
+# student bullets scored 0 and capped the match.
 ACHIEVEMENT_CREDIT = {
     "quantified": 1.0,
     "recognition": 1.0,
-    "unquantified": 0.5,
+    "outcome": 0.75,
+    "scope": 0.5,
 }
 
 ACHIEVEMENT_SIGNALS = {
@@ -492,6 +501,26 @@ ACHIEVEMENT_SIGNALS = {
         "eliminated", "outperformed", "beat", "closed", "earned", "captured",
         "returned",
     ],
+    # Something new now exists (0.75 with no number, added Dec 6).
+    "creation_verbs": [
+        "founded", "co-founded", "cofounded", "launched", "established",
+        "introduced", "published", "pioneered", "instituted", "started",
+        "signed", "landed", "originated", "rolled out", "went live",
+    ],
+    # The work was used or delivered (0.75 with no number, added Dec 6).
+    # Regex entries contain a backslash.
+    "delivery_phrases": [
+        r",\s*(?:supporting|informing|contributing to|shaping)\b",
+        "used by", "used in",
+        r"\b(?:presented|pitched|delivered)\b[^,;.]{0,40}?\bto\b",
+        "chosen by", "implemented by", "put into production", "featured in",
+        r"\b(?:organized|hosted|ran|planned|executed)\s+\d",
+    ],
+    # A bullet that opens with one of these shows ownership (0.5).
+    "scope_openers": [
+        "led", "co-led", "spearheaded", "directed", "oversaw", "orchestrated",
+        "managed", "supervised", "headed", "chaired", "captained", "owned",
+    ],
     # Words that show outside recognition.
     "recognition_words": [
         "awarded", "selected", "ranked", "promoted",
@@ -513,8 +542,9 @@ QUANTIFIED_RESULT_PATTERNS = [
     r"\d[\d,.]*\s*(?:%|percent|x|k|m|mm|bn|b)?\s*(?:faster|quicker|higher|lower|more|fewer|less|greater|better|cheaper|shorter|increase|decrease|reduction|growth|improvement|savings|uplift|return)\b",
     # "by 15%", "by $2m", "by 3x", "by 50 bps"
     r"\bby\s+(?:\$\s?\d[\d,.]*\s*(?:k|m|mm|bn|b|million|billion)?|\d[\d,.]*\s*(?:%|percent|x|bps|basis points))",
-    # "from 5 to 12", "from $1m to $3m"
-    r"\bfrom\s+\$?\d[\d,.]*\s*(?:%|k|m|b)?\s+to\s+\$?\d",
+    # "from 5 to 12", "from $1m to $3m", "from 5 hours to 2" (unit word
+    # allowed since Dec 6)
+    r"\bfrom\s+\$?\d[\d,.]*\s*(?:%|k|m|b|[a-z]+)?\s+to\s+\$?\d",
     # "saving $10k", "growth of 20%", "$50k in savings"
     r"\b(?:saving|savings of|growth of|increase of|reduction of|decrease of|return of)\s+\$?\d",
     r"\$\s?\d[\d,.]*\s*(?:k|m|mm|bn|b|million|billion)?\s+(?:in|of)\s+(?:savings|cost savings|revenue|profit|sales|funding|capital|new business|aum)",
@@ -728,6 +758,39 @@ SKILL_SYNONYMS = {
     "variance analysis": ["budget vs. actual", "budget vs actual"],
 }
 
+# Related skills (added Dec 6, Anthony). Different words for close skills:
+# "data mining" and "web scraping" share no words, but either shows the
+# other's ability. When the posting names a skill the resume doesn't have,
+# but the resume has another skill from the same group, that skill gets
+# RELATED_SKILL_CREDIT instead of 0. An exact match still gets full credit,
+# and a missing required skill is still a dealbreaker. Terms here also count
+# as skills when a posting names them. Draft groups, team to review.
+RELATED_SKILL_CREDIT = 0.5
+
+RELATED_SKILL_GROUPS = [
+    ["data analysis", "data analytics", "data mining", "web scraping",
+     "data collection", "data cleaning", "data wrangling"],
+    ["sql", "snowflake", "bigquery", "mysql", "postgresql", "databases"],
+    ["python", "matlab", "stata", "vba", "java", "c++"],
+    ["tableau", "power bi", "looker", "data visualization", "dashboards"],
+    ["excel", "google sheets"],
+    ["powerpoint", "google slides", "pitch materials"],
+    ["bloomberg", "capital iq", "factset", "pitchbook", "refinitiv"],
+    ["accounting", "financial statements", "gaap", "ifrs",
+     "financial reporting", "bookkeeping"],
+    ["financial modeling", "three-statement model", "merger model", "lbo"],
+    ["valuation", "dcf", "comparable company analysis",
+     "precedent transactions"],
+    ["kyc", "aml", "sanctions screening", "transaction monitoring",
+     "bank secrecy act", "enhanced due diligence"],
+    ["internal controls", "internal audit", "sox", "key risk indicators"],
+    ["fp&a", "forecasting", "budgeting", "variance analysis"],
+    ["credit analysis", "underwriting", "credit metrics"],
+    ["payments", "ach", "swift", "wire transfers"],
+    ["machine learning", "statistics", "regression", "data science"],
+    ["equity research", "stock pitch", "investment thesis"],
+]
+
 
 # =============================================================================
 # 12. REQUIRED VS. PREFERRED SKILLS (skills match + required-skills dealbreaker)
@@ -920,23 +983,43 @@ FINANCE_INVOLVEMENT_SIGNALS = [
 # Sector -> words that show it. Each sector the posting names is one more
 # item in skills match, weighted like a "mentioned" skill.
 SECTORS = {
-    "technology, media & telecom": ["tmt", "technology", "media", "telecom",
-                                    "software", "internet"],
+    # Words tightened Dec 6: bare "technology", "media", "power", "credit",
+    # "consumer" and "insurance" turned up in almost every fintech posting
+    # ("power our platform", "credit card", "health insurance"), adding sectors
+    # the job isn't in.
+    "technology, media & telecom": ["tmt", "technology, media", "technology group",
+                                    "technology investment banking", "telecom",
+                                    "media & telecom", "software companies",
+                                    "internet companies"],
     "healthcare": ["healthcare", "health care", "biotech", "pharma",
-                   "pharmaceutical", "medical"],
-    "financial institutions": ["fig", "financial institutions", "banks",
-                               "insurance", "fintech"],
-    "real estate": ["real estate", "reit", "reits", "property"],
-    "energy & power": ["energy", "power", "oil", "gas", "renewables",
-                       "utilities"],
+                   "pharmaceutical", "medical device", "medtech"],
+    "financial institutions": ["fig", "financial institutions group",
+                               "financial institutions", "insurance companies",
+                               "insurers", "banks"],
+    "real estate": ["real estate", "reit", "reits"],
+    "energy & power": ["energy", "power & utilities", "power and utilities",
+                       "oil", "natural gas", "renewables", "utilities"],
     "industrials": ["industrials", "manufacturing", "aerospace",
                     "transportation"],
-    "consumer & retail": ["consumer", "retail", "e-commerce"],
-    "fixed income & credit": ["fixed income", "credit", "bonds",
+    "consumer & retail": ["consumer & retail", "consumer and retail",
+                          "consumer products", "consumer goods", "retail",
+                          "e-commerce"],
+    "fixed income & credit": ["fixed income", "credit markets", "credit research",
+                              "credit trading", "private credit", "bonds",
                               "leveraged finance"],
     "equities": ["equities", "equity capital markets", "ecm"],
     "restructuring": ["restructuring", "distressed"],
 }
+
+# Posting lines with any of these words are benefits, perks or legal text,
+# so they're skipped when looking for sectors (added Dec 6): "health care
+# benefits" doesn't make a job a healthcare job.
+SECTOR_SKIP_LINE_MARKERS = [
+    "benefit", "insurance plan", "medical, dental", "dental", "401(k)", "401k",
+    "paid time off", "pto", "parental leave", "wellness", "perks",
+    "equal opportunity", "equal employment", "reasonable accommodation",
+    "compensation range", "salary range", "pay range",
+]
 
 
 # =============================================================================
@@ -958,14 +1041,18 @@ SECTORS = {
 #   - a major listed under requirements that the resume doesn't have (14);
 #     a flag since Dec 6
 #
-# Step 2, if every dealbreaker passes: the average of the criteria that apply,
-# using these equal weights (20 points each, 100 in all).
+# Step 2, if every dealbreaker passes: the weighted average of the criteria
+# that apply. Changed Dec 6 (Anthony): fit with the job and resume strength
+# each count for half. Equal 20s let three criteria that ignore the posting
+# (verbs, numbers, impact) decide 60% of a "match", and a strong IB resume
+# topped out near 72 on a perfect-fit IB job. Fit now leads, but bullet fixes
+# can still move a weak resume about 30 points.
 CRITERIA_WEIGHTS = {
-    "action_verbs": 20,          # criterion 1
-    "metrics": 20,               # criterion 2 (shown as "Measurable results")
-    "skills_match": 20,          # criterion 3 (sector fit folded in)
-    "achievements": 20,          # criterion 4
-    "experience_relevance": 20,  # criterion 5 (section 9)
+    "action_verbs": 15,          # criterion 1
+    "metrics": 15,               # criterion 2 (shown as "Measurable results")
+    "skills_match": 25,          # criterion 3 (sector fit folded in)
+    "achievements": 20,          # criterion 4 (shown as "Impact" since Dec 6)
+    "experience_relevance": 25,  # criterion 5 (section 9)
 }
 
 # Labels, highest first: a score at or above the number gets that label.

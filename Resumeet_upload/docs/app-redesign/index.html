@@ -887,6 +887,21 @@
     font-size: 14px; padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
   .back-deck { display: inline-block; margin: 0 0 8px; }
 
+  /* ===== Quick wins: the fastest way up, shown before the criteria ===== */
+  .qw { margin: 14px 0 4px; padding: 14px 16px 12px; border-radius: 16px; background: #fff6f8; border: 1px solid var(--line); }
+  .qw-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qw-head b { font-size: 18px; }
+  .qw-head .up { color: var(--solid); }
+  .qw-head small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .qw > p { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+  .qw ol { margin: 0; padding: 0; list-style: none; counter-reset: qw; }
+  .qw li { counter-increment: qw; display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; user-select: text; }
+  .qw li::before { content: counter(qw); font-weight: 700; color: var(--accent); }
+  .qw li q { display: block; color: var(--ink); quotes: "\201C" "\201D"; }
+  .qw li span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .qw li em { font-style: normal; font-weight: 700; color: var(--solid); white-space: nowrap; }
+  .qw .btn { margin-top: 8px; }
+
   /* ===== Demo round 2: criteria dropdowns, fix screen, quick match ===== */
   .jc-note { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
   .jc-c { border-top: 1px solid var(--line); }
@@ -999,6 +1014,18 @@
   .fix-all { margin: 6px 0 4px; font-size: 14px; }
   .fix-all summary { cursor: pointer; font-weight: 600; }
   .fix-all textarea { min-height: 220px; }
+  /* AI features (only when the page runs through app.py) */
+  .deck-loading { text-align: center; padding: 48px 12px; }
+  .deck-loading .spin { width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .deck-loading .spin { animation: none; } }
+  .ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+  .ai-bar .hint { margin: 0; }
+  .ai-suggest { margin-top: 8px; background: #fff; border: 1.5px dashed var(--accent); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .ai-suggest p { margin: 0 0 6px; }
+  .ai-suggest small { display: block; color: var(--muted); margin: 0 0 6px; }
+  .swipe-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 0 0 24px; }
+  .swipe-prompt p { margin: 0; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -1251,6 +1278,11 @@
         <span class="sr-only">Search jobs</span>
         <input id="deckSearch" type="search" placeholder="Search company, role or field" autocomplete="off">
       </label>
+      <div class="deck-loading" id="deckLoading" hidden role="status">
+        <div class="spin" aria-hidden="true"></div>
+        <b>Finding jobs for your resume…</b>
+        <p class="hint" style="margin:6px 0 0">This takes a few seconds.</p>
+      </div>
       <div class="deck" id="deck" aria-live="polite"></div>
       <div class="deck-actions" id="deckActions">
         <button class="round pass" type="button" id="swPass" aria-label="Pass" aria-keyshortcuts="ArrowLeft">✕</button>
@@ -1332,6 +1364,10 @@
   <section data-step="job">
     <p class="eyebrow">Let's find your match</p>
     <div class="banner" id="jobBanner" hidden></div>
+    <div class="swipe-prompt" id="swipePrompt" hidden>
+      <p><b>Want more jobs like this?</b> <span id="swipePromptSub">Swipe through real NYC finance jobs, best match first.</span></p>
+      <button class="btn pink" type="button" id="swipePromptBtn">Swipe jobs</button>
+    </div>
     <h2>Paste a job posting.</h2>
     <p class="hint">Add the company and job title, then copy the whole posting: what you'd do, when it runs, and what they're looking for.</p>
     <p class="paste-from">Paste postings from <b>Handshake</b> <b>LinkedIn</b> <b>any firm's careers page</b></p>
@@ -1466,6 +1502,7 @@
 <script src="../app/scoring_rules.js"></script>
 <script src="../app/scanner.js"></script>
 <script src="jobs.js"></script>
+<script src="ai_server.js"></script>
 <script>
   // The five sign-up questions. A group with max > 1 lets the student pick several.
   const QUESTIONS = [
@@ -2489,7 +2526,7 @@
       const name = (it) => (it.type === "sector" ? cap(it.label) + " (sector)" : it.label) + KIND[it.kind];
       wellAndMissing(box,
         items.filter((it) => it.found).map((it) => ["ok", name(it)]),
-        items.filter((it) => !it.found).map((it) => ["no", name(it)]),
+        items.filter((it) => !it.found).map((it) => (it.related ? ["half", `${name(it)}: you have ${it.related}, a related skill (half credit)`] : ["no", name(it)])),
         "None of the skills this posting names are on your resume yet.",
         items.length ? "Nothing: every skill the posting names is on your resume." : "This posting doesn't name specific skills.");
       if (sm && sm.bank) {
@@ -2504,7 +2541,7 @@
       const verbNote = (b) => [b.verbTier === "neutral" ? "generic verb" : b.verbTier === "weak" ? "weak opener" : "",
         b.verbRepeat ? `"${b.verbRepeat}" starts ${b.verbUses} bullets` : ""].filter(Boolean).map((x) => ` (${x})`).join("");
       const pick = { action_verbs: (b) => (b.verb === 1 ? "ok" : b.verb > 0 ? "half" : "no"), metrics: (b) => (b.metric ? "ok" : "no"), achievements: (b) => (b.achieve >= 1 ? "ok" : b.achieve > 0 ? "half" : "no") }[key];
-      const WHAT = { action_verbs: "a strong action verb", metrics: "a number or measurable result", achievements: "a clear result or achievement" }[key];
+      const WHAT = { action_verbs: "a strong action verb", metrics: "a number or measurable result", achievements: "a clear result or outcome" }[key];
       const marked = res.bullets.map((b) => [pick(b), strip(b.text) + (key === "action_verbs" ? verbNote(b) : "")]);
       if (!marked.length) return box; // the note above already says no bullets were found
       wellAndMissing(box,
@@ -2598,7 +2635,7 @@
     });
     if (warn) body.appendChild(warn);
 
-    // Step 2: the 5 criteria, each worth an equal share of 100.
+    // Step 2: the 5 criteria, weighted by CRITERIA_WEIGHTS (100 in all).
     const W = RULES.CRITERIA_WEIGHTS;
     const keys = Object.keys(W).filter((k) => res.criteria[k] && res.criteria[k].score !== null);
     const wsum = keys.reduce((n, k) => n + W[k], 0) || 1;
@@ -3090,6 +3127,44 @@
   state.batch = 0;
   const JOB_BATCHES = [window.SAMPLE_JOBS || [], ...(window.MORE_JOB_BATCHES || [])].filter((b) => b.length);
 
+  // ---- AI (through app.py: on a laptop, or hosted for the live app) ----
+  // app.py holds the OpenRouter key; this page never sees it. On GitHub Pages
+  // the page calls the hosted app.py named in ai_server.js; with none named,
+  // everything below stays off and the app works as before.
+  const AI = { on: false, model: "", maxJobs: 20, pending: false, ready: Promise.resolve() };
+  const AI_SERVER = (window.RESUMEET_AI_SERVER || "").trim().replace(/\/+$/, "");
+  const AI_API = location.protocol === "file:" ? null
+    : /github\.io$/i.test(location.hostname) ? (AI_SERVER ? AI_SERVER + "/api" : null)
+    : "/api";
+  const aiPerson = (() => {
+    let id = localStorage.getItem("resumeet.person");
+    if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("resumeet.person", id); }
+    return id;
+  })();
+  if (AI_API) {
+    // A free hosted server sleeps when nobody uses it, so this first call also
+    // wakes it up (up to a minute) while the student fills in their profile.
+    AI.pending = true;
+    AI.ready = fetch(AI_API + "/status").then((r) => (r.ok ? r.json() : null)).then((s) => {
+      if (!s) return;
+      if (!s.ai) { console.info("Resumeet AI is off: " + s.reason); return; }
+      Object.assign(AI, { on: true, model: s.model, maxJobs: s.maxJobs || 20 });
+    }).catch(() => {}).finally(() => { AI.pending = false; });
+  }
+  async function aiPost(path, body) {
+    const r = await fetch(AI_API + path, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, person: aiPerson }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "The AI didn't answer.");
+    return data;
+  }
+  function showDeckLoading(on, title) {
+    $("#deckLoading").hidden = !on;
+    $("#deckLoading b").textContent = title || "Finding jobs for your resume…";
+    ["#deck", "#deckActions", "#deckKeys", "#deckDone", "#deckEmpty", "#deckSearchWrap"].forEach((s) => { if (on) $(s).hidden = true; });
+    if (on) $("#discCount").textContent = "";
+  }
+
   const showToast = (msg) => {
     const t = el("div", "deck-toast", msg);
     document.body.appendChild(t);
@@ -3140,6 +3215,14 @@
     return facts;
   }
 
+  // A job the AI picked: location and any pay or work style from the job board,
+  // the rest read from the posting the same way as a pasted one.
+  function aiJobFacts(job, jd) {
+    const known = [["Location", job.location], ["Work style", job.workStyle], ["Type", job.type], ["Pay", job.salary]].filter(([, v]) => v);
+    const have = new Set(known.map(([k]) => k));
+    return [...known, ...postingFacts(job.text, jd).filter(([k]) => !have.has(k))];
+  }
+
   function scoreDeck(items) {
     const r = readResume();
     state.resume = r;
@@ -3151,7 +3234,7 @@
     state.swipeDeck = (JOB_BATCHES[batch] || []).map((job) => {
       const meta = { company: job.company, title: job.title };
       const jd = Scanner.parseJD(job.text, state.answers, meta);
-      return { job, meta, jd, facts: jobFacts(job), result: null, done: false };
+      return { job, meta, jd, facts: job.ai ? aiJobFacts(job, jd) : jobFacts(job), result: null, done: false };
     });
     scoreDeck(state.swipeDeck);
     state.swipeDeck.sort(byFit);
@@ -3313,6 +3396,38 @@
     return box;
   }
 
+  function quickWinsBox(item) {
+    const res = item.result;
+    const solidAt = RULES.MATCH_TIERS[0][0];
+    if (res.failed || res.final >= solidAt) return null;
+    const far = res.tier === RULES.MATCH_TIERS[RULES.MATCH_TIERS.length - 1][1];
+    const q = Scanner.quickWins(res, far ? 10 : 5);
+    if (!q.fixes.length || q.to <= q.from) return null;
+    const box = el("div", "qw");
+    const head = el("div", "qw-head");
+    const big = el("b");
+    big.append(`Get from ${q.from}% to `, el("span", "up", `${q.to}%`));
+    head.append(big, el("small", "", q.tier === res.tier ? `Still a ${q.tier.toLowerCase()}, but closer` : `${res.tier} → ${q.tier}`));
+    box.appendChild(head);
+    const n = q.fixes.length;
+    box.appendChild(el("p", "", `Rewrite ${n === 1 ? "this bullet" : `these ${n} bullets`} using real facts. Never add a number that isn't true.`));
+    const ol = el("ol");
+    q.fixes.forEach((f) => {
+      const li = el("li");
+      const mid = el("div");
+      const todo = f.todo.length > 1 ? f.todo.slice(0, -1).join(", ") + " and " + f.todo[f.todo.length - 1] : f.todo[0];
+      mid.append(el("q", "", f.text.length > 90 ? f.text.slice(0, 87) + "…" : f.text), el("span", "", "Add " + todo));
+      li.append(mid, el("em", "", `+${f.points}`));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    const go = el("button", "btn small", "Fix my resume ↓");
+    go.type = "button";
+    go.addEventListener("click", () => openFix(item));
+    box.appendChild(go);
+    return box;
+  }
+
   function cardFor(item) {
     const { job, result, jd } = item;
     const card = el("article", "jobcard");
@@ -3369,6 +3484,13 @@
       card.appendChild(facts);
     }
 
+    // Quick wins first, when the job isn't a solid match yet and no
+    // dealbreaker is in the way: the bullets to rewrite and the score that
+    // gets you to. More of them when the job is far off.
+    // Only when the Boost card above has nothing to suggest, so a card never shows two fix lists.
+    const qw = plan ? null : quickWinsBox(item);
+    if (qw) card.appendChild(qw);
+
     // How you score: the 5 criteria, each a dropdown with how it was scored.
     card.appendChild(el("p", "jc-sub", "How you score"));
     if (result.failed) {
@@ -3395,7 +3517,7 @@
 
     if (!item.pasted) {
       const details = el("details");
-      details.append(el("summary", "", "Read our summary of the posting"), el("pre", "", job.text));
+      details.append(el("summary", "", job.ai ? "Read the full posting" : "Read our summary of the posting"), el("pre", "", job.text));
       card.appendChild(details);
       const source = el("p", "jc-source", `From ${job.company}'s careers site · ${job.posted}. `);
       if (job.url) {
@@ -3633,8 +3755,63 @@
     state.fixMatchShown = res.final >= MATCH_LINE(); // already a match: no popup
     syncAiPanel();
     renderMeter(res, res);
+    if (AI.on) addAIRewriteBar(item, box, res);
     go("fix", "slide");
     setTimeout(() => { const s = window.getSelection(); if (s) s.removeAllRanges(); }, 0); // a drag can leave text selected
+  }
+
+  // AI rewrites: one request for the bullets on this screen. Each suggestion is
+  // only a suggestion; "Use this" puts it in the box, and nothing changes until
+  // the student applies and rescores. Placeholders like [X%] are for real numbers.
+  function addAIRewriteBar(item, box, res) {
+    const bar = el("div", "ai-bar");
+    const btn = el("button", "btn pink", "Suggest rewrites");
+    btn.type = "button";
+    const note = el("p", "hint", "Written for this job from your own bullets. Fill in any [brackets] with your real numbers.");
+    bar.append(btn, note);
+    box.prepend(bar);
+    btn.addEventListener("click", async () => {
+      let boxes = [...box.querySelectorAll("textarea[data-quote]")];
+      if (!boxes.length) { // nothing flagged: offer rewrites for the first few bullets
+        (res.bullets || []).slice(0, 4).forEach((b) => {
+          const card = el("div", "fix-card");
+          card.appendChild(el("p", "fix-kind", "A bullet you could still tailor to this job"));
+          const ta = el("textarea"); ta.value = b.text; ta.dataset.quote = b.text; ta.rows = 3;
+          ta.setAttribute("aria-label", "Rewrite this line");
+          card.appendChild(ta); box.appendChild(card);
+        });
+        boxes = [...box.querySelectorAll("textarea[data-quote]")];
+      }
+      if (!boxes.length) { note.textContent = "We didn't find bullets on your resume to rewrite."; return; }
+      btn.disabled = true; btn.textContent = "Writing suggestions…";
+      box.querySelectorAll(".ai-suggest").forEach((x) => x.remove());
+      const bullets = boxes.map((ta) => ({ quote: ta.dataset.quote,
+        issues: [...ta.closest(".fix-card").querySelectorAll(".fix-kind")].map((k) => k.textContent.trim()) }));
+      try {
+        const data = await aiPost("/rewrite", { resume: $("#resumeText").value, bullets,
+          job: { company: item.job.company || "", title: item.jd.title, text: item.job.text || item.jd.text || "" } });
+        let shown = 0;
+        (data.rewrites || []).forEach((r) => {
+          const ta = boxes.find((t) => t.dataset.quote === r.quote);
+          if (!ta) return;
+          const s = el("div", "ai-suggest");
+          s.appendChild(el("p", "", r.rewrite));
+          if (r.why) s.appendChild(el("small", "", r.why));
+          const use = el("button", "chip", "Use this");
+          use.type = "button";
+          use.addEventListener("click", () => { ta.value = r.rewrite; ta.focus(); });
+          s.appendChild(use);
+          ta.after(s);
+          shown++;
+        });
+        note.textContent = shown ? "Tap \"Use this\" to put a suggestion in the box, edit it, then apply and rescore. Fill in any [brackets] with your real numbers."
+          : "No suggestions this time. Your bullets may already fit this job.";
+      } catch (e) {
+        console.info("Rewrite suggestions failed: " + e.message);
+        note.textContent = "We couldn't get suggestions right now. Try again in a moment.";
+      }
+      btn.disabled = false; btn.textContent = "Suggest rewrites again";
+    });
   }
 
   // The history entry for a fix item: a job reopened from Worked on, the
@@ -3998,9 +4175,52 @@
     showToast(after === before ? `Rescored: still ${after}%. Open the criteria to see what's left.` : `Rescored: ${before}% → ${after}%`);
   }
 
+  // Jobs the student can't apply for no matter how they fix their resume:
+  // another class year, a term or role type they didn't pick, no sponsorship,
+  // a GPA below the minimum. Other dealbreakers with a tip (like "add your
+  // grad year") can be fixed, so those jobs stay. Licenses aren't here: many
+  // postings say "obtain Series 7 within 90 days", which the student can do.
+  const INELIGIBLE = new Set(["class_year", "availability", "sponsorship", "role_type", "work_style", "gpa"]);
+  const ALWAYS_OUT = new Set(["availability"]);
+  function eligibleJobs(jobs, resume) {
+    return jobs.filter((job) => {
+      const jd = Scanner.parseJD(job.text, state.answers, { company: job.company, title: job.title });
+      const res = Scanner.score(resume, jd, state.answers);
+      const out = res.dealbreakers.filter((d) => INELIGIBLE.has(d.key) && (!d.tip || ALWAYS_OUT.has(d.key)));
+      if (out.length) console.info(`Skipped ${job.company} – ${job.title}: ${out.map((d) => d.key).join(", ")}`);
+      return !out.length;
+    });
+  }
+
   // ---- Wiring ----
-  function openDeck() {
+  async function openDeck() {
     state.mode = "swipe";
+    if (AI.pending && !state.aiJobsTried) { // the hosted AI server is still waking up
+      go("discover");
+      showDeckLoading(true, "Finding jobs for your resume… the first search can take up to a minute.");
+      await Promise.race([AI.ready, new Promise((r) => setTimeout(r, 75000))]);
+      showDeckLoading(false);
+      if (state.mode !== "swipe") return;
+    }
+    if (AI.on && !state.aiJobsTried && $("#resumeText").value.trim().length >= 100) {
+      state.aiJobsTried = true;
+      go("discover");
+      showDeckLoading(true);
+      try {
+        const r = readResume();
+        const data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers,
+          profile: { gradYear: r.gradYear || null, majors: allMajors(r) } });
+        const eligible = eligibleJobs(data.jobs || [], r).slice(0, AI.maxJobs);
+        if (eligible.length) {
+          JOB_BATCHES.unshift(eligible); // batch 1 = the jobs picked for this resume; our list stays as later batches
+          state.swipeDeck = null; state.batch = 0;
+        }
+      } catch (e) {
+        console.info("Job search fell back to our list: " + e.message); // the student just sees our list
+      }
+      showDeckLoading(false);
+      if (state.mode !== "swipe") return; // the student left while the AI was working
+    }
     if (!state.swipeDeck) buildDeck(state.batch);
     else { state.deck = state.swipeDeck; scoreDeck(state.deck); }
     go("discover");
@@ -4017,6 +4237,7 @@
   }
 
   $("#optSwipe").addEventListener("click", openDeck);
+  $("#swipePromptBtn").addEventListener("click", openDeck);
   $("#optPaste").addEventListener("click", () => { state.mode = "paste"; go("job"); });
   $("#swPass").addEventListener("click", () => swipe("pass"));
   $("#swIn").addEventListener("click", () => swipe("in"));
@@ -4070,7 +4291,7 @@
   // In swipe mode, "next job" goes back to the cards instead of the paste form.
   const pasteNext = newPosting;
   newPosting = function (note) {
-    if (state.mode !== "swipe") return pasteNext(note);
+    if (state.mode !== "swipe") { pasteNext(note); $("#swipePrompt").hidden = false; return; }
     go("discover");
     renderDeck();
     if (note) showToast(note.replace(/ Paste another posting\.$/, ""));

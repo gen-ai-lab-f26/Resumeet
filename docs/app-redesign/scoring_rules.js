@@ -946,7 +946,8 @@ window.SCORING_RULES = {
  "ACHIEVEMENT_CREDIT": {
   "quantified": 1.0,
   "recognition": 1.0,
-  "unquantified": 0.5
+  "outcome": 0.75,
+  "scope": 0.5
  },
  "ACHIEVEMENT_SIGNALS": {
   "result_phrases": [
@@ -1003,6 +1004,48 @@ window.SCORING_RULES = {
    "captured",
    "returned"
   ],
+  "creation_verbs": [
+   "founded",
+   "co-founded",
+   "cofounded",
+   "launched",
+   "established",
+   "introduced",
+   "published",
+   "pioneered",
+   "instituted",
+   "started",
+   "signed",
+   "landed",
+   "originated",
+   "rolled out",
+   "went live"
+  ],
+  "delivery_phrases": [
+   ",\\s*(?:supporting|informing|contributing to|shaping)\\b",
+   "used by",
+   "used in",
+   "\\b(?:presented|pitched|delivered)\\b[^,;.]{0,40}?\\bto\\b",
+   "chosen by",
+   "implemented by",
+   "put into production",
+   "featured in",
+   "\\b(?:organized|hosted|ran|planned|executed)\\s+\\d"
+  ],
+  "scope_openers": [
+   "led",
+   "co-led",
+   "spearheaded",
+   "directed",
+   "oversaw",
+   "orchestrated",
+   "managed",
+   "supervised",
+   "headed",
+   "chaired",
+   "captained",
+   "owned"
+  ],
   "recognition_words": [
    "awarded",
    "selected",
@@ -1026,7 +1069,7 @@ window.SCORING_RULES = {
  "QUANTIFIED_RESULT_PATTERNS": [
   "\\d[\\d,.]*\\s*(?:%|percent|x|k|m|mm|bn|b)?\\s*(?:faster|quicker|higher|lower|more|fewer|less|greater|better|cheaper|shorter|increase|decrease|reduction|growth|improvement|savings|uplift|return)\\b",
   "\\bby\\s+(?:\\$\\s?\\d[\\d,.]*\\s*(?:k|m|mm|bn|b|million|billion)?|\\d[\\d,.]*\\s*(?:%|percent|x|bps|basis points))",
-  "\\bfrom\\s+\\$?\\d[\\d,.]*\\s*(?:%|k|m|b)?\\s+to\\s+\\$?\\d",
+  "\\bfrom\\s+\\$?\\d[\\d,.]*\\s*(?:%|k|m|b|[a-z]+)?\\s+to\\s+\\$?\\d",
   "\\b(?:saving|savings of|growth of|increase of|reduction of|decrease of|return of)\\s+\\$?\\d",
   "\\$\\s?\\d[\\d,.]*\\s*(?:k|m|mm|bn|b|million|billion)?\\s+(?:in|of)\\s+(?:savings|cost savings|revenue|profit|sales|funding|capital|new business|aum)",
   "\\d[\\d,.]*\\s*%\\)?\\s*(?:upside|downside|irr|return|returns|alpha|yield)\\b",
@@ -1310,6 +1353,119 @@ window.SCORING_RULES = {
    "budget vs actual"
   ]
  },
+ "RELATED_SKILL_CREDIT": 0.5,
+ "RELATED_SKILL_GROUPS": [
+  [
+   "data analysis",
+   "data analytics",
+   "data mining",
+   "web scraping",
+   "data collection",
+   "data cleaning",
+   "data wrangling"
+  ],
+  [
+   "sql",
+   "snowflake",
+   "bigquery",
+   "mysql",
+   "postgresql",
+   "databases"
+  ],
+  [
+   "python",
+   "matlab",
+   "stata",
+   "vba",
+   "java",
+   "c++"
+  ],
+  [
+   "tableau",
+   "power bi",
+   "looker",
+   "data visualization",
+   "dashboards"
+  ],
+  [
+   "excel",
+   "google sheets"
+  ],
+  [
+   "powerpoint",
+   "google slides",
+   "pitch materials"
+  ],
+  [
+   "bloomberg",
+   "capital iq",
+   "factset",
+   "pitchbook",
+   "refinitiv"
+  ],
+  [
+   "accounting",
+   "financial statements",
+   "gaap",
+   "ifrs",
+   "financial reporting",
+   "bookkeeping"
+  ],
+  [
+   "financial modeling",
+   "three-statement model",
+   "merger model",
+   "lbo"
+  ],
+  [
+   "valuation",
+   "dcf",
+   "comparable company analysis",
+   "precedent transactions"
+  ],
+  [
+   "kyc",
+   "aml",
+   "sanctions screening",
+   "transaction monitoring",
+   "bank secrecy act",
+   "enhanced due diligence"
+  ],
+  [
+   "internal controls",
+   "internal audit",
+   "sox",
+   "key risk indicators"
+  ],
+  [
+   "fp&a",
+   "forecasting",
+   "budgeting",
+   "variance analysis"
+  ],
+  [
+   "credit analysis",
+   "underwriting",
+   "credit metrics"
+  ],
+  [
+   "payments",
+   "ach",
+   "swift",
+   "wire transfers"
+  ],
+  [
+   "machine learning",
+   "statistics",
+   "regression",
+   "data science"
+  ],
+  [
+   "equity research",
+   "stock pitch",
+   "investment thesis"
+  ]
+ ],
  "REQUIRED_MARKERS": [
   "required",
   "requirements",
@@ -1517,11 +1673,13 @@ window.SCORING_RULES = {
  "SECTORS": {
   "technology, media & telecom": [
    "tmt",
-   "technology",
-   "media",
+   "technology, media",
+   "technology group",
+   "technology investment banking",
    "telecom",
-   "software",
-   "internet"
+   "media & telecom",
+   "software companies",
+   "internet companies"
   ],
   "healthcare": [
    "healthcare",
@@ -1529,26 +1687,28 @@ window.SCORING_RULES = {
    "biotech",
    "pharma",
    "pharmaceutical",
-   "medical"
+   "medical device",
+   "medtech"
   ],
   "financial institutions": [
    "fig",
+   "financial institutions group",
    "financial institutions",
-   "banks",
-   "insurance",
-   "fintech"
+   "insurance companies",
+   "insurers",
+   "banks"
   ],
   "real estate": [
    "real estate",
    "reit",
-   "reits",
-   "property"
+   "reits"
   ],
   "energy & power": [
    "energy",
-   "power",
+   "power & utilities",
+   "power and utilities",
    "oil",
-   "gas",
+   "natural gas",
    "renewables",
    "utilities"
   ],
@@ -1559,13 +1719,19 @@ window.SCORING_RULES = {
    "transportation"
   ],
   "consumer & retail": [
-   "consumer",
+   "consumer & retail",
+   "consumer and retail",
+   "consumer products",
+   "consumer goods",
    "retail",
    "e-commerce"
   ],
   "fixed income & credit": [
    "fixed income",
-   "credit",
+   "credit markets",
+   "credit research",
+   "credit trading",
+   "private credit",
    "bonds",
    "leveraged finance"
   ],
@@ -1579,12 +1745,31 @@ window.SCORING_RULES = {
    "distressed"
   ]
  },
+ "SECTOR_SKIP_LINE_MARKERS": [
+  "benefit",
+  "insurance plan",
+  "medical, dental",
+  "dental",
+  "401(k)",
+  "401k",
+  "paid time off",
+  "pto",
+  "parental leave",
+  "wellness",
+  "perks",
+  "equal opportunity",
+  "equal employment",
+  "reasonable accommodation",
+  "compensation range",
+  "salary range",
+  "pay range"
+ ],
  "CRITERIA_WEIGHTS": {
-  "action_verbs": 20,
-  "metrics": 20,
-  "skills_match": 20,
+  "action_verbs": 15,
+  "metrics": 15,
+  "skills_match": 25,
   "achievements": 20,
-  "experience_relevance": 20
+  "experience_relevance": 25
  },
  "MATCH_TIERS": [
   [
