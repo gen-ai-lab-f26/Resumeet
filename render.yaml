@@ -1,0 +1,33 @@
+# Render setup for Resumeet (render.com > New > Blueprint > pick this repo).
+# One free web service serves the app and the AI. Every push to main redeploys it.
+#
+# The key is NOT in this file. "sync: false" makes Render ask you for it during
+# setup, and it's stored only in your Render account.
+services:
+  - type: web
+    name: resumeet
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: echo "No build needed (standard library only)"
+    startCommand: python3 Resumeet_upload/server/resumeet_server.py
+    healthCheckPath: /app-redesign/
+    envVars:
+      # Render asks you for these two during setup. Never put them in this file.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false
+      # Spending caps: AI stops for the day at whichever comes first.
+      - key: AI_DAILY_BUDGET_USD
+        value: "1.00"
+      - key: AI_DAILY_MAX_RESUMES
+        value: "50"
+      - key: AI_PER_USER_DAILY
+        value: "5"
+      # Hosting settings (Render sets PORT itself).
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
