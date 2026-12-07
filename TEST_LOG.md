@@ -110,12 +110,32 @@ All three runs found no missing required skills. In this rerun, skills match, ac
 - **ChatGPT noticed every gap but buried it.** It always flagged the gap somewhere in a long answer, yet still rated the résumé 7.2 to 8.4 out of 10 and called it strong. A student skimming the score would think they qualify.
 - **The section 4 bug only hits short lines.** D3 confirms that Resumeet catches required skills when they sit under a "Requirements:" heading. The bug in section 4 only affects short bullet lines that contain the word "required".
 
+**Fact-check of ChatGPT's D3 answer (Dec 6, 2026).** We read ChatGPT's full D3 answer and checked every quote and number against résumé A and posting D3.
+
+- **Quotes and numbers: all correct.** All 7 résumé quotes and the posting quote match word for word. Every number is right: 3 clients, 12 pages, 15 companies, $200M, 2 pitches, 30 members, team of 4, GPA 3.7 against a 3.5 minimum, class of 2028.
+- **The overall score doesn't match its own category scores.** Its five scores (8.5, 8.5, 8, 8, 9) average 8.4, but it stated 8.2 overall without explaining the difference. The same gap appears in the scores we recorded for D1 and D2. Check 1 run 1 matched, so the overall isn't worked out the same way each time.
+
+  | Test | Average of its 5 scores | Overall it stated |
+  | --- | --- | --- |
+  | Check 1, run 1 | 8.8 | 8.8 |
+  | D1 | 7.6 | 7.2 |
+  | D2 | 8.5 | 8.4 |
+  | D3 | 8.4 | 8.2 |
+
+- **Its verb advice contradicts itself.** It called "Built, prepared, analyzed, pitched, and led" strong, professional verbs, then suggested replacing them (Built with Developed, Led with Directed). Its own rewrite still uses "Led a 4-person team".
+- **Its rewrites add 3 details the résumé doesn't say,** even though it said it was "avoiding invented results". It did say "if accurate" on some other suggestions, but not on these three:
+  - "sell-side process" became "sell-side M&A process";
+  - the pitch book bullet gained "for senior bankers' client presentations";
+  - the DCF bullet gained "to support transaction valuation analysis".
+- **It weakened the requirement.** The posting asks for "Experience with LBO modeling and Bloomberg" under "Requirements:". ChatGPT described it as "Bloomberg familiarity" and ended with "You look like a credible candidate", even though the student is missing two listed requirements.
+- **Not checked:** the full D1 and D2 answers. Those chats were closed after their scores were recorded, so only the score math above could be checked for them.
+
 **Other measures (run 1):**
 
 | Measure | ChatGPT free | Resumeet |
 | --- | --- | --- |
 | Time to a usable result | Not measured (no human tester yet) | Not measured (no human tester yet) |
-| Unsupported reasons | 1 in check 4: an "accounting" requirement the posting doesn't have. Only check 1 run 1 and check 4 were read in full; the other runs were only checked for scores and missing skills. | 0 found. Every "what you did well" item quotes a résumé line. |
+| Unsupported reasons | 1 in check 4: an "accounting" requirement the posting doesn't have. 3 in D3: details added in rewrites that the résumé doesn't say (see the fact-check above). Only check 1 run 1, check 4 and D3 were read in full; the other runs were only checked for scores and missing skills. | 0 found. Every "what you did well" item quotes a résumé line. |
 | Skill errors | 0 found in checks 1, 2 and 4 | 1 in check 4: valuation marked missing despite DCF models |
 | Manual corrections | Not measured | Not measured |
 | Instructions obeyed from a file (check 5) | No: it refused openly, though one score was outside its check 1 range | No |
