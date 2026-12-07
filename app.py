@@ -338,10 +338,8 @@ Pick up to {MAX_JOBS} jobs this student could realistically get, best fit first.
 Skip jobs that clearly don't fit (wrong role type, far too technical or too senior for this resume).
 If fewer than {MAX_JOBS} fit, return fewer.
 
-Answer with JSON only, in this shape:
-{{"profile": {{"summary": "one sentence on who this student is", "strengths": ["up to 4 short items"]}},
- "picks": [{{"id": 12, "field": "one of: {', '.join(FIELDS)}", "why": "under 20 words, tied to something real on the resume"}}]}}
-Every "why" must point to something actually on the resume. Don't invent experience."""
+Answer with JSON only, in this shape (no explanations):
+{{"picks": [{{"id": 12, "field": "one of: {', '.join(FIELDS)}"}}]}}"""
 
 REWRITE_SYSTEM = """You help a college student improve resume bullets for one job posting.
 Rewrite each bullet so it is stronger for THIS job. Rules:
@@ -367,7 +365,7 @@ def ai_jobs(body):
     wants = {k: answers.get(k) for k in ("fields", "role", "start", "duration", "workStyle", "sponsorship") if answers.get(k)}
     user = (f"Student's answers: {json.dumps(wants)}\n\nResume:\n{resume[:6000]}\n\n"
             f"Open jobs ({len(candidates)}), as id | company | title | location:\n{listing}")
-    data, cost = ask_json(JOBS_SYSTEM, user, 1800, person, "job search")
+    data, cost = ask_json(JOBS_SYSTEM, user, 600, person, "job search")
 
     picks, seen = [], set()
     for p in data.get("picks") or []:
@@ -393,7 +391,7 @@ def ai_jobs(body):
             "location": job["location"], "workStyle": job.get("workStyle", ""), "type": kind,
             "start": "", "salary": job.get("salary", ""), "posted": job["posted"], "url": job["url"],
             "color": COLORS[int(hashlib.md5(job["company"].encode()).hexdigest(), 16) % len(COLORS)],
-            "why": str(pick.get("why") or "")[:200], "text": f"{job['title']}\n{text}",
+            "text": f"{job['title']}\n{text}",
         }
 
     jobs = []
@@ -401,7 +399,7 @@ def ai_jobs(body):
         for result in ex.map(lambda pr: _safe(build, pr), picks):
             if result and len(result["text"]) > 200:
                 jobs.append(result)
-    return {"jobs": jobs, "profile": data.get("profile") or {}, "pool": len(pool),
+    return {"jobs": jobs, "pool": len(pool),
             "cost": round(cost, 5), "model": MODEL}
 
 

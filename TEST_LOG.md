@@ -45,7 +45,7 @@ Run by Anthony's coding agent. **Simulated:** no OpenRouter key was available, s
 | Check | Result |
 | --- | --- |
 | Live job boards | Pass: 168 open NYC early-career jobs from 26 firms' Greenhouse and Ashby boards, downloaded in under 1 second. |
-| AI job search, end to end | Pass (simulated AI): 20 cards in the swipe deck, each scored by `scanner.js`, with "Why the AI picked it". A made-up job id in the AI's answer was dropped. |
+| AI job search, end to end | Pass (simulated AI): 20 cards in the swipe deck, each scored by `scanner.js`. A made-up job id in the AI's answer was dropped. |
 | AI rewrites on the fix screen | Pass (simulated AI): a suggestion under each of 4 bullets. "Use this" fills the box; Apply and rescore took the job from 73% to 74%. |
 | Swipe prompt after a pasted job | Pass: after passing on a pasted job, the paste screen shows "Want more jobs like this?" and its button opens the swipe deck. |
 | AI unreachable | Pass: the page says "The AI request failed: Connection error. Showing our picks instead." and shows our 9 jobs. |
