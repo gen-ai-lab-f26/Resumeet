@@ -309,6 +309,60 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
 - 2,560 runs differ only in the new start-date wording ("you said you could start …" instead of "you said you're looking to start …").
 - With Summer 2027 and Summer 2028 both picked, none of the 18 postings were wrongly flagged or missed.
 
+### Run 6 (Work on it page, links, AI server): Dec 7, 2026
+
+**Why.** Anna's notes after trying the app:
+- coming back later to "Keep working" sent her to the résumé upload;
+- the Work on it page should show what to fix right away and show the score going up;
+- pasting a résumé should also work with a link or a screenshot;
+- the start page should say Resumeet doesn't apply for you;
+- every preference should allow several picks;
+- a match should look exciting;
+- the app should add AI suggestions through OpenRouter, with a daily spending cap.
+
+**What changed:**
+- **"Keep working" bug:**
+  - **Cause:** only the job history was saved in the browser, not the résumé. After a reload, "Keep working" had no résumé.
+  - **Fix:** the résumé text, answers and corrections are now saved in this browser too (`resumeet.profile.v1`). If the résumé is missing, the message says how to add it back.
+- **Work on it page:**
+  - the fixes come first, and the criteria list is gone;
+  - a sticky panel at the top has an overall bar that fills up as the student types, with a 70% mark, plus five small bars (Verbs, Numbers, Skills, Results, Experience) that show "+12"-style gains;
+  - reaching 70% pops up "IT'S A MATCH!" with floating hearts and two choices, "Save my changes" or "Keep fixing";
+  - "Check and save" shows the whole updated résumé with changed lines highlighted before anything is saved, with Copy and Download .txt buttons (the original file isn't changed).
+- **Résumé by link or screenshot:**
+  - a screenshot pasted with ⌘V / Ctrl+V is read like an image file;
+  - a link (Google Doc, Google Drive, Dropbox or a public PDF) goes through the Resumeet server. Without the server, the page says so.
+- **Start page:** "We only check the match. Resumeet never applies for you…"
+- **Several picks:** "What are you looking for", "For how long" and "Work style" now take several picks. "No preference" can't be combined with other picks. A job is flagged only if it matches none of the picks, e.g. "This is an internship role; you're looking for full-time or part-time."
+- **Match cards:** a card that is already a match gets a glowing pink "It's a match!" banner with a beating heart and a bigger score. Every card has a paper clip.
+- **AI server:** `Resumeet_upload/server/resumeet_server.py`, standard library only.
+  - **Key:** it reads the key with `os.getenv` and calls OpenRouter, so the browser never sees the key.
+  - **Caps:** AI stops for the day at $1.00, 50 AI checks for the whole app, or 5 per student, whichever comes first. A failed AI call doesn't count against the student.
+  - **No invented numbers:** the AI suggests verbs, repeats, and where to add numbers or results. Its wording keeps `[number]` blanks, and the app won't save a line that still has one.
+  - **Setup:** steps are in `Resumeet_upload/server/README.md`.
+
+**Checked:**
+- **Saved profile:** after a reload, the résumé, answers and multi-picks were all back ("Internship, Full-time", "Hybrid, On-site").
+- **Live score:** Goldman Sachs Controllers, weak test résumé.
+  - One edited line took it from 44% to 57%: Verbs +12, Numbers +29, Results +23.
+  - Two more edits took it to 77%, and the "IT'S A MATCH!" popup showed.
+  - The review page highlighted the 3 changed lines and showed "44% → 77% · It's a match!".
+  - Saving put the card back at 77% "It's a match".
+- **Pasted screenshot:** a pasted PNG of a test résumé was read by OCR into the résumé text.
+- **Links without the server:** the page explained that links need the server. A link without https:// was refused.
+- **AI server,** tested with a local stand-in for OpenRouter (no real key, no real calls):
+  - suggestions came back for all 5 bullets, including 3 the checks hadn't flagged;
+  - the counter went from "2 of 2" to "1 of 2" AI checks left;
+  - the per-student cap returned "You've used your 2 AI checks for today", also for a second browser on the same network;
+  - the $0.05 test budget stopped calls before it was exceeded, and the 3-check app cap stopped the 4th call;
+  - the real cost the stand-in reported was what got counted;
+  - extra fields in the AI's answer were dropped;
+  - links to http://, localhost, 127.0.0.1 and 169.254.169.254 were refused, and so were requests over 200 KB;
+  - "Use this wording" with `[number]` blanks was blocked at "Check and save".
+- **No server:** the AI panel stays hidden, and the rest of the app works.
+- **Before-and-after on the 18 real postings:** 1,728 runs (4 résumés × 18 postings × 3 job types × 4 work styles, as an old single answer and as a list). 0 differences. With several picks, none of the 18 postings were wrongly flagged or missed.
+- **Not tested with the real OpenRouter yet:** that needs Anna's key, so the wording of real AI suggestions is still unchecked (check A1 in "Checks to add").
+
 ### Checks to add once the AI features are in
 
 These can't run today because Resumeet has no AI features yet: scoring runs entirely in the browser with no API key. Add them once AI rewrites (the deferred "item 3") or any other AI call is built.
@@ -362,6 +416,8 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 - **Quick-fix minutes are guesses:** `FIX_MINUTES` in `scoring_rules.py` are placeholders until the team times real students.
 - **Quick fixes don't always reach 70%:** they only use the fixes the app already lists (up to 2 bullets per kind and 4 skills). If those aren't enough, the line says how far they get, e.g. "from 44% to 67%".
 - **The estimate assumes each fix is made in full:** it is tested with a placeholder number and result. A real edit can add fewer points, e.g. a number that isn't a result.
+- **Per-student AI cap is per browser and network:** a student who clears their browser and changes networks gets more checks. The whole-app caps and the OpenRouter key's own credit limit still hold.
+- **Links:** only Google Docs, Google Drive, Dropbox and links ending in .pdf work, and the file must be shared so anyone with the link can view it.
 - **Untested inputs:** the six checks use one synthetic investment-banking résumé, so other fields (sales and trading, wealth management) and real résumés are untested.
 
 ## 6. Test inputs (synthetic)
