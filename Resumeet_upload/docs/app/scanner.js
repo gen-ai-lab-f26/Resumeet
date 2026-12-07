@@ -750,11 +750,17 @@
     if (answers.sponsorship === "Yes" && jd.noSponsorship) {
       dealbreakers.push({ key: "sponsorship", reason: "You need visa sponsorship, and this posting says it doesn't sponsor." });
     }
-    if (jd.roleType && answers.role && jd.roleType !== answers.role) {
-      dealbreakers.push({ key: "role_type", reason: `This is ${/^[aeiou]/i.test(jd.roleType) ? "an" : "a"} ${jd.roleType.toLowerCase()} role; you're looking for ${answers.role.toLowerCase()}.` });
+    // Several picks are allowed (Dec 7, Anna): a job is flagged only if it
+    // matches none of them. An old single answer (a string) still works.
+    const listOf = (v) => [].concat(v || []).filter(Boolean);
+    const orList = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " or " + xs[xs.length - 1] : xs[0]).toLowerCase();
+    const roles = listOf(answers.role);
+    if (jd.roleType && roles.length && !roles.includes(jd.roleType)) {
+      dealbreakers.push({ key: "role_type", reason: `This is ${/^[aeiou]/i.test(jd.roleType) ? "an" : "a"} ${jd.roleType.toLowerCase()} role; you're looking for ${orList(roles)}.` });
     }
-    if (answers.workStyle && answers.workStyle !== "No preference" && jd.workStyles.length === 1 && jd.workStyles[0] !== answers.workStyle) {
-      dealbreakers.push({ key: "work_style", reason: `This role is ${jd.workStyles[0].toLowerCase()}; you want ${answers.workStyle.toLowerCase()}.` });
+    const styles = listOf(answers.workStyle);
+    if (styles.length && !styles.includes("No preference") && jd.workStyles.length === 1 && !styles.includes(jd.workStyles[0])) {
+      dealbreakers.push({ key: "work_style", reason: `This role is ${jd.workStyles[0].toLowerCase()}; you want ${orList(styles)}.` });
     }
     if ((jd.requiredMajors || []).length) {
       const names = jd.requiredMajors.join(", ");

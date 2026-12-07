@@ -220,6 +220,12 @@
   .hero h1 { font-size: clamp(34px, 4.3vw, 52px); line-height: 1.08; margin: 0 0 26px; }
   .hero h1 em { font-style: normal; color: #e0668a; }
   /* Steps as a vertical timeline: numbered dots joined by a dashed line */
+  .hero-note { max-width: 520px; margin: 6px 0 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .7); border: 1.5px dashed var(--line); font-size: 14px; line-height: 1.45; color: var(--ink); }
+  .link-row { display: flex; gap: 8px; margin: 12px 0 4px; }
+  .link-row input { flex: 1; min-width: 0; font: 15px var(--sans); padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+  .link-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .shot-hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .shot-hint kbd { font: 600 12px var(--sans); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
   .hero-steps { list-style: none; counter-reset: hs; margin: 0; padding: 0; max-width: 520px; display: grid; grid-auto-rows: 1fr; }
   .hero-steps li { counter-increment: hs; position: relative; padding: 0 0 18px 46px; }
   .hero-steps li:last-child { padding-bottom: 0; }
@@ -758,6 +764,24 @@
   .jobcard { position: absolute; inset: 0; overflow-y: auto; touch-action: pan-y; user-select: none; cursor: grab;
     background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; padding: 22px;
     box-shadow: 0 14px 34px rgba(59, 31, 39, .12); }
+  /* A paper clip on every card, just for fun (Dec 7, Anna) */
+  .jc-clip { position: absolute; top: -6px; left: 12px; width: 22px; height: 58px; z-index: 3; transform: rotate(-8deg); pointer-events: none;
+    filter: drop-shadow(1px 2px 1px rgba(59, 31, 39, .18)); }
+  .jobcard .jc-top { padding-left: 10px; }
+  /* Already a match: big, glowing, with a beating heart (Dec 7, Anna) */
+  .jobcard.is-match { border-color: #f4a3b6; box-shadow: 0 0 0 3px #fce1e7, 0 18px 40px -14px rgba(224, 102, 138, .55); }
+  .jobcard.is-match .jc-match b { font-size: 40px; background: linear-gradient(120deg, #e0668a, #9a6b9c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .jobcard.is-match .jc-match small { color: #d2405a; font-size: 13px; }
+  .match-burst { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; padding: 16px 18px; border-radius: 20px; color: #fff;
+    background: radial-gradient(circle at 15% 20%, rgba(255, 255, 255, .3), transparent 40%), linear-gradient(135deg, #ec7fa0, #d9677c 45%, #9a6b9c);
+    animation: burstglow 2s ease-in-out infinite, boostin .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+  .match-burst svg { flex: none; width: 54px; height: 50px; animation: heartbeat 1.1s ease-in-out infinite; }
+  .match-burst b { display: block; font: 400 34px/1 var(--hand); letter-spacing: 0; }
+  .match-burst span { font-size: 14px; opacity: .95; }
+  .match-burst::after { content: "♥  ♥    ♥  ♥"; position: absolute; right: 10px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; color: rgba(255, 255, 255, .3); letter-spacing: 4px; animation: drift 3s ease-in-out infinite; }
+  @keyframes burstglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(236, 127, 160, .0), 0 12px 26px -14px rgba(154, 60, 100, .8); } 50% { box-shadow: 0 0 22px 4px rgba(236, 127, 160, .55), 0 12px 26px -14px rgba(154, 60, 100, .8); } }
+  @keyframes drift { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .match-burst, .match-burst svg, .match-burst::after { animation: none !important; } }
   .jobcard.next { transform: scale(.95) translateY(16px); opacity: .55; pointer-events: none; box-shadow: none; }
   .jobcard.dragging { cursor: grabbing; }
   .jobcard.anim { transition: transform .3s ease, opacity .3s ease; }
@@ -899,6 +923,66 @@
   .quick-match.play .qm-heart { animation: qmBeat .7s ease .35s 2; }
   @keyframes qmBeat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.3); } }
   .qm small { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; }
+  /* ---- Work on it: live power bar (Dec 7, Anna) ---- */
+  .fix-meter { position: sticky; top: 8px; z-index: 5; background: rgba(255, 250, 251, .96); backdrop-filter: blur(6px); border: 1.5px solid var(--line);
+    border-radius: 18px; padding: 26px 14px 10px; margin: 6px 0 12px; box-shadow: 0 10px 24px -18px rgba(59, 31, 39, .5); }
+  .mana { position: relative; height: 18px; border-radius: 999px; background: #f3dde3; overflow: visible; box-shadow: inset 0 1px 3px rgba(59, 31, 39, .15); }
+  .mana-start, .mana-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+  .mana-start { background: rgba(154, 100, 0, .25); }
+  .mana-fill { width: 0; transition: width .9s cubic-bezier(.2, .9, .3, 1);
+    background: linear-gradient(90deg, #ec7fa0, #d9677c 40%, #9a6b9c 70%, #ec7fa0) 0 0 / 200% 100%; animation: manaflow 2.2s linear infinite; }
+  .fix-meter.met .mana-fill { background-image: linear-gradient(90deg, #3f8a64, #2f6b4f 50%, #5fb58a, #3f8a64); }
+  .fix-meter.charge .mana-fill { box-shadow: 0 0 14px 2px rgba(236, 127, 160, .8); }
+  .fix-meter.met.charge .mana-fill { box-shadow: 0 0 14px 2px rgba(63, 138, 100, .7); }
+  @keyframes manaflow { to { background-position: -200% 0; } }
+  .mana-mark { position: absolute; left: 70%; top: -5px; bottom: -5px; width: 2px; background: var(--ink); border-radius: 1px; }
+  .mana-mark span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .mana-num { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 4px; }
+  .mana-num b { font: 600 26px/1 var(--serif); }
+  .mana-delta { font-weight: 700; font-size: 14px; color: var(--solid); }
+  .mini-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 4px 12px; }
+  .mini { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 2px 6px; font-size: 11.5px; color: var(--muted); }
+  .mini .t { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
+  .mini .m { height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; grid-column: 1 / -1; }
+  .mini .m i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .8s cubic-bezier(.2, .9, .3, 1); }
+  .mini.up .m i { background: var(--solid); }
+  .mini .d { color: var(--solid); font-weight: 700; }
+  .fix-how { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; counter-reset: fh; padding: 0; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .fix-how li { counter-increment: fh; }
+  .fix-how li::before { content: counter(fh); display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 5px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 11px; }
+  .ai-panel { background: linear-gradient(135deg, #fff5f8, #f6eef7); border: 1.5px solid #ecd2e2; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
+  .ai-panel small { margin-left: 8px; color: var(--muted); font-size: 12.5px; }
+  .ai-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+  .btn.ai { background: linear-gradient(135deg, #ec7fa0, #9a6b9c); color: #fff; border-color: transparent; padding: 10px 18px; font-size: 14px; }
+  .btn.ai[disabled] { opacity: .6; }
+  .ai-tip { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: #f6eef7; font-size: 13px; }
+  .ai-tip b { color: #7d4f80; }
+  .ai-tip p { margin: 4px 0; }
+  .ai-tip .chip { font: 600 12.5px var(--sans); color: var(--ink); background: #fff; border: 1px solid #ecd2e2; border-radius: 999px; padding: 4px 10px; cursor: pointer; margin: 2px 4px 2px 0; }
+  .ai-tip .use { font: 600 12.5px var(--sans); color: #7d4f80; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+  .fix-card.changed { border-color: #9fd0b6; box-shadow: 0 0 0 3px #e3f3ea; }
+  .review-score { font-weight: 600; }
+  .review-text { white-space: pre-wrap; font: 13.5px/1.5 var(--sans); background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; max-height: 60vh; overflow: auto; }
+  .review-text mark { background: #e3f3ea; color: inherit; border-radius: 4px; padding: 0 2px; }
+  .fix-match { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(59, 31, 39, .35); padding: 20px; }
+  .fix-match[hidden] { display: none; }
+  .fm-card { position: relative; overflow: hidden; text-align: center; max-width: 380px; width: 100%; border-radius: 26px; padding: 26px 22px 22px; color: #fff;
+    background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, .3), transparent 40%), linear-gradient(140deg, #ec7fa0, #d9677c 45%, #9a6b9c);
+    box-shadow: 0 24px 60px -20px rgba(59, 31, 39, .7); animation: fmPop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .fm-card h2 { font-family: var(--hand); font-size: 40px; margin: 6px 0 6px; color: #fff; letter-spacing: 0; }
+  .fm-card p { margin: 0 0 16px; font-size: 15px; }
+  .fm-card .row { justify-content: center; }
+  .fm-card .btn.pink { background: #fff; color: #c0395a; border-color: #fff; }
+  .fm-card .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .7); }
+  .fm-heart { width: 64px; height: 58px; animation: heartglow2 1.4s ease-in-out infinite; }
+  .fm-hearts i { position: absolute; bottom: -20px; font-style: normal; color: rgba(255, 255, 255, .7); animation: floatup 3s ease-in infinite; }
+  .fm-hearts i:nth-child(1) { left: 8%; animation-delay: 0s; } .fm-hearts i:nth-child(2) { left: 24%; animation-delay: .6s; font-size: 22px; }
+  .fm-hearts i:nth-child(3) { left: 42%; animation-delay: 1.2s; } .fm-hearts i:nth-child(4) { left: 60%; animation-delay: .3s; font-size: 20px; }
+  .fm-hearts i:nth-child(5) { left: 76%; animation-delay: .9s; } .fm-hearts i:nth-child(6) { left: 90%; animation-delay: 1.5s; font-size: 18px; }
+  @keyframes floatup { 0% { transform: translateY(0) scale(.8); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-300px) scale(1.2); opacity: 0; } }
+  @keyframes fmPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes heartglow2 { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); } 50% { transform: scale(1.15); filter: drop-shadow(0 0 12px rgba(255, 255, 255, .9)); } }
+  @media (prefers-reduced-motion: reduce) { .mana-fill, .fm-card, .fm-heart, .fm-hearts i { animation: none !important; } .mana-fill, .mini .m i { transition: none; } }
   .fix-card { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; }
   .fix-kind { margin: 0 0 6px; font-size: 14px; }
   .fix-kind b { color: var(--ink); }
@@ -984,6 +1068,7 @@
         <li><b>We play matchmaker</b><span>We flag anything that might rule you out, for you to check, then weigh your experience and skills against the role.</span></li>
         <li><b>Score and swipe</b><span>See your match score and why, then swipe right if you're in, left to pass, or down to fix your resume for it.</span></li>
       </ol>
+      <p class="hero-note"><b>We only check the match.</b> Resumeet never applies for you: when you're ready, open the posting and submit your application on the company's own site.</p>
     </div>
     <!-- Right: the paper file. Drop a resume on it and it tucks the resume in,
          closes, gets a heart sticker and slides away. -->
@@ -1060,6 +1145,11 @@
         <button class="link" id="replace" type="button">Replace</button>
       </div>
     </div>
+    <div class="link-row" id="linkRow">
+      <input id="resumeLink" type="url" inputmode="url" placeholder="Or paste a link: Google Doc, Google Drive or a public PDF" aria-label="Link to your resume">
+      <button class="btn ghost" type="button" id="linkGo">Get it</button>
+    </div>
+    <p class="shot-hint">Or take a screenshot of your resume and paste it here with <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>.</p>
     <p class="status" id="readStatus" role="status"></p>
     <p class="error" id="fileError" role="alert"></p>
     <p id="pasteInstead"><button class="link" type="button" id="pasteLink">No file handy? Paste your resume text instead</button></p>
@@ -1188,21 +1278,54 @@
     <p class="eyebrow">Work on it</p>
     <h2 id="fixTitle">Fix your resume for this job</h2>
     <p class="hint" id="fixSub"></p>
-    <details class="fix-done" id="fixDone" hidden><summary></summary><div class="changes" id="fixDoneList"></div></details>
+    <!-- Live score: fills up like a power bar as the student edits (Dec 7, Anna) -->
+    <div class="fix-meter" id="fixMeter" aria-live="polite">
+      <div class="mana" role="img" id="manaBar">
+        <div class="mana-start" id="manaStart"></div>
+        <div class="mana-fill" id="manaFill"></div>
+        <span class="mana-mark"><span>Match at 70%</span></span>
+      </div>
+      <div class="mana-num"><b id="manaPct">0%</b><span class="mana-delta" id="manaDelta"></span></div>
+      <div class="mini-bars" id="miniBars"></div>
+    </div>
+    <ol class="fix-how"><li>Edit a line below</li><li>Watch your score fill up</li><li>Check and save</li></ol>
+    <!-- AI suggestions: only when the Resumeet server has a key (server/resumeet_server.py) -->
+    <div class="ai-panel" id="aiPanel" hidden>
+      <button class="btn ai" type="button" id="aiGo">✨ AI suggestions for this job</button>
+      <small id="aiLeft"></small>
+      <p class="ai-note">The AI suggests verbs that fit each line, spots repeats, and shows where a number or result would help. It never fills in numbers: anything in [brackets] is yours to replace.</p>
+      <p class="error" id="aiError" role="alert"></p>
+    </div>
+    <div id="fixItems"></div>
     <details class="verb-bank" id="verbBank">
-      <summary>Verb bank: browse more strong verbs</summary>
-      <p class="vb-hint">Click into a bullet's text box below, then tap a verb to start that bullet with it. Crossed-out verbs already start a bullet on your resume.</p>
+      <summary>Need ideas? Browse more strong verbs</summary>
+      <p class="vb-hint">Click into a line above, then tap a verb to start that line with it. Crossed-out verbs already start a line on your resume.</p>
       <div id="verbBankBody"></div>
     </details>
-    <div id="fixItems"></div>
     <details class="fix-all">
       <summary>Edit your whole resume text</summary>
       <textarea id="fixWhole" spellcheck="true"></textarea>
     </details>
+    <details class="fix-done" id="fixDone" hidden><summary></summary><div class="changes" id="fixDoneList"></div></details>
     <p class="error" id="fixError" role="alert"></p>
     <div class="row">
-      <button class="btn pink" type="button" id="fixApply">Apply fixes and rescore</button>
+      <button class="btn pink" type="button" id="fixApply">Check and save</button>
       <button class="btn ghost" type="button" id="fixCancel">Back to the card</button>
+    </div>
+  </section>
+
+  <!-- Check the updated resume before saving it (Dec 7, Anna) -->
+  <section data-step="review">
+    <p class="eyebrow">Check and save</p>
+    <h2>Here's your updated resume</h2>
+    <p class="hint">Your changes are highlighted. Check that every line reads well and nothing moved. <b>Your original file isn't changed:</b> copy or download this text, then update your resume file before you apply.</p>
+    <p class="review-score" id="reviewScore"></p>
+    <pre class="review-text" id="reviewText"></pre>
+    <div class="row">
+      <button class="btn pink" type="button" id="reviewSave">Looks good, save</button>
+      <button class="btn ghost" type="button" id="reviewCopy">Copy text</button>
+      <button class="btn ghost" type="button" id="reviewDownload">Download .txt</button>
+      <button class="btn ghost" type="button" id="reviewBack">Back to fixes</button>
     </div>
   </section>
 
@@ -1311,6 +1434,19 @@
     </div>
   </section>
   <!-- Swipe right: a quick animation that doesn't stop the swiping. "It's a match!" at 70%+, "Saved" below -->
+  <!-- Shown when live fixes reach the match line -->
+  <div class="fix-match" id="fixMatch" hidden role="dialog" aria-modal="true" aria-labelledby="fmTitle">
+    <div class="fm-card">
+      <div class="fm-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i></div>
+      <svg class="fm-heart" viewBox="0 0 64 58" aria-hidden="true"><path d="M32 54 C12 40 3 30 3 17 C3 8 9 3 17 3 C24 3 29 7 32 12 C35 7 40 3 47 3 C55 3 61 8 61 17 C61 30 52 40 32 54Z" fill="#e0668a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+      <h2 id="fmTitle">IT'S A MATCH!</h2>
+      <p id="fmSub"></p>
+      <div class="row">
+        <button class="btn pink" type="button" id="fmSave">Save my changes</button>
+        <button class="btn ghost" type="button" id="fmKeep">Keep fixing</button>
+      </div>
+    </div>
+  </div>
   <div class="quick-match" id="quickMatch" hidden aria-live="polite">
     <div class="qm">
       <h2 id="qmTitle">It's a match!</h2>
@@ -1330,9 +1466,9 @@
 <!-- Published copy: the scoring files sit next to this page (the working
      copy is Resumeet_upload/docs/app-redesign). ?v= makes browsers fetch
      the new files after an update. -->
-<script src="scoring_rules.js?v=2026-12-06h"></script>
-<script src="scanner.js?v=2026-12-06h"></script>
-<script src="jobs.js?v=2026-12-06h"></script>
+<script src="scoring_rules.js?v=2026-12-07a"></script>
+<script src="scanner.js?v=2026-12-07a"></script>
+<script src="jobs.js?v=2026-12-07a"></script>
 <script>
   // The five sign-up questions. A group with max > 1 lets the student pick several.
   const QUESTIONS = [
@@ -1347,7 +1483,8 @@
     },
     {
       title: "What are you looking for?",
-      groups: [{ key: "role", max: 1, options: ["Internship", "Full-time", "Part-time"] }]
+      hint: "Pick all that work. We flag a job only if it's none of these.",
+      groups: [{ key: "role", max: 3, options: ["Internship", "Full-time", "Part-time"] }]
     },
     {
       title: "When can you start, and for how long?",
@@ -1356,14 +1493,14 @@
         { key: "start", label: "Start (pick all that work)", max: 6, other: "Other, e.g. Winter 2028",
           options: ["As soon as possible", "Spring 2027", "Summer 2027", "Fall 2027", "Spring 2028",
             "Summer 2028", "Fall 2028", "Spring 2029", "Summer 2029"] },
-        { key: "duration", label: "For how long", max: 1,
+        { key: "duration", label: "For how long (pick all that work)", max: 3,
           options: ["A summer (10–12 weeks)", "A semester", "Ongoing / full-time"] }
       ]
     },
     {
       title: "How do you want to work?",
-      hint: "Every job here is in New York City.",
-      groups: [{ key: "workStyle", max: 1, options: ["On-site", "Hybrid", "Remote", "No preference"] }]
+      hint: "Every job here is in New York City. Pick all that work.",
+      groups: [{ key: "workStyle", max: 3, only: "No preference", options: ["On-site", "Hybrid", "Remote", "No preference"] }]
     },
     {
       title: "Will you need visa sponsorship to work in the US?",
@@ -1408,6 +1545,9 @@
   function saveHistory() {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch { /* storage off or full */ }
   }
+  // Where the Resumeet server is (AI suggestions, résumé links). Empty means
+  // the same site that serves this page. The API key lives only on the server.
+  const API_BASE = (window.RESUMEET_API || "").replace(/\/$/, "");
   const state = { fileName: "", file: null, edits: {}, resume: null, answers: {}, job: null, result: null, history: loadHistory(), currentId: null };
   let jobSeq = state.history.reduce((m, j) => Math.max(m, j.id), 0);
   const QIDS = QUESTIONS.map((_, i) => "q" + i);
@@ -1499,7 +1639,9 @@
       const list = a[g.key];
       const at = list.indexOf(opt);
       if (at >= 0) list.splice(at, 1);
-      else if (list.length < g.max) list.push(opt);
+      // "No preference" can't be picked with anything else.
+      else if (g.only && opt === g.only) list.splice(0, list.length, opt);
+      else if (list.length < g.max) { if (g.only && list.includes(g.only)) list.splice(list.indexOf(g.only), 1); list.push(opt); }
     } else {
       a[g.key] = opt;
     }
@@ -1513,6 +1655,7 @@
   }
 
   function refresh(i) {
+    if (state.profileReady) saveProfile();
     const q = QUESTIONS[i];
     const s = section("q" + i);
     const groups = s.querySelectorAll(".group");
@@ -1559,6 +1702,7 @@
 
   // The profile note works once a resume has been read, from any screen but the scan.
   function syncProfileBtn() {
+    if (state.profileReady) saveProfile();
     const b = $("#navProfile");
     // Always tappable (except during the scan). Without a resume yet it
     // opens a page that explains how to make a profile.
@@ -1614,6 +1758,60 @@
   drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
   // A file dropped outside the box shouldn't make the browser open it.
   ["dragover", "drop"].forEach((ev) => window.addEventListener(ev, (e) => e.preventDefault()));
+
+  // ---- A screenshot pasted from the clipboard (Dec 7, Anna) ----
+  // Read like an image file (text recognition), on the start page or the resume step.
+  document.addEventListener("paste", (e) => {
+    if (current !== "resume" && current !== "welcome") return;
+    const img = [...((e.clipboardData && e.clipboardData.items) || [])].find((it) => it.kind === "file" && /^image\/(png|jpe?g)$/.test(it.type));
+    if (!img) return; // plain text pastes go where they normally go
+    const blob = img.getAsFile();
+    if (!blob) return;
+    e.preventDefault();
+    const f = new File([blob], "screenshot." + (blob.type === "image/png" ? "png" : "jpg"), { type: blob.type });
+    if (current === "welcome") sealAndSend(f); else setFile(f);
+  });
+
+  // ---- A link to the resume (Dec 7, Anna) ----
+  // Browsers can't fetch most links themselves, so the Resumeet server gets it
+  // (server/resumeet_server.py). Without the server, we say so.
+  $("#linkGo").addEventListener("click", resumeFromLink);
+  $("#resumeLink").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); resumeFromLink(); } });
+  async function resumeFromLink() {
+    const url = $("#resumeLink").value.trim();
+    const err = $("#fileError");
+    err.textContent = "";
+    if (!/^https:\/\/\S+$/i.test(url)) { err.textContent = "Paste the full link, starting with https://"; return; }
+    $("#readStatus").textContent = "Getting your resume from the link…";
+    let res;
+    try {
+      res = await fetch(API_BASE + "/api/resume-from-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    } catch {
+      $("#readStatus").textContent = "";
+      err.textContent = "Links need the Resumeet server, which isn't running here. Download the file and drop it above, or paste a screenshot.";
+      return;
+    }
+    const type = (res.headers.get("Content-Type") || "").split(";")[0];
+    if (!res.ok || type === "application/json" || type === "text/html") {
+      let msg = "We couldn't get a resume from that link.";
+      try { const j = await res.json(); if (j && j.error) msg = j.error; } catch { /* not JSON */ }
+      if (res.status === 404 || type === "text/html") msg = "Links need the Resumeet server, which isn't running here. Download the file and drop it above, or paste a screenshot.";
+      $("#readStatus").textContent = "";
+      err.textContent = msg;
+      return;
+    }
+    const blob = await res.blob();
+    if (type === "text/plain") {
+      $("#readStatus").textContent = "";
+      $("#pasteLink").click();
+      $("#resumeText").value = (await blob.text()).trim();
+      $("#resumeText").dispatchEvent(new Event("input", { bubbles: true }));
+      updateFacts();
+      return;
+    }
+    const ext = type === "application/pdf" ? "pdf" : type.includes("wordprocessingml") ? "docx" : type === "image/png" ? "png" : "jpg";
+    setFile(new File([blob], "resume-from-link." + ext, { type }));
+  }
 
   $("#pasteLink").addEventListener("click", () => {
     $("#review").hidden = false;
@@ -1842,7 +2040,7 @@
   }
 
   let factsTimer = null;
-  $("#resumeText").addEventListener("input", () => { clearTimeout(factsTimer); factsTimer = setTimeout(updateFacts, 300); syncProfileBtn(); });
+  $("#resumeText").addEventListener("input", () => { clearTimeout(factsTimer); factsTimer = setTimeout(() => { updateFacts(); saveProfile(); }, 300); syncProfileBtn(); });
 
   // The student can correct what we read. Their fixes (state.edits) are laid
   // over the parsed resume everywhere it's used, so scoring uses them too.
@@ -2030,7 +2228,7 @@
       ["Looking for", a.role, "q1", "role"],
       ["Start", a.start, "q2", "start"],
       ["How long", a.duration, "q2", "length"],
-      ["Work style", a.workStyle ? a.workStyle + " · New York City" : "", "q3", "style"],
+      ["Work style", a.workStyle, "q3", "style"],
       ["Needs sponsorship", a.sponsorship, "q4", "sponsor"]
     ];
     const list = $("#profileList");
@@ -3123,6 +3321,7 @@
     const card = el("article", "jobcard");
     card.setAttribute("aria-label", `${job.title} at ${job.company || "this company"}, ${result.final}% ${result.tier}`);
     card.append(el("div", "sw-stamp in", "I'M IN"), el("div", "sw-stamp pass", "PASS"), el("div", "sw-stamp fix", "WORK ON IT"));
+    card.insertAdjacentHTML("afterbegin", '<svg class="jc-clip" viewBox="0 0 22 58" aria-hidden="true"><path d="M15 14 V44 a5 5 0 0 1 -10 0 V9 a7 7 0 0 1 14 0 V46 a9 9 0 0 1 -18 0 V18" fill="none" stroke="#b9a7ad" stroke-width="2.4" stroke-linecap="round"/></svg>');
 
     const top = el("div", "jc-top");
     const logo = el("div", "jc-logo", initialsOf(job.company));
@@ -3138,6 +3337,15 @@
     card.appendChild(top);
     card.appendChild(el("h2", "", job.title));
     card.appendChild(matchLine(result));
+    if (isMatch(result)) {
+      card.classList.add("is-match");
+      const burst = el("div", "match-burst");
+      burst.innerHTML = '<svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 54 C12 40 3 30 3 17 C3 8 9 3 17 3 C24 3 29 7 32 12 C35 7 40 3 47 3 C55 3 61 8 61 17 C61 30 52 40 32 54Z" fill="#fff" stroke="#fce1e7" stroke-width="3" stroke-linejoin="round"/></svg>';
+      const words = el("div");
+      words.append(el("b", "", "It's a match!"), el("span", "", `${result.final}% · your resume is ready for this one`));
+      burst.appendChild(words);
+      card.appendChild(burst);
+    }
 
     if (job.field && (state.answers.fields || []).includes(job.field)) card.appendChild(el("span", "jc-flag", "♥ In your fields"));
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag deal", "Dealbreaker: " + d.reason)));
@@ -3351,7 +3559,7 @@
     state.fixItem = item;
     const res = item.result;
     $("#fixTitle").textContent = `Fix your resume for ${item.job.company || "this job"}`;
-    $("#fixSub").textContent = `${item.jd.title} · now ${res.final}% (${res.tier.toLowerCase()}). Make the changes right here, then rescore. We never fill in numbers for you: type the real ones.`;
+    $("#fixSub").textContent = `${item.jd.title}. Change the lines below and your score updates as you type. We never fill in numbers for you: type the real ones.`;
     $("#fixWhole").value = $("#resumeText").value;
     state.fixStartText = $("#fixWhole").value;
     $("#fixError").textContent = "";
@@ -3425,6 +3633,9 @@
       }
       box.appendChild(card);
     });
+    state.fixMatchShown = res.final >= MATCH_LINE(); // already a match: no popup
+    syncAiPanel();
+    renderMeter(res, res);
     go("fix", "slide");
     setTimeout(() => { const s = window.getSelection(); if (s) s.removeAllRanges(); }, 0); // a drag can leave text selected
   }
@@ -3442,7 +3653,7 @@
   function keepWorking(id) {
     const j = state.history.find((x) => x.id === id);
     if (!j) return;
-    if (!$("#resumeText").value.trim()) { showToast("Add your resume first, from your profile."); return; }
+    if (!$("#resumeText").value.trim()) { showToast("Your resume isn't saved in this browser. Add it again from the profile note at the top, then tap Keep working."); return; }
     const meta = j.company ? { company: j.company, title: j.title } : { title: j.title };
     const jd = Scanner.parseJD(j.jdText, state.answers, meta);
     jd.checkedWarnings = (j.jd && j.jd.checkedWarnings) || []; // keep ticked-off warnings
@@ -3553,7 +3764,8 @@
     return lines.join("\n");
   }
 
-  function applyFixes() {
+  // The resume with every change on the fix screen, without saving anything.
+  function buildFixedText() {
     let text = $("#fixWhole").value;
     const missed = [];
     const changes = [];
@@ -3563,21 +3775,207 @@
       if (!v || v === q) return;
       const out = replaceBullet(text, q, v);
       if (out === null) missed.push(q);
-      else { text = out; changes.push({ type: "line", before: q, after: v }); ta.dataset.quote = v; }
+      else { text = out; changes.push({ type: "line", before: q, after: v }); }
     });
     const skills = [...document.querySelectorAll("#fixItems input[data-skill]:checked")].map((c) => c.dataset.skill);
     if (skills.length) { text = addSkills(text, skills); changes.push({ type: "skills", items: skills }); }
     const adds = [...document.querySelectorAll("#fixItems textarea[data-add]")].map((x) => x.value.trim()).filter(Boolean);
     if (adds.length) { text = addProjects(text, adds); adds.forEach((a) => changes.push({ type: "add", text: a })); }
-    $("#resumeText").value = text;
-    $("#resumeText").dispatchEvent(new Event("input", { bubbles: true }));
+    return { text, changes, missed };
+  }
+
+  // ---- AI suggestions through the Resumeet server (Dec 7, Anna) ----
+  // The browser never holds the API key: it asks our server, which calls
+  // OpenRouter and enforces the daily caps. Scores never come from the AI.
+  const CLIENT_KEY = "resumeet.client.v1";
+  const clientId = (() => {
+    try {
+      let id = localStorage.getItem(CLIENT_KEY);
+      if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem(CLIENT_KEY, id); }
+      return id;
+    } catch { return ""; }
+  })();
+  function showAiLeft(st) {
+    if (!st) return;
+    $("#aiLeft").textContent = `${st.left_today} of ${st.per_user_daily} AI checks left today`;
+    $("#aiGo").disabled = !st.left_today;
+  }
+  async function syncAiPanel() {
+    $("#aiPanel").hidden = true;
+    $("#aiError").textContent = "";
+    try {
+      const r = await fetch(`${API_BASE}/api/ai/status?client=${encodeURIComponent(clientId)}`);
+      if (!r.ok || !(r.headers.get("Content-Type") || "").includes("json")) return;
+      const st = await r.json();
+      if (!st.enabled) return;
+      $("#aiPanel").hidden = false;
+      showAiLeft(st);
+    } catch { /* no server: the app works without AI */ }
+  }
+  const normLine = (t) => String(t).toLowerCase().replace(/^[\s•\-–*]+/, "").replace(/[^a-z0-9%$ ]+/g, " ").replace(/\s+/g, " ").trim();
+  async function runAi() {
+    const item = state.fixItem;
+    if (!item) return;
+    $("#aiError").textContent = "";
+    $("#aiGo").disabled = true;
+    $("#aiGo").textContent = "✨ Reading your lines…";
+    let data = null;
+    try {
+      const r = await fetch(API_BASE + "/api/ai/suggest", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client: clientId, resume: buildFixedText().text, posting: (item.job && item.job.text) || item.jd.text || "",
+          title: item.jd.title || "", company: item.job.company || "", fields: state.answers.fields || [] }),
+      });
+      data = await r.json();
+      if (!r.ok) { $("#aiError").textContent = data.error || "AI suggestions didn't work this time."; showAiLeft(data); return; }
+    } catch {
+      $("#aiError").textContent = "We couldn't reach the AI. The rest of the fixes still work.";
+      return;
+    } finally {
+      $("#aiGo").textContent = "✨ AI suggestions for this job";
+      if (!data || data.left_today === undefined) $("#aiGo").disabled = false;
+    }
+    showAiLeft(data);
+    const cards = [...document.querySelectorAll("#fixItems .fix-card")];
+    (data.bullets || []).forEach((b) => {
+      const key = normLine(b.line);
+      if (!key) return;
+      let card = cards.find((c) => { const ta = c.querySelector("textarea[data-quote]"); return ta && normLine(ta.dataset.quote) === key; });
+      if (!card) {
+        // A line our checks didn't flag: add it so the student can use the tip.
+        const quote = (buildFixedText().text.split("\n").find((l) => normLine(l) === key) || "").replace(/^[\s•\-–*]+/, "").trim();
+        if (!quote) return;
+        card = el("div", "fix-card");
+        const ta = el("textarea");
+        ta.value = quote; ta.dataset.quote = quote; ta.rows = 3;
+        ta.setAttribute("aria-label", "Rewrite this line");
+        card.appendChild(ta);
+        $("#fixItems").appendChild(card);
+      }
+      const ta = card.querySelector("textarea[data-quote]");
+      const old = card.querySelector(".ai-tip");
+      if (old) old.remove();
+      const tip = el("div", "ai-tip");
+      tip.appendChild(el("b", "", "✨ AI"));
+      if (b.verbs.length) {
+        const p = el("p", "", "Verbs for this line: ");
+        b.verbs.forEach((v) => {
+          const c = el("button", "chip", cap(v));
+          c.type = "button";
+          c.addEventListener("click", () => { ta.value = swapVerb(ta.value, v); ta.focus(); queueLive(); });
+          p.appendChild(c);
+        });
+        tip.appendChild(p);
+      }
+      if (b.repeated) tip.appendChild(el("p", "", "This verb also starts another line. Try a different one."));
+      if (b.number_tip) tip.appendChild(el("p", "", "Add a number: " + b.number_tip));
+      if (b.result_tip) tip.appendChild(el("p", "", "Add a result: " + b.result_tip));
+      if (b.rewrite && normLine(b.rewrite) !== key) {
+        const p = el("p", "", `Try: "${b.rewrite}" `);
+        const use = el("button", "use", "Use this wording");
+        use.type = "button";
+        use.addEventListener("click", () => { ta.value = b.rewrite; ta.focus(); queueLive(); });
+        p.appendChild(use);
+        tip.appendChild(p);
+      }
+      card.insertBefore(tip, ta);
+    });
+  }
+
+  // ---- Live score on the fix screen (Dec 7, Anna) ----
+  // The overall bar fills up like a power bar, and the 5 small bars show
+  // which criterion each change moved.
+  const MINI_LABELS = { action_verbs: "Verbs", metrics: "Numbers", skills_match: "Skills", achievements: "Results", experience_relevance: "Experience" };
+  function renderMeter(base, now) {
+    const line = MATCH_LINE();
+    const meter = $("#fixMeter");
+    const was = Number(meter.dataset.final || base.final);
+    $("#manaStart").style.width = Math.max(0, Math.min(100, base.final)) + "%";
+    $("#manaFill").style.width = Math.max(0, Math.min(100, now.final)) + "%";
+    $("#manaBar").setAttribute("aria-label", `Score ${now.final}%, started at ${base.final}%. ${line}% is a match.`);
+    $("#manaPct").textContent = now.final + "%";
+    const d = now.final - base.final;
+    $("#manaDelta").textContent = d > 0 ? `+${d} from ${base.final}%` : d < 0 ? `${d} from ${base.final}%` : "";
+    meter.classList.toggle("met", now.final >= line);
+    if (now.final > was) { meter.classList.remove("charge"); void meter.offsetWidth; meter.classList.add("charge"); setTimeout(() => meter.classList.remove("charge"), 900); }
+    meter.dataset.final = now.final;
+    const box = $("#miniBars");
+    box.innerHTML = "";
+    Object.keys(RULES.CRITERIA_WEIGHTS).forEach((k) => {
+      const b = base.criteria[k], c = now.criteria[k];
+      if (!c || c.score === null) return;
+      const diff = Math.round(c.score) - Math.round(b && b.score !== null ? b.score : 0);
+      const row = el("div", "mini" + (diff > 0 ? " up" : ""));
+      const t = el("span", "t");
+      t.title = c.label;
+      t.append(el("span", "", MINI_LABELS[k] || c.label), el("span", diff > 0 ? "d" : "", diff > 0 ? `+${diff}` : String(Math.round(c.score))));
+      const m = el("span", "m"); const i = el("i"); i.style.width = Math.max(0, Math.min(100, c.score)) + "%"; m.appendChild(i);
+      row.append(t, m);
+      box.appendChild(row);
+    });
+  }
+  function liveRescore() {
+    const item = state.fixItem;
+    if (!item || current !== "fix") return;
+    const { text } = buildFixedText();
+    const now = Scanner.score(readResume(text), item.jd, state.answers);
+    state.fixLive = now;
+    renderMeter(item.result, now);
+    document.querySelectorAll("#fixItems .fix-card").forEach((card) => {
+      const ta = card.querySelector("textarea[data-quote]");
+      const cb = card.querySelector("input[data-skill]");
+      const add = card.querySelector("textarea[data-add]");
+      card.classList.toggle("changed", !!((ta && ta.value.trim() && ta.value.trim() !== ta.dataset.quote) || (cb && cb.checked) || (add && add.value.trim())));
+    });
+    const line = MATCH_LINE();
+    if (now.final >= line && !state.fixMatchShown) {
+      state.fixMatchShown = true;
+      $("#fmSub").textContent = `Your resume now scores ${now.final}% for ${item.job.company || "this job"}. Save your changes, or keep making it stronger.`;
+      $("#fixMatch").hidden = false;
+      $("#fmSave").focus();
+    }
+    if (now.final < line && item.result.final < line) state.fixMatchShown = false; // can celebrate again
+  }
+  let liveTimer = null;
+  const queueLive = () => { clearTimeout(liveTimer); liveTimer = setTimeout(liveRescore, 250); };
+
+  // "Check and save": show the updated resume first, so the student can spot
+  // formatting problems before it replaces their resume.
+  function applyFixes() {
+    const { text, changes, missed } = buildFixedText();
+    // AI wording leaves [number]-style blanks: the student fills in real ones.
+    const blank = changes.filter((c) => c.type === "line").map((c) => c.after).find((l) => /\[[^\]\n]{1,40}\]/.test(l));
+    if (blank) {
+      $("#fixError").textContent = `Replace the [brackets] with your real numbers or results first: "${blank}"`;
+      return;
+    }
     if (missed.length) {
-      $("#fixWhole").value = text;
-      state.fixStartText = text;
       $("#fixError").textContent = `We couldn't find ${missed.length === 1 ? "one of those lines" : missed.length + " of those lines"} in your resume text, maybe because it was changed in the full text. Make that change in "Edit your whole resume text" instead.`;
       return;
     }
-    rescoreAfterFix(changes);
+    $("#fixError").textContent = "";
+    if (!changes.length) { $("#fixError").textContent = "You haven't changed anything yet. Edit a line above first."; return; }
+    state.reviewText = text;
+    state.reviewChanges = changes;
+    const before = new Set(state.fixStartText.split("\n").map((l) => l.trim()));
+    const pre = $("#reviewText");
+    pre.innerHTML = "";
+    text.split("\n").forEach((l, i, all) => {
+      const node = l.trim() && !before.has(l.trim()) ? el("mark", "", l) : document.createTextNode(l);
+      pre.appendChild(node);
+      if (i < all.length - 1) pre.appendChild(document.createTextNode("\n"));
+    });
+    const item = state.fixItem;
+    const now = Scanner.score(readResume(text), item.jd, state.answers);
+    $("#reviewScore").textContent = `${item.job.company || "This job"}: ${item.result.final}% → ${now.final}%${now.final >= MATCH_LINE() ? " · It's a match!" : ""}`;
+    $("#fixMatch").hidden = true;
+    go("review", "slide");
+  }
+  function saveReviewed() {
+    $("#resumeText").value = state.reviewText;
+    $("#resumeText").dispatchEvent(new Event("input", { bubbles: true }));
+    saveProfile();
+    rescoreAfterFix(state.reviewChanges);
   }
 
   function rescoreAfterFix(changes) {
@@ -3637,6 +4035,27 @@
   $("#deckBack").addEventListener("click", () => go(state.mode === "swipe" ? "choose" : "job"));
   $("#deckSearch").addEventListener("input", renderDeck);
   $("#fixApply").addEventListener("click", applyFixes);
+  $("#fixItems").addEventListener("input", queueLive);
+  $("#fixItems").addEventListener("change", queueLive);
+  $("#fixItems").addEventListener("click", (e) => { if (e.target.closest(".chip")) queueLive(); });
+  $("#verbBankBody").addEventListener("click", (e) => { if (e.target.closest(".chip")) queueLive(); });
+  $("#fixWhole").addEventListener("input", queueLive);
+  $("#fmSave").addEventListener("click", applyFixes);
+  $("#aiGo").addEventListener("click", runAi);
+  $("#fmKeep").addEventListener("click", () => { $("#fixMatch").hidden = true; });
+  $("#reviewSave").addEventListener("click", saveReviewed);
+  $("#reviewBack").addEventListener("click", () => go("fix"));
+  $("#reviewCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(state.reviewText); showToast("Copied your updated resume"); }
+    catch { showToast("Couldn't copy. Select the text and copy it instead."); }
+  });
+  $("#reviewDownload").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([state.reviewText], { type: "text/plain" }));
+    a.download = "resume-updated.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   const backToCard = () => {
     if (state.fixItem && state.fixItem.entryId != null) { openList("worked"); return; }
     go("discover");
@@ -3686,6 +4105,43 @@
     const row = $("#topCard [data-key='experience_relevance']");
     if (row) row.open = true;
   };
+
+  // ---- Your profile is kept in this browser (added Dec 7, Anna) ----
+  // Before this, only the job history survived a reload, so "Keep working" on
+  // a job later had no resume and sent the student back to the upload step.
+  // The resume text, answers and corrections stay in this browser only.
+  const PROFILE_KEY = "resumeet.profile.v1";
+  function saveProfile() {
+    if (!state.profileReady) return; // not before the saved profile is loaded
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ text: $("#resumeText").value, fileName: state.fileName, answers: state.answers, edits: state.edits }));
+    } catch { /* storage off or full */ }
+  }
+  (function loadProfile() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); } catch { p = null; }
+    if (!p || typeof p !== "object") return;
+    if (typeof p.text === "string" && p.text.trim()) $("#resumeText").value = p.text;
+    if (typeof p.fileName === "string") state.fileName = p.fileName;
+    if (p.edits && typeof p.edits === "object") state.edits = p.edits;
+    if (p.answers && typeof p.answers === "object") {
+      QUESTIONS.forEach((q, i) => {
+        q.groups.forEach((g) => {
+          const v = p.answers[g.key];
+          if (v === undefined) return;
+          // Answers saved as one pick before Dec 7 become a list of one.
+          state.answers[g.key] = g.max > 1 ? [].concat(v || []).filter(Boolean).slice(0, g.max) : (Array.isArray(v) ? v[0] || "" : v || "");
+        });
+        refresh(i);
+      });
+      if (p.answers.confirmed) state.answers.confirmed = p.answers.confirmed;
+    }
+    if ($("#resumeText").value.trim()) { try { updateFacts(); } catch { /* shown again on the resume step */ } }
+  })();
+  state.profileReady = true;
+  syncProfileBtn();
+  window.addEventListener("pagehide", saveProfile);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveProfile(); });
 
 </script>
 </body>
