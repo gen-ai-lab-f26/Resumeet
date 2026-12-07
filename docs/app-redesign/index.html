@@ -1155,6 +1155,61 @@
   .hero-note.scope p { margin: 0 0 4px; }
   .hero-note.scope b { color: #75666b; font-weight: 600; }
 
+
+  /* ---- Website layout (Dec 7, Anna) ---- */
+  /* A full-width header bar with a pink line on top, on every screen */
+  body > header { position: sticky; top: 0; max-width: none !important; margin: 0;
+    padding: 14px max(24px, calc((100vw - 1280px) / 2 + 24px));
+    background: rgba(255, 250, 251, .9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(59, 31, 39, .35); }
+  body > header::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #ec7fa0, #9a6b9c); }
+  .jc-left:empty { display: none; }
+  .ftabs { display: none; }
+  @media (min-width: 1000px) {
+    /* Folder tabs sit on the header's bottom line; the open one joins the page below */
+    body > header { align-items: flex-end; flex-wrap: nowrap; padding-top: 12px; padding-bottom: 0; }
+    body > header .brand { margin: 0 18px 14px 0; font-size: 22px; }
+    body > header .nav { display: none; }
+    body > header .progress { margin-bottom: 16px; }
+    .ftabs { display: flex; align-items: flex-end; justify-content: flex-end; gap: 4px; flex: 1; margin-bottom: -1px; } /* logo alone on the left, tabs on the right */
+    .ftab { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--sans); color: #a8979c; cursor: pointer;
+      background: transparent; border: 1px solid transparent; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 10px 16px 11px; white-space: nowrap;
+      transition: color .15s, background .15s; }
+    .ftab svg { width: 19px; height: 19px; flex: none; filter: grayscale(1) opacity(.5); transition: filter .15s; }
+    .ftab .ft-n { font-size: 12px; font-weight: 600; color: inherit; opacity: .8; }
+    .ftab .ft-n:empty { display: none; }
+    /* Hover: the same paper colors as the sticky notes (heart pink, star yellow, clock rose, profile lilac) */
+    .ftab[data-tab="swipe"], .ftab[data-tab="matches"] { --note: linear-gradient(160deg, #fff4f6, #fbdde4); --fold: #f2c4cf; }
+    .ftab[data-tab="check"], .ftab[data-tab="worked"] { --note: linear-gradient(160deg, #fffbef, #fbefd6); --fold: #efd9a8; }
+    .ftab[data-tab="past"] { --note: linear-gradient(160deg, #fdf8f7, #f1e3e6); --fold: #e3cdd3; }
+    .ftab[data-tab="profile"] { --note: linear-gradient(160deg, #fbf6fb, #ecdfee); --fold: #d9c6dd; }
+    .ftab:not(.on):hover, .ftab:not(.on):focus-visible { color: var(--ink); background: var(--kraft-grain), var(--note); border-color: var(--fold); }
+    .ftab:hover svg, .ftab:focus-visible svg, .ftab.on svg { filter: none; }
+    .ftab.on { color: var(--ink); background: var(--paper); border-color: var(--line); position: relative; z-index: 1; }
+    .ftab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--paper); }
+    .ftab:disabled { cursor: default; opacity: .5; }
+    .ft-profile { margin-left: 12px; font-weight: 500; border-color: var(--line); background: rgba(253, 241, 243, .55); } /* always looks like a file tab */
+  }
+  @media (min-width: 1000px) {
+    /* Use the width of the screen on the main pages */
+    /* The start page keeps its own layout (1120px), as Anna asked */
+    body:has(section[data-step="resume"].on) main,
+    body:has(section[data-step="discover"].on) main, body:has(section[data-step="result"].on) main,
+    body:has(section[data-step="matches"].on) main, body:has(section[data-step="fix"].on) main,
+    body:has(section[data-step="review"].on) main, body:has(section[data-step="job"].on) main { max-width: 1280px; }
+    .disc-wrap { max-width: none; }
+    .deck { height: max(480px, min(660px, calc(100vh - 290px))); }
+    section[data-step="result"] { max-width: none; }
+    /* The job card in two columns: no scrolling to see the whole job */
+    .jobcard { padding: 24px 30px; }
+    .jc-cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 34px; align-items: start; margin-top: 8px; }
+    .jc-cols:has(> .jc-left:empty) { grid-template-columns: minmax(0, 1fr); }
+    .jc-right { border-left: 1.5px dashed var(--line); padding-left: 34px; }
+    .jc-cols:has(> .jc-left:empty) .jc-right { border-left: 0; padding-left: 0; }
+    .jc-col > :first-child { margin-top: 0; }
+    .jobcard .scroll-hint { display: none; }
+    .jp-nav-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 </style>
 </head>
 <body>
@@ -1162,6 +1217,16 @@
 <header>
   <!-- The logo takes you back to the start page -->
   <a class="brand" href="./" id="brandHome" aria-label="Resumeet: back to the start page">Re<span class="logo-dollar" aria-hidden="true">$</span>u<span class="meet">meet</span></a>
+  <!-- Desktop: folder tabs for each page, the one you're on in color (Dec 7, Anna).
+       Phones keep the Menu button below. -->
+  <nav class="ftabs" id="ftabs" aria-label="Pages">
+    <button class="ftab" type="button" data-tab="swipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3.5 7v10 M13 10.2c-.9-1.3-3.2-.9-3.2.9 0 1.4 1.6 2.4 3.2 3.6 1.6-1.2 3.2-2.2 3.2-3.6 0-1.8-2.3-2.2-3.2-.9z" fill="none" stroke="#b9667a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe jobs</button>
+    <button class="ftab" type="button" data-tab="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="#b9667a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Check a job</button>
+    <button class="ftab" type="button" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gHeartTab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06292"/><stop offset="1" stop-color="#c2185b"/></linearGradient></defs><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.6h2c.7-1.5 2.2-2.6 4.3-2.6 3.7 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z" fill="url(#gHeartTab)"/></svg>Matches<span class="ft-n"></span></button>
+    <button class="ftab" type="button" data-tab="worked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="#f4a03a" stroke="#f4a03a" stroke-width="1.6" stroke-linejoin="round"/></svg>Worked on<span class="ft-n"></span></button>
+    <button class="ftab" type="button" data-tab="past"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="#7b3b4c" stroke-width="2.2"/><path d="M12 7.2V12l3.3 2.1" fill="none" stroke="#7b3b4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Past jobs<span class="ft-n"></span></button>
+    <button class="ftab ft-profile" type="button" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="#9a6b9c"/><path d="M4 20.5c.8-4.2 4-6.6 8-6.6s7.2 2.4 8 6.6z" fill="#9a6b9c"/></svg><span id="ftName">Your profile</span></button>
+  </nav>
   <nav class="nav" id="nav" aria-label="Your jobs">
     <!-- Menu button: opens a tray of sticky notes (heart = matches, star = worked on,
          clock = past jobs, person = profile). Each job note opens a dropdown with
@@ -2715,8 +2780,7 @@
         });
         wrap.appendChild(dl);
       }
-      const at = card.querySelector(".jc-sub");
-      card.insertBefore(wrap, at);
+      (card.querySelector(".jc-left") || card).appendChild(wrap);
     }
     $("#resPaper").replaceChildren(card);
     // Swipe like the job deck: → save, ← pass, ↓ work on it, then the next job in this list.
@@ -3294,6 +3358,7 @@
     });
     $("#navDot").hidden = !total;
     $("#navDot").textContent = total;
+    syncTabs();
     if (current === "matches") renderListPage();
   }
 
@@ -3359,7 +3424,41 @@
     btn.setAttribute("aria-expanded", "true");
     $("#menu-" + key).hidden = false;
   }
+  // Folder tabs (desktop): which page you're on, in color; the rest grey.
+  function tabFor(step) {
+    if (step === "discover" || step === "match") return "swipe";
+    if (step === "job" || step === "scan") return "check";
+    if (step === "matches") return state.listKey;
+    if (step === "result") return state.jobList || (state.mode === "paste" ? "check" : "swipe");
+    if (step === "fix" || step === "review") return "worked";
+    if (step === "profile" || step === "noprofile") return "profile";
+    return "";
+  }
+  function syncTabs() {
+    const on = tabFor(current);
+    document.querySelectorAll(".ftab").forEach((b) => {
+      const me = b.dataset.tab === on;
+      b.classList.toggle("on", me);
+      if (me) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      b.disabled = current === "scan";
+      if (LISTS[b.dataset.tab]) { const n = listJobs(b.dataset.tab).length; b.querySelector(".ft-n").textContent = n || ""; }
+    });
+    const nm = hasProfile() ? guessName($("#resumeText").value) : "";
+    const first = nm ? nm.trim().split(/\s+/)[0] : "";
+    $("#ftName").textContent = first ? `${first}'s profile` : "Your profile";
+  }
+  $("#ftabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".ftab");
+    if (!b || b.disabled) return;
+    const t = b.dataset.tab;
+    if (t === "swipe") openDeck();
+    else if (t === "check") { state.mode = "paste"; newPosting(""); }
+    else if (t === "profile") openProfile();
+    else openList(t);
+  });
+
   function syncNavCurrent() {
+    syncTabs();
     document.querySelectorAll(".nav-btn[data-menu]").forEach((b) => {
       if (current === "matches" && b.dataset.menu === state.listKey) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
@@ -3885,6 +3984,18 @@
       }
       card.appendChild(source);
     }
+    // Desktop: two columns, so the whole card fits on one screen (Dec 7, Anna).
+    // Left: the match and what to fix. Right: the job and how you score.
+    // On a phone the columns stack in the same order.
+    const cols = el("div", "jc-cols"), left = el("div", "jc-col jc-left"), right = el("div", "jc-col jc-right");
+    [...card.children].forEach((n) => {
+      if (n.matches(".jc-clip, .sw-stamp, .jc-top, h2, .match-line")) return;
+      (n.matches(".jc-facts, .jc-sub, .jc-note, details, .jc-source") ? right : left).appendChild(n);
+    });
+    // No big fix box on the left: the job facts go there too, so the two sides stay even.
+    if (!left.querySelector(".boost, .qw") && right.firstElementChild && right.firstElementChild.matches(".jc-facts")) left.appendChild(right.firstElementChild);
+    cols.append(left, right);
+    card.appendChild(cols);
     return card;
   }
 
@@ -4770,6 +4881,7 @@
   })();
   state.profileReady = true;
   syncProfileBtn();
+  syncTabs(); // the profile tab's name, now that the saved resume is back
   // Welcome back: skip the upload and go straight to new jobs.
   if (hasProfile()) {
     const first = firstName();
