@@ -908,7 +908,7 @@
     const kindN = (k) => bullets.filter((b) => b.achieveKind === k).length;
     const fullA = kindN("quantified") + kindN("recognition"), outA = kindN("outcome"), scopeA = kindN("scope");
     out.achievements.note = noBullets ? NB : `${fullA} of ${bullets.length} bullets show a result with a number or award` +
-      (outA ? `, ${outA} show an outcome without a number` : "") + (scopeA ? `, ${scopeA} show scope but no result` : "");
+      (outA ? `, ${outA} show${outA === 1 ? "s" : ""} an outcome without a number` : "") + (scopeA ? `, ${scopeA} show${scopeA === 1 ? "s" : ""} scope but no result` : "");
 
     // ---- Final score ----
     let sum = 0, wsum = 0;
