@@ -474,6 +474,11 @@ ACHIEVEMENT_SIGNALS = {
         # Finance results (added Dec 5).
         "adopted by", "added to the portfolio", "added to the fund",
         "approved by", "invested in by", "outperformed", "outperforming",
+        # Club and team portfolios (added Dec 6, Anna, after test check 1).
+        "added to the club's portfolio", "added to the club’s portfolio",
+        "added to the club portfolio", "added to our portfolio",
+        "added to its portfolio", "added to the team's portfolio",
+        "added to the team’s portfolio",
     ],
     # Verbs that describe an outcome. They count as written here ("raised"),
     # or as an -ing word right after a comma (", increasing sales"), so nouns
@@ -599,7 +604,7 @@ RELATED_TITLE_TERMS = 1
 RELATED_BULLET_TERMS = 2
 
 # Word-bank entries that aren't a sign of finance on their own (general
-# tools, and everyday words like "options" or "duration"), so they don't make
+# tools, and everyday words like "options" or "bond duration"), so they don't make
 # a café or tech job count as finance. They still count in skills match.
 # Draft list (Dec 5), Anna and Anthony to review.
 RELEVANCE_GENERIC_TERMS = [
@@ -608,7 +613,7 @@ RELEVANCE_GENERIC_TERMS = [
     "azure", "gcp", "jira", "agile", "salesforce", "crm", "snowflake", "dbt",
     "looker", "sap", "oracle", "workday", "apis", "netsuite", "quickbooks",
     "power bi", "alteryx", "accounting", "budgeting", "forecasting", "churn",
-    "options", "duration", "guidance", "runway", "alpha", "absorption",
+    "options", "bond duration", "guidance", "runway", "alpha", "absorption",
     "affinity", "catalysts", "trusts", "repo", "vesting", "dilution",
     "appraisal", "suitability", "futures", "swift", "payments", "esg",
     "gdpr", "blockchain", "stripe",
@@ -706,8 +711,10 @@ SKILL_SYNONYMS = {
                            "financial models", "three-statement model",
                            "3-statement model"],
     "dcf": ["discounted cash flow"],
+    # DCF is a valuation method, so DCF work counts as valuation (added
+    # Dec 6, Anna, after test check 4).
     "valuation": ["valuations", "comparable companies", "comps",
-                  "precedent transactions"],
+                  "precedent transactions", "dcf", "discounted cash flow"],
     "lbo": ["leveraged buyout", "leveraged buyouts"],
     "m&a": ["mergers and acquisitions", "mergers & acquisitions"],
     "financial statements": ["income statement", "balance sheet",
@@ -741,6 +748,13 @@ REQUIRED_MARKERS = [
 ]
 PREFERRED_MARKERS = [
     "preferred", "preferably", "a plus", "nice to have", "bonus", "ideally", "desired",
+    # Added Dec 6 (Anna): headings and lines that tests showed were being read
+    # as required. A preferred marker wins over a required one on the same
+    # line, so "not required" counts as preferred.
+    "nice to haves", "nice-to-have", "nice-to-haves", "good to have", "pluses",
+    "sets you apart", "set you apart", "stand out", "optional", "helpful",
+    "not required", "isn't required", "isn’t required", "aren't required",
+    "aren’t required", "not necessary", "not a requirement",
 ]
 
 # A line that asks for an interest, not a skill ("Demonstrated interest in
@@ -759,8 +773,9 @@ INTEREST_MARKERS = [
 # Placeholder values (Dec 5), Anna and Anthony to tune on the labeled pairs.
 SKILL_IMPORTANCE_WEIGHTS = {"required": 3, "preferred": 2, "mentioned": 1}
 
-# Required skills dealbreaker (since Dec 5): if even one skill on a required
-# line is missing from the resume, the match is 0% (section 19).
+# Required skills check (since Dec 5): if a skill on a required line is
+# missing from the resume, the student is told. Since Dec 6 this is a "Check
+# this" flag, not a 0% dealbreaker (FLAG_NOT_DEALBREAKER, section 19).
 # Degree lines don't count here (changed Dec 5, Anna): on a line with a
 # MAJOR_CONTEXT_WORDS word ("Bachelor's in Accounting, Finance, Economics…"),
 # names from MAJORS are majors, not skills, so they never become required
@@ -934,13 +949,14 @@ SECTORS = {
 # they'd get if it were met:
 #   - GPA below the posting's minimum, or no GPA on the resume (section 15)
 #   - a required certification missing (section 16)
-#   - a required skill missing, even one (section 12)
+#   - a required skill missing, even one (section 12); a flag since Dec 6
 #   - graduation year not one the posting wants, or none on the resume (13)
 #   - availability: the posting's term (e.g. "Summer 2028") isn't exactly the
 #     start term the student picked; "As soon as possible" always passes
 #   - the student needs sponsorship and the posting won't sponsor
 #   - the job type or only work style isn't what the student picked
-#   - a major listed under requirements that the resume doesn't have (14)
+#   - a major listed under requirements that the resume doesn't have (14);
+#     a flag since Dec 6
 #
 # Step 2, if every dealbreaker passes: the average of the criteria that apply,
 # using these equal weights (20 points each, 100 in all).
@@ -963,6 +979,23 @@ MATCH_TIERS = [
 
 # Score when any dealbreaker fails.
 DEALBREAKER_SCORE = 0
+
+# Checks that are shown as a warning instead of a dealbreaker (changed Dec 6,
+# Anna). Reading a posting can go wrong (e.g. "preferred" read as
+# "required"), so no check sets the match to 0%: the student sees "You might
+# not be a good fit for this job" with the reasons, checks the posting
+# themselves, and sees the score they'd get if it isn't a problem. A missing
+# required skill still lowers skills match (it weighs 3, section 12).
+# Take a key out of this list to make it a dealbreaker (0%) again.
+FLAG_NOT_DEALBREAKER = [
+    "gpa", "certifications", "required_skills", "class_year", "availability",
+    "sponsorship", "role_type", "work_style", "major",
+]
+
+# Label shown instead of the match tier while any warning hasn't been checked
+# off by the student (added Dec 6, Anna). Once every warning is checked off,
+# the normal label from MATCH_TIERS shows.
+CHECK_FIRST_LABEL = "Check first"
 
 # Phrases that mean the job won't sponsor a visa.
 NO_SPONSORSHIP_PHRASES = [
@@ -1156,7 +1189,11 @@ ROLE_SKILL_BANKS = {
         "monte carlo simulation": ["monte carlo"],
         "implied volatility": ["volatility surface", "vol surface"],
         "volatility trading": [],
-        "duration": ["modified duration"],
+        # Bond duration, not an internship's length: plain "duration" matched
+        # "Duration: 10 weeks" (changed Dec 6, Anna).
+        "bond duration": ["modified duration", "macaulay duration", "effective duration",
+                          "key rate duration", "portfolio duration", "duration risk",
+                          "duration and convexity", "duration management"],
         "convexity": [],
         "yield curve": [],
         "bond pricing": [],
@@ -1227,7 +1264,11 @@ ROLE_SKILL_BANKS = {
         "multi-asset": [],
         "rebalancing": [],
         "currency hedging": [],
-        "duration": ["modified duration"],
+        # Bond duration, not an internship's length: plain "duration" matched
+        # "Duration: 10 weeks" (changed Dec 6, Anna).
+        "bond duration": ["modified duration", "macaulay duration", "effective duration",
+                          "key rate duration", "portfolio duration", "duration risk",
+                          "duration and convexity", "duration management"],
         "yield curve": [],
         "quantitative analysis": [],
         "backtesting": [],
@@ -1835,3 +1876,23 @@ ROLE_SKILL_BANKS = {
         "property valuation": [],
     },
 }
+
+
+# =============================================================================
+# 21. NOT A RESUME (added Dec 6, Anna, after test check 6)
+# =============================================================================
+# Before scoring, the app refuses text that isn't a resume:
+#   - it shares NOT_RESUME_MAX_OVERLAP or more of its words with the posting
+#     being scored (the posting was pasted in as the resume), or
+#   - no school was found AND it has NOT_RESUME_MIN_POSTING_PHRASES or more
+#     of the phrases below, which job postings use and resumes don't.
+NOT_RESUME_MAX_OVERLAP = 0.8
+NOT_RESUME_MIN_POSTING_PHRASES = 3
+NOT_RESUME_POSTING_PHRASES = [
+    "about the role", "about the job", "about the position", "job description",
+    "you will", "you'll", "what you'll do", "what you will do",
+    "we are looking for", "we're looking for", "the ideal candidate",
+    "candidates must", "applicants must", "who you are", "what we offer",
+    "equal opportunity employer", "salary range", "pay range",
+    "program dates", "minimum gpa", "how to apply", "apply now",
+]

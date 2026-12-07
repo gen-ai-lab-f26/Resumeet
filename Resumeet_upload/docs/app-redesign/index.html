@@ -628,6 +628,7 @@
   .tier[data-tier="Solid match"] { background: var(--solid); }
   .tier[data-tier="Potential match"] { background: var(--potential); }
   .tier[data-tier="Unlikely match"] { background: var(--unlikely); }
+  .tier[data-tier="Check first"] { background: var(--potential); }
   .cap { font-size: 14px; color: var(--muted); margin: 12px 0 0; max-width: 60ch; }
   .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 28px; max-width: 520px; }
   .act {
@@ -777,6 +778,17 @@
   .jc-flag { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
     background: var(--accent-soft); color: var(--ink); margin: 0 6px 10px 0; }
   .jc-flag.deal { background: #f6e3c8; color: #6b4400; }
+  .jc-match[data-tier="Check first"] { color: var(--potential); }
+  /* Warnings: "You might not be a good fit", each one ticked off by the student */
+  .warn-box { background: #fdf3e4; border-radius: 12px; padding: 10px 12px; margin: 2px 0 12px; font-size: 13.5px; line-height: 1.4; }
+  .warn-box ul { list-style: none; padding: 0; margin: 6px 0; }
+  .warn-box li { margin: 8px 0; }
+  .warn-box label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .warn-box input { flex: none; margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--solid); }
+  .warn-box li.done span { color: var(--muted); text-decoration: line-through; }
+  .warn-box small { display: block; color: var(--muted); margin: 2px 0 0 24px; }
+  .warn-box p { margin: 6px 0 0; }
+  .nav-initials { font: 700 17px var(--sans); color: #9a6b9c; letter-spacing: .5px; }
   .jc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 4px 0 14px; }
   .jc-facts div { border-top: 1px solid var(--line); padding-top: 8px; }
   .jc-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -924,7 +936,7 @@
       <ol class="hero-steps">
         <li><b>Tell us what you want</b><span>Drop your resume, then pick your fields, role, start date and work style.</span></li>
         <li><b>Bring a job</b><span>Swipe through open NYC finance jobs, or paste any posting that catches your eye.</span></li>
-        <li><b>We play matchmaker</b><span>We check the dealbreakers first, then weigh your experience and skills against the role.</span></li>
+        <li><b>We play matchmaker</b><span>We flag anything that might rule you out, for you to check, then weigh your experience and skills against the role.</span></li>
         <li><b>Score and swipe</b><span>See your match score and why, then swipe right if you're in, left to pass, or down to fix your resume for it.</span></li>
       </ol>
     </div>
@@ -1216,7 +1228,7 @@
   <!-- After "I'm in": a dating-app style match screen -->
   <section data-step="match">
     <h2 class="match-yes" id="matchTitle">It's a match!</h2>
-    <p class="match-meet"><span id="matchMeet"></span><b>Saved to your matches</b></p>
+    <p class="match-meet"><span id="matchMeet"></span><b id="matchSaved">Saved to your matches</b></p>
     <div class="match-pair">
       <div class="match-side you">
         <div class="match-orb"><div class="orb-in" id="matchYou" aria-hidden="true"></div></div>
@@ -1304,7 +1316,7 @@
     },
     {
       title: "Will you need visa sponsorship to work in the US?",
-      hint: "Some firms don't sponsor, so we flag those jobs as dealbreakers.",
+      hint: "Some firms don't sponsor, so we flag those jobs for you to check.",
       groups: [{ key: "sponsorship", max: 1, options: ["No", "Yes"] }]
     }
   ];
@@ -1352,7 +1364,6 @@
   const FLOW = ["resume", ...QIDS]; // the steps that show the progress bar
   let current = "welcome";
   let editing = false;   // true when the student came from "Edit" on the profile
-  let advanceTimer = null;
 
   if (!window.SCORING_RULES || !window.Scanner) {
     document.querySelector("main").insertAdjacentHTML("afterbegin",
@@ -1410,13 +1421,9 @@
     } else {
       a[g.key] = opt;
     }
+    // No auto-advance: the student presses Continue when ready, so a
+    // mis-tap can be changed (Dec 6, Anna).
     refresh(i);
-    // One single-choice question on the screen: move on by itself, like a swipe.
-    const q = QUESTIONS[i];
-    if (q.groups.length === 1 && g.max === 1) {
-      clearTimeout(advanceTimer);
-      advanceTimer = setTimeout(next, 250);
-    }
   }
 
   function answered(q) {
@@ -1441,7 +1448,6 @@
 
   // ---- Moving between screens ----
   function go(step, how) {
-    clearTimeout(advanceTimer);
     document.querySelectorAll("main section").forEach((s) => {
       s.classList.toggle("on", s.dataset.step === step);
       s.classList.toggle("slide-in", s.dataset.step === step && how === "slide");
@@ -1476,6 +1482,17 @@
     // opens a page that explains how to make a profile.
     b.disabled = current === "scan";
     b.classList.toggle("empty", !hasProfile());
+    // With a name on the resume, the note shows the student's initials and
+    // the label under it shows their first name.
+    const name = hasProfile() ? guessName($("#resumeText").value) : "";
+    let ini = b.querySelector(".nav-initials");
+    if (!ini) { ini = el("span", "nav-initials"); ini.setAttribute("aria-hidden", "true"); b.appendChild(ini); }
+    ini.textContent = name ? nameInitials(name) : "";
+    ini.hidden = !name;
+    b.querySelector("svg").style.display = name ? "none" : "";
+    b.querySelector(".sr-only").textContent = name ? `${name}'s profile` : "Your profile";
+    const label = b.parentElement.querySelector(".nav-label");
+    if (label) label.textContent = name ? name.split(/\s+/)[0] : "Profile";
     if (current === "profile" || current === "noprofile") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   const hasProfile = () => $("#resumeText").value.trim().length >= 100;
@@ -1529,6 +1546,17 @@
   // ---- Safety check before leaving the resume screen ----
   const listWords = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " or " + a[a.length - 1];
   $("#resumeNext").addEventListener("click", () => {
+    // Text that isn't a resume (e.g. a job posting) can't go on at all.
+    const notResume = Scanner.notResumeReason($("#resumeText").value);
+    state.notResume = !!notResume;
+    $("#checkTitle").textContent = notResume ? "This doesn't look like a resume" : "Is this the right file?";
+    $("#checkProceed").textContent = notResume ? "Edit the text" : "This is right, continue";
+    if (notResume) {
+      $("#checkMsg").textContent = notResume;
+      $("#checkView").hidden = !state.file;
+      $("#checkFile").showModal();
+      return;
+    }
     const miss = state.missingFacts || [];
     if (!miss.length) { next(); return; }
     $("#checkMsg").textContent = `We couldn't find your ${listWords(miss)}. ` +
@@ -1536,7 +1564,11 @@
     $("#checkView").hidden = !state.file;
     $("#checkFile").showModal();
   });
-  $("#checkProceed").addEventListener("click", () => { $("#checkFile").close(); next(); });
+  $("#checkProceed").addEventListener("click", () => {
+    $("#checkFile").close();
+    if (state.notResume) { $("#readText").open = true; $("#resumeText").focus(); return; }
+    next();
+  });
   $("#checkUpload").addEventListener("click", () => { $("#checkFile").close(); fileInput.click(); });
   $("#checkView").addEventListener("click", () => $("#viewFile").click());
 
@@ -1867,14 +1899,24 @@
   }
 
   // The resume's first line is usually the student's name. Only use it if it
-  // looks like a name (2–4 words, letters only); otherwise show no name.
+  // looks like a name (2–4 words, letters only, accents allowed); otherwise
+  // show no name. Text in brackets ("Jordan Lee (she/her)") and anything after
+  // a separator or comma ("Jordan Lee | NYC", "Jordan Lee, CFA") is dropped.
+  // If the first line is just a "Resume" header, the next line is tried.
   function guessName(text) {
-    const first = (text || "").split("\n").map((l) => l.trim()).find(Boolean) || "";
-    let line = first.split(/\s[|•·–-]\s|\s{3,}/)[0].trim();
-    if (!/^[A-Za-z][A-Za-z.'-]*(\s+[A-Za-z][A-Za-z.'-]*){1,3}$/.test(line) || line.length > 40 || /resume|curriculum|vitae/i.test(line)) return "";
-    if (line === line.toUpperCase()) line = line.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    const lines = (text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const start = lines.length > 1 && /^(resume|résumé|curriculum vitae|cv)$/i.test(lines[0]) ? 1 : 0;
+    let line = (lines[start] || "").replace(/\([^)]*\)/g, " ").split(/\s[|•·–—-]\s|\s{3,}|,/)[0].replace(/\s+/g, " ").trim();
+    if (!/^\p{L}[\p{L}.'’-]*(\s\p{L}[\p{L}.'’-]*){1,3}$/u.test(line) || line.length > 40 || /resume|résumé|curriculum|vitae/i.test(line)) return "";
+    if (line === line.toUpperCase()) line = line.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
     return line;
   }
+  // "Jordan Lee" -> "JL" (first and last word, accents kept).
+  const nameInitials = (name) => {
+    const w = (name || "").split(/\s+/).filter(Boolean);
+    return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() : "";
+  };
+  const firstName = () => guessName($("#resumeText").value).split(/\s+/)[0] || "";
 
   function renderProfile() {
     const a = state.answers;
@@ -1885,8 +1927,7 @@
     const avatar = $("#profAvatar");
     avatar.innerHTML = "";
     if (name) {
-      const words = name.split(/\s+/);
-      avatar.textContent = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+      avatar.textContent = nameInitials(name);
     } else {
       const e = svgIcon(HEART_PATH, "#fff");
       e.classList.add("empty");
@@ -1993,6 +2034,9 @@
         : "Paste a job posting first.";
       return;
     }
+    // The resume can't be the posting itself (or another posting).
+    const notResume = Scanner.notResumeReason($("#resumeText").value, text);
+    if (notResume) { err.textContent = notResume; return; }
     err.textContent = "";
     await runScan(text, { company: $("#jdCompany").value.trim(), title: $("#jdTitle").value.trim() });
   });
@@ -2022,7 +2066,8 @@
     const steps = [
       ["Reading your resume", `${r.jobCount} jobs, ${r.activityCount} clubs or projects, ${r.bulletCount} bullets${r.majors.length ? ", " + r.majors.map(cap).join(" & ") : ""}${r.gradYear ? ", class of " + r.gradYear : ""}`],
       ["Reading the posting", `${jd.skills.length} finance skills, ${jd.requiredSkills.length} marked required${jd.classYears.length ? ", class of " + jd.classYears.join("/") : ""}`],
-      ["Checking dealbreakers", result.dealbreakers.length ? `${result.dealbreakers.length} missed` : "All met"],
+      ["Checking what might rule you out", result.dealbreakers.length ? `${result.dealbreakers.length} missed`
+        : (result.flags || []).length ? `${result.flags.length} to check` : "Nothing found"],
       [`Scoring ${Object.keys(result.criteria).length} criteria`, `${Object.values(result.criteria).filter((c) => c.score !== null).length} apply to this posting`],
     ];
     for (const [title, detail] of steps) {
@@ -2045,10 +2090,15 @@
     $("#resTier").textContent = res.tier;
     $("#resTier").dataset.tier = res.tier;
     const capEl = $("#resCap");
-    capEl.hidden = !res.failed;
+    const flags = res.flags || [];
+    capEl.hidden = !res.failed && !flags.length;
     if (res.failed) {
       capEl.textContent = "Dealbreaker" + (res.dealbreakers.length > 1 ? "s" : "") + ": " +
         res.dealbreakers.map((d) => d.reason).join(" ") + ` If met, you'd score ${res.ifMet}%.`;
+    } else if (flags.length) {
+      capEl.textContent = res.toCheck
+        ? `You might not be a good fit for this job. Check ${flags.length > 1 ? "the warnings" : "the warning"} under "How we match".`
+        : "You checked every warning for this job.";
     }
 
     const crit = $("#resCriteria");
@@ -2256,9 +2306,19 @@
       box.appendChild(ul);
       box.appendChild(el("p", "", `If ${res.dealbreakers.length > 1 ? "these were" : "this were"} met, you'd score ${res.ifMet}%. Here's how:`));
       body.appendChild(box);
-    } else {
+    } else if (!(res.flags || []).length) {
       body.appendChild(el("p", "", "Dealbreakers: none. You meet every must-have we could find."));
     }
+    // Warnings: things to check that don't set the match to 0%.
+    const warn = warningsBox(res, (key, on) => {
+      setWarning(state.job, key, on);
+      state.result = Scanner.score(readResume(), state.job, state.answers);
+      const entry = currentEntry();
+      if (entry) { entry.jd = state.job; entry.result = state.result; renderMenus(); }
+      renderResult();
+      $("#why").open = true;
+    });
+    if (warn) body.appendChild(warn);
 
     // Step 2: the 5 criteria, each worth an equal share of 100.
     const W = RULES.CRITERIA_WEIGHTS;
@@ -2296,8 +2356,8 @@
     if (choice === "in") {
       // The match screen is only for a top-tier score (70%+ "Solid match" in
       // MATCH_TIERS). Lower scores are still saved, with a note instead.
-      if (state.result.final >= RULES.MATCH_TIERS[0][0]) { renderMatch(); go("match", "slide"); return; }
-      newPosting(`"${title}" is saved to your matches (${state.result.final}%, ${state.result.tier.toLowerCase()}). It's a match at ${RULES.MATCH_TIERS[0][0]}%+. Paste another posting.`);
+      if (isMatch(state.result)) { renderMatch(); go("match", "slide"); return; }
+      newPosting(savedNote(title, state.result));
       return;
     }
     newPosting(`You passed on "${title}". Paste another posting.`);
@@ -2328,8 +2388,10 @@
     const first = name ? name.split(/\s+/)[0] : "You";
     const co = jd.company || "";
 
+    $("#matchTitle").textContent = name ? `It's a match, ${first}!` : "It's a match!";
+    $("#matchSaved").textContent = name ? `Saved to ${first}'s matches` : "Saved to your matches";
     const you = $("#matchYou");
-    you.textContent = name ? initialsOf(name) : "";
+    you.textContent = name ? nameInitials(name) : "";
     if (!name) you.appendChild(svgIcon(HEART_PATH, "#fff"));
     $("#matchYouName").textContent = name || "You";
     $("#matchYouSub").textContent = [r.school, r.gradYear ? "Class of " + r.gradYear : ""].filter(Boolean).join(" · ");
@@ -2702,8 +2764,10 @@
     const j = state.history.find((x) => x.id === id);
     if (!j || current === "scan") return;
     // Jobs checked with older scoring are rescored with the current rules.
-    if (j.result.v !== 4 && $("#resumeText").value.trim()) {
+    if (j.result.v !== 6 && $("#resumeText").value.trim()) {
+      const checked = (j.jd && j.jd.checkedWarnings) || [];
       j.jd = Scanner.parseJD(j.jdText, state.answers, j.company ? { company: j.company, title: j.title } : null);
+      j.jd.checkedWarnings = checked;
       j.result = Scanner.score(readResume(), j.jd, state.answers);
       saveHistory();
     }
@@ -2813,7 +2877,7 @@
       return { job, meta, jd, facts: jobFacts(job), result: null, done: false };
     });
     scoreDeck(state.swipeDeck);
-    state.swipeDeck.sort((a, b) => b.result.final - a.result.final);
+    state.swipeDeck.sort(byFit);
     state.deck = state.swipeDeck;
   }
   const deckQuery = () => (state.mode === "swipe" ? $("#deckSearch").value.trim().toLowerCase() : "");
@@ -2822,6 +2886,41 @@
     return state.deck.filter((d) => !d.done && (!q ||
       [d.job.company, d.job.title, d.job.field, d.job.location, d.job.type].join(" ").toLowerCase().includes(q)));
   };
+
+  // ---- Warnings: "You might not be a good fit for this job" ----
+  // Each warning has a tick box. The student checks the posting and ticks it
+  // off if it isn't a problem; the label stays "Check first" until all are.
+  function warningsBox(result, onToggle) {
+    const flags = result.flags || [];
+    if (!flags.length) return null;
+    const box = el("div", "warn-box");
+    box.appendChild(el("b", "", result.toCheck ? "You might not be a good fit for this job" : "You checked every warning"));
+    const ul = el("ul");
+    flags.forEach((f) => {
+      const li = el("li", f.checked ? "done" : "");
+      const label = el("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!f.checked;
+      cb.addEventListener("change", () => onToggle(f.key, cb.checked));
+      label.append(cb, el("span", "", f.reason));
+      li.append(label, el("small", "", f.checked ? "You checked: not a problem." : "Tick this once you've checked the posting and it isn't a problem."));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(el("p", "", result.toCheck
+      ? `Check the posting yourself. If ${flags.length > 1 ? "these aren't" : "this isn't"} a problem, your resume scores ${result.final}%.`
+      : `Your resume scores ${result.final}%.`));
+    return box;
+  }
+  function setWarning(jd, key, on) {
+    const list = jd.checkedWarnings || (jd.checkedWarnings = []);
+    const at = list.indexOf(key);
+    if (on && at < 0) list.push(key);
+    if (!on && at >= 0) list.splice(at, 1);
+  }
+  // Warned jobs go after clean ones; best score first within each group.
+  const byFit = (a, b) => (a.result.toCheck ? 1 : 0) - (b.result.toCheck ? 1 : 0) || b.result.final - a.result.final;
 
   function cardFor(item) {
     const { job, result, jd } = item;
@@ -2845,6 +2944,15 @@
 
     if (job.field && (state.answers.fields || []).includes(job.field)) card.appendChild(el("span", "jc-flag", "♥ In your fields"));
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag deal", "Dealbreaker: " + d.reason)));
+    const warn = warningsBox(result, (key, on) => {
+      setWarning(item.jd, key, on);
+      item.result = Scanner.score(state.resume || readResume(), item.jd, state.answers);
+      const entry = entryForItem(item);
+      if (entry) { entry.jd = item.jd; entry.result = item.result; renderMenus(); }
+      if (state.mode === "paste") { state.job = item.jd; state.result = item.result; }
+      renderDeck();
+    });
+    if (warn) card.appendChild(warn);
 
     if (item.facts.length) {
       const facts = el("dl", "jc-facts");
@@ -2940,7 +3048,7 @@
   function attachDrag(card) {
     let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
     card.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || e.target.closest("summary, button, a, pre, .jc-body")) return;
+      if (e.button !== 0 || e.target.closest("summary, button, a, pre, .jc-body, label, input")) return;
       dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
       try { card.setPointerCapture(e.pointerId); } catch { /* keep dragging without capture */ }
       card.classList.add("dragging"); card.classList.remove("anim");
@@ -2980,9 +3088,12 @@
     setTimeout(() => { flying = false; swiped(item, choice); }, reducedMotion ? 0 : 300);
   }
 
-  const isMatch = (res) => res.final >= RULES.MATCH_TIERS[0][0]; // 70%+ "Solid match"
-  // "I'm in" below 70%: saved, and the note says why there's no match screen.
-  const savedNote = (title, res) => `"${title}" is saved to your matches (${res.final}%, ${res.tier.toLowerCase()}). It's a match at ${RULES.MATCH_TIERS[0][0]}%+. Paste another posting.`;
+  // A match is 70%+ ("Solid match") with every warning checked off.
+  const isMatch = (res) => res.final >= RULES.MATCH_TIERS[0][0] && !res.toCheck;
+  // "I'm in" without a match: saved, and the note says why there's no match screen.
+  const savedNote = (title, res) => res.toCheck
+    ? `"${title}" is saved to your matches (${res.final}%, check first). Once you've checked the posting, tick off its warnings. Paste another posting.`
+    : `"${title}" is saved to your matches (${res.final}%, ${res.tier.toLowerCase()}). It's a match at ${RULES.MATCH_TIERS[0][0]}%+. Paste another posting.`;
 
   // A swipe is the same as Pass / I'm in on the result page.
   function swiped(item, choice) {
@@ -3006,13 +3117,15 @@
   function quickMatch(item) {
     const o = $("#quickMatch");
     const name = guessName($("#resumeText").value);
-    $("#qmYou").textContent = name ? initialsOf(name) : "You";
+    $("#qmYou").textContent = name ? nameInitials(name) : "You";
+    const first = name ? name.split(/\s+/)[0] : "";
     const jobOrb = $("#qmJob");
     jobOrb.textContent = initialsOf(item.job.company);
     jobOrb.style.background = item.job.color || "";
     const match = isMatch(item.result);
-    $("#qmTitle").textContent = match ? "It's a match!" : "Saved!";
-    $("#qmSub").textContent = match ? `${item.job.company} · ${item.result.final}% · saved to your matches`
+    $("#qmTitle").textContent = match ? (first ? `It's a match, ${first}!` : "It's a match!") : "Saved!";
+    $("#qmSub").textContent = match ? `${item.job.company} · ${item.result.final}% · saved to ${first ? first + "'s" : "your"} matches`
+      : item.result.toCheck ? `${item.job.company} · ${item.result.final}% · check its warnings first`
       : `${item.job.company} · ${item.result.final}% ${item.result.tier.toLowerCase()} · it's a match at ${RULES.MATCH_TIERS[0][0]}%+`;
     o.hidden = false;
     o.classList.remove("play");
@@ -3128,6 +3241,7 @@
     if (!$("#resumeText").value.trim()) { showToast("Add your resume first, from your profile."); return; }
     const meta = j.company ? { company: j.company, title: j.title } : { title: j.title };
     const jd = Scanner.parseJD(j.jdText, state.answers, meta);
+    jd.checkedWarnings = (j.jd && j.jd.checkedWarnings) || []; // keep ticked-off warnings
     const result = Scanner.score(readResume(), jd, state.answers);
     j.jd = jd; j.result = result;
     state.currentId = j.id;
@@ -3268,7 +3382,7 @@
     const fromList = item.entryId != null;
     if (state.mode === "swipe" && !fromList) {
       scoreDeck(state.deck);
-      const rest = state.deck.filter((d) => d !== item).sort((a, b) => b.result.final - a.result.final);
+      const rest = state.deck.filter((d) => d !== item).sort(byFit);
       state.deck.splice(0, state.deck.length, item, ...rest); // the fixed job stays on top
     } else scoreDeck([item]);
     state.job = item.jd; state.result = item.result;

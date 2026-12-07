@@ -221,7 +221,10 @@
       if (mm.length) gradDate = gradYear * 12 + monthNum(mm[mm.length - 1][1]);
     }
 
-    const gpaMatch = lower.match(/gpa[^0-9]{0,12}([0-4]\.\d{1,2})/) || lower.match(/([0-4]\.\d{1,2})\s*(?:\/\s*4(?:\.0+)?)?\s*gpa/);
+    // Skip lines that state a requirement ("Minimum GPA of 3.5"), so a
+    // pasted posting's cutoff isn't read as the student's own GPA.
+    const gpaText = lower.split(/\r?\n/).filter((l) => !/\b(?:minimum|min\.|required|requirement|at least|or higher|or above)/.test(l)).join("\n");
+    const gpaMatch = gpaText.match(/gpa[^0-9]{0,12}([0-4]\.\d{1,2})/) || gpaText.match(/([0-4]\.\d{1,2})\s*(?:\/\s*4(?:\.0+)?)?\s*gpa/);
     const gpa = gpaMatch ? parseFloat(gpaMatch[1]) : null;
 
     // Majors: read from degree lines ("B.S. in Finance"), not school names
@@ -296,7 +299,10 @@
       const low = l.toLowerCase();
       const isPref = R.PREFERRED_MARKERS.some((m) => has(low, m));
       const isReq = R.REQUIRED_MARKERS.some((m) => has(low, m));
-      const isHeading = l.length < 70 && (/:$/.test(l) || ((isPref || isReq || HEADING_WORDS.test(l)) && !/[.]$/.test(l) && l.split(/\s+/).length <= 7));
+      // A bulleted line ("- LBO modeling and Bloomberg required") is a
+      // requirement, not a heading, unless it ends with a colon.
+      const bulleted = /^[-•*–·▪●◦‣]/.test(l);
+      const isHeading = l.length < 70 && (/:$/.test(l) || (!bulleted && (isPref || isReq || HEADING_WORDS.test(l)) && !/[.]$/.test(l) && l.split(/\s+/).length <= 7));
       if (isHeading) {
         mode = isPref ? "preferred" : isReq ? "required" : "neutral";
         continue;
@@ -661,7 +667,7 @@
       // Rewording tip for this entry.
       let tip = null;
       if (level === "some") tip = `If "${title}" was finance work, add a bullet that says what you analyzed, valued or pitched (e.g. "Built a DCF model to value…"), so it reads as finance without anyone asking.`;
-      else if (level === "related" && areas.length) tip = `If "${title}" touched ${areas[0]}, say so in its name or first bullet (e.g. "${titleCase(areas[0])} team" or "pitched a ${areas[0]} idea").`;
+      else if (level === "related" && areas.length) tip = `If "${title}" touched ${areas[0]}, say so in its name or first bullet (e.g. "${titleCase(areas[0])} team" or "pitched ${/^[aeiou]/i.test(areas[0]) ? "an" : "a"} ${areas[0]} idea").`;
       else if (level === "related" && roots.length && !titleTerms.length) tip = `Recruiters skim names: make "${title}" show the finance work in its first bullet.`;
       return { title, kind: role.kind, key, level, points: L[level], ask, answer, signals, tip };
     });
@@ -729,7 +735,7 @@
       dealbreakers.push({ key: "sponsorship", reason: "You need visa sponsorship, and this posting says it doesn't sponsor." });
     }
     if (jd.roleType && answers.role && jd.roleType !== answers.role) {
-      dealbreakers.push({ key: "role_type", reason: `This is a ${jd.roleType.toLowerCase()} role; you're looking for ${answers.role.toLowerCase()}.` });
+      dealbreakers.push({ key: "role_type", reason: `This is ${/^[aeiou]/i.test(jd.roleType) ? "an" : "a"} ${jd.roleType.toLowerCase()} role; you're looking for ${answers.role.toLowerCase()}.` });
     }
     if (answers.workStyle && answers.workStyle !== "No preference" && jd.workStyles.length === 1 && jd.workStyles[0] !== answers.workStyle) {
       dealbreakers.push({ key: "work_style", reason: `This role is ${jd.workStyles[0].toLowerCase()}; you want ${answers.workStyle.toLowerCase()}.` });
@@ -746,6 +752,19 @@
       if (!all.length) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}, and we couldn't find your major on your resume.`, tip: ADD });
       else if (!resume.majors.some((m) => jd.requiredMajors.includes(m)) && !otherMatch && !jd.requiredRelatedOk) dealbreakers.push({ key: "major", reason: `This posting requires a major in ${names}; you study ${all.join(" / ")}.` });
     }
+
+    // Checks listed in FLAG_NOT_DEALBREAKER (section 19) are warnings, not
+    // dealbreakers: reading a posting can go wrong, so the student is told to
+    // check the posting, but the match isn't set to 0%. jd.checkedWarnings
+    // holds the warnings the student checked off for this posting.
+    const flagKeys = R.FLAG_NOT_DEALBREAKER || [];
+    const checkedKeys = jd.checkedWarnings || [];
+    const flags = dealbreakers.filter((d) => flagKeys.includes(d.key))
+      .map((d) => Object.assign({}, d, {
+        reason: d.reason.replace(/^This posting requires\b/, "This posting seems to require"),
+        checked: checkedKeys.includes(d.key),
+      }));
+    for (let i = dealbreakers.length - 1; i >= 0; i--) if (flagKeys.includes(dealbreakers[i].key)) dealbreakers.splice(i, 1);
 
     // ---- Step 2: the 5 criteria ----
     // 1. Action verbs (sections 2–4). Each bullet's first verb has a tier:
@@ -888,7 +907,9 @@
     const ifMet = Math.round(wsum ? sum / wsum : 0);
     const failed = dealbreakers.length > 0;
     const final = failed ? R.DEALBREAKER_SCORE : ifMet;
-    const tier = R.MATCH_TIERS.find(([min]) => final >= min)[1];
+    // While any warning isn't checked off, the label is "Check first".
+    const toCheck = flags.filter((f) => !f.checked).length;
+    const tier = toCheck && R.CHECK_FIRST_LABEL ? R.CHECK_FIRST_LABEL : R.MATCH_TIERS.find(([min]) => final >= min)[1];
 
     // ---- "You matched because…" with quotes from the resume ----
     const because = [];
@@ -900,7 +921,7 @@
     rel.entries.filter((e) => e.level === "related").slice(0, 2).forEach((e) =>
       because.push({ text: `Your ${e.kind === "activity" ? "club or project" : "role"} shows finance work`, quote: e.title }));
     if (jd.minGpa && resume.gpa >= jd.minGpa) because.push({ text: `Your ${resume.gpa} GPA meets the ${jd.minGpa} minimum` });
-    if (!dealbreakers.some((d) => d.key === "class_year") && (jd.gradWindow || jd.classYears.includes(resume.gradYear) || (jd.classYearsOrLater && resume.gradYear > Math.max(...jd.classYears)))) because.push({ text: `You graduate in ${resume.gradYear}, which the posting wants` });
+    if (![...dealbreakers, ...flags].some((d) => d.key === "class_year") && (jd.gradWindow || jd.classYears.includes(resume.gradYear) || (jd.classYearsOrLater && resume.gradYear > Math.max(...jd.classYears)))) because.push({ text: `You graduate in ${resume.gradYear}, which the posting wants` });
 
     const missing = [];
     items.filter((it) => !it.found).forEach((it) => missing.push(
@@ -911,6 +932,7 @@
     // ---- "Work on it" fixes ----
     const fixes = [];
     dealbreakers.filter((d) => d.tip).forEach((d) => fixes.push({ kind: "Dealbreaker", detail: `${d.reason} ${d.tip}` }));
+    flags.filter((d) => d.tip).forEach((d) => fixes.push({ kind: "Check this", detail: `${d.reason} ${d.tip}` }));
     const byWeight = [...bullets].sort((a, b) => b.weight - a.weight);
     // Verbs that fit what each bullet is about (section 4b), never one that
     // already starts another bullet.
@@ -991,8 +1013,35 @@
       fixes.push({ kind: "Show finance experience", detail: "Add finance clubs, case or stock-pitch competitions, or projects (e.g. a valuation you built) under a Leadership or Projects heading." });
     }
 
-    return { v: 4, final, ifMet, failed, tier, dealbreakers, criteria: out, because, missing, fixes, bullets };
+    return { v: 6, final, ifMet, failed, tier, toCheck, dealbreakers, flags, criteria: out, because, missing, fixes, bullets };
   }
 
-  global.Scanner = { parseResume, parseJD, score, show, entryKey, stem, verbKey };
+  // ---------------------------------------------------------------------------
+  // Is it a resume at all? (A job posting pasted in as the resume.)
+  // ---------------------------------------------------------------------------
+  // Returns why the text can't be scored as a resume, or "" if it's fine.
+  // With jdText, a resume that is nearly the same text as the posting is
+  // refused too. Lists and cutoffs come from scoring_rules.py (section 21).
+  function notResumeReason(resumeText, jdText) {
+    const R = rules();
+    const text = (resumeText || "").trim();
+    if (!text) return "";
+    const low = text.toLowerCase();
+    const words = (s) => new Set(s.toLowerCase().match(/[a-z][a-z'&-]{2,}/g) || []);
+    if (jdText && jdText.trim()) {
+      const mine = words(low), theirs = words(jdText);
+      let shared = 0;
+      mine.forEach((w) => { if (theirs.has(w)) shared++; });
+      if (mine.size && shared / mine.size >= (R.NOT_RESUME_MAX_OVERLAP || 0.8)) {
+        return "Your resume text is almost the same as this job posting. Add your own resume to your profile to get a match.";
+      }
+    }
+    const postingPhrases = (R.NOT_RESUME_POSTING_PHRASES || []).filter((p) => has(low, p));
+    if (!parseResume(text).school && postingPhrases.length >= (R.NOT_RESUME_MIN_POSTING_PHRASES || 3)) {
+      return "This looks like a job posting, not a resume. Paste or upload your own resume to get a match.";
+    }
+    return "";
+  }
+
+  global.Scanner = { parseResume, parseJD, score, show, entryKey, stem, verbKey, notResumeReason };
 })(typeof window !== "undefined" ? window : globalThis);

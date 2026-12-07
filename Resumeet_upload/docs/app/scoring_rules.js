@@ -964,7 +964,14 @@ window.SCORING_RULES = {
    "approved by",
    "invested in by",
    "outperformed",
-   "outperforming"
+   "outperforming",
+   "added to the club's portfolio",
+   "added to the club’s portfolio",
+   "added to the club portfolio",
+   "added to our portfolio",
+   "added to its portfolio",
+   "added to the team's portfolio",
+   "added to the team’s portfolio"
   ],
   "outcome_verbs": [
    "increased",
@@ -1090,7 +1097,7 @@ window.SCORING_RULES = {
   "forecasting",
   "churn",
   "options",
-  "duration",
+  "bond duration",
   "guidance",
   "runway",
   "alpha",
@@ -1256,7 +1263,9 @@ window.SCORING_RULES = {
    "valuations",
    "comparable companies",
    "comps",
-   "precedent transactions"
+   "precedent transactions",
+   "dcf",
+   "discounted cash flow"
   ],
   "lbo": [
    "leveraged buyout",
@@ -1318,7 +1327,24 @@ window.SCORING_RULES = {
   "nice to have",
   "bonus",
   "ideally",
-  "desired"
+  "desired",
+  "nice to haves",
+  "nice-to-have",
+  "nice-to-haves",
+  "good to have",
+  "pluses",
+  "sets you apart",
+  "set you apart",
+  "stand out",
+  "optional",
+  "helpful",
+  "not required",
+  "isn't required",
+  "isn’t required",
+  "aren't required",
+  "aren’t required",
+  "not necessary",
+  "not a requirement"
  ],
  "INTEREST_MARKERS": [
   "interest in",
@@ -1575,6 +1601,18 @@ window.SCORING_RULES = {
   ]
  ],
  "DEALBREAKER_SCORE": 0,
+ "FLAG_NOT_DEALBREAKER": [
+  "gpa",
+  "certifications",
+  "required_skills",
+  "class_year",
+  "availability",
+  "sponsorship",
+  "role_type",
+  "work_style",
+  "major"
+ ],
+ "CHECK_FIRST_LABEL": "Check first",
  "NO_SPONSORSHIP_PHRASES": [
   "unable to sponsor",
   "not able to sponsor",
@@ -1904,8 +1942,15 @@ window.SCORING_RULES = {
     "vol surface"
    ],
    "volatility trading": [],
-   "duration": [
-    "modified duration"
+   "bond duration": [
+    "modified duration",
+    "macaulay duration",
+    "effective duration",
+    "key rate duration",
+    "portfolio duration",
+    "duration risk",
+    "duration and convexity",
+    "duration management"
    ],
    "convexity": [],
    "yield curve": [],
@@ -2023,8 +2068,15 @@ window.SCORING_RULES = {
    "multi-asset": [],
    "rebalancing": [],
    "currency hedging": [],
-   "duration": [
-    "modified duration"
+   "bond duration": [
+    "modified duration",
+    "macaulay duration",
+    "effective duration",
+    "key rate duration",
+    "portfolio duration",
+    "duration risk",
+    "duration and convexity",
+    "duration management"
    ],
    "yield curve": [],
    "quantitative analysis": [],
@@ -3214,5 +3266,31 @@ window.SCORING_RULES = {
    "capex budgeting": [],
    "property valuation": []
   }
- }
+ },
+ "NOT_RESUME_MAX_OVERLAP": 0.8,
+ "NOT_RESUME_MIN_POSTING_PHRASES": 3,
+ "NOT_RESUME_POSTING_PHRASES": [
+  "about the role",
+  "about the job",
+  "about the position",
+  "job description",
+  "you will",
+  "you'll",
+  "what you'll do",
+  "what you will do",
+  "we are looking for",
+  "we're looking for",
+  "the ideal candidate",
+  "candidates must",
+  "applicants must",
+  "who you are",
+  "what we offer",
+  "equal opportunity employer",
+  "salary range",
+  "pay range",
+  "program dates",
+  "minimum gpa",
+  "how to apply",
+  "apply now"
+ ]
 };
