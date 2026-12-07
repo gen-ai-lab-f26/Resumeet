@@ -407,6 +407,13 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
   - **posting from a screenshot:** a pasted 11-line screenshot of a synthetic posting filled the posting box with 84 words, and the page asked for the company and job title.
   - **name:** changing "Jordan Lee" to another name on the profile changed the name and the initials, and kept it after a reload. Saving an empty name went back to the name on the résumé.
   - **Not tested:** a real AI rewrite from a line button (it costs a check), and the link reader on real firm careers pages. Sites that build the posting with JavaScript (like Workday) will likely ask for a screenshot.
+- **Match banner, faster match pop-up, sticky notes, downloads, welcome back (Dec 7, at Anna's request).** Tested in the browser on a local copy without AI, with the synthetic résumé (Jordan Lee):
+  - **match banner:** a JLL card at 82% showed "JL", a heart and the JLL logo side by side on the gradient, with "It's a match" in the serif font;
+  - **match pop-up:** after swiping right on a match, it appeared after 26 ms (was about 680 ms) and closed after about 1.2 s (was about 2.4 s);
+  - **remembering jobs:** after 2 jobs were swiped, reopening the page and tapping "Keep swiping" showed 7 of the 9 built-in jobs; the swiped ones were left out. The start page said "Welcome back, Jordan." with the number of saved matches;
+  - **downloads:** on a worked-on job, the PDF and Word buttons made `Jordan-Lee-resume-updated.pdf` (1 page) and `Jordan-Lee-resume-updated.docx`. The Word file was read back with mammoth with no errors, and its text matched the résumé;
+  - the "Where to next" sticky notes and the gray "What it does now / can't do yet" note on the start page were checked by screenshot;
+  - **Not tested:** opening the files in Word or a PDF viewer by hand, and skipping seen jobs with a real AI job search.
 
 ### Checks to add once the AI features are in
 
