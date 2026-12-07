@@ -62,4 +62,26 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Running it
 
-[Ask your agent to write the exact install and run commands here and in `AGENTS.md`.]
+The live link works without AI: it scores jobs with the team's rules and shows our list of real NYC jobs.
+
+To turn on the AI features, run the app on your laptop:
+
+1. Get an OpenRouter key at https://openrouter.ai/keys. Give it a credit limit, like $2–5.
+2. In this folder, copy `.env.example` to `.env` and put your key after `OPENROUTER_API_KEY=`. Never commit `.env`.
+3. Install and run:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python3 app.py --check
+python3 app.py
+```
+
+`--check` sends one small test request so you know the key works. Then open http://localhost:8000.
+
+What the AI adds:
+
+- **Swipe jobs:** the AI reads the resume and picks up to 20 open NYC jobs from firms' own job boards (Greenhouse and Ashby). It can only choose from postings `app.py` downloaded, so it can't make up a job.
+- **Work on it:** "Suggest rewrites with AI" rewrites the bullets on screen for that job, without adding facts. Placeholders like `[X%]` are for the student's real numbers.
+- The match score never comes from the AI. Every job is scored by `scanner.js` with the rules in `scoring_rules.py`.
+
+Settings in `.env`, all optional: `OPENROUTER_MODEL` for the job search and `OPENROUTER_REWRITE_MODEL` for the wording fixes (both default to `anthropic/claude-haiku-5.5`, the cheapest; `anthropic/claude-opus-5.5` writes better but costs about 40 times as much), and `AI_BUDGET_PER_PERSON` (default `0.50` dollars). The terminal shows the cost of every AI call.

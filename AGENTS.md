@@ -11,9 +11,9 @@ Your agent reads this file first. Keep it short and current.
 
 ## Commands
 
-- **Install:** `[For example: python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt]`
-- **Run:** `[For example: python app.py]`
-- **Check:** `[For example: python tests/check.py]`
+- **Install:** `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
+- **Run:** `python3 app.py`, then open http://localhost:8000 (AI needs `OPENROUTER_API_KEY` in `.env`)
+- **Check:** `python3 app.py --check` (one test request to OpenRouter)
 
 ## Rules
 
