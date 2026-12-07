@@ -42,8 +42,9 @@ The key never reaches the browser, the page or GitHub.
    - `OPENROUTER_MODEL=` a small, cheap model's exact ID, copied from
      openrouter.ai/models.
 
-   The caps are already set to $1.00 a day, 50 AI checks a day for the whole
-   app, and 5 a day per student. AI stops at whichever limit comes first.
+   The caps are already set. Each day, the whole app gets $5.00 or 250 AI
+   checks, and each student gets $1.00 or 100 AI checks. AI stops at
+   whichever limit comes first.
 6. **Start the server** from the `resume_scanner_pro` folder:
 
    ```bash
@@ -78,10 +79,18 @@ The key never reaches the browser, the page or GitHub.
 1. Push the repo to GitHub.
 2. Go to render.com, sign in with GitHub, and allow access to this repo.
 3. Click **New > Blueprint** and pick the repo.
-4. Render asks for `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. Paste them
-   there and nowhere else.
+4. Render asks for three values. Type them there and nowhere else:
+   - `OPENROUTER_API_KEY`: your key;
+   - `OPENROUTER_MODEL`: e.g. `anthropic/claude-haiku-5.5`;
+   - `SITE_PASSWORD`: a password you make up for testing.
 5. Click **Apply**. After 2–5 minutes the app is live at
    `https://resumeet-xxxx.onrender.com` (the AI included).
+
+**Password lock for testing.** While `SITE_PASSWORD` is set, the browser asks
+for it before showing anything (any username works). Share it only with your
+team, not in the repo. After 10 wrong tries from one address, that address
+waits 10 minutes. To open the site to everyone, delete `SITE_PASSWORD` in
+Render (your service > Environment) and save; Render restarts by itself.
 
 Every push to `main` redeploys it. Teammates only need access to the GitHub
 repo, not the key or Render.

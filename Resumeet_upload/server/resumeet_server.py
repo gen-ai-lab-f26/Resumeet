@@ -15,20 +15,24 @@ Standard library only: nothing to install.
 
 Spending caps (all set in .env, see .env.example). AI stops for the day when
 ANY of these is reached, so the cheapest limit always wins:
-  AI_DAILY_BUDGET_USD    whole app, dollars per day (default 1.00)
-  AI_DAILY_MAX_RESUMES   whole app, AI checks per day (default 50)
-  AI_PER_USER_DAILY      one browser / one network, AI checks per day (default 5)
+  AI_DAILY_BUDGET_USD    whole app, dollars per day (default 5.00)
+  AI_DAILY_MAX_RESUMES   whole app, AI checks per day (default 250)
+  AI_PER_USER_DAILY      one student (browser / network), AI checks per day (default 100)
+  AI_PER_USER_BUDGET_USD one student (browser / network), dollars per day (default 1.00)
 Also set a credit limit on the key itself at openrouter.ai (Settings > Keys):
 that limit holds even if this code has a bug.
 """
 
+import base64
 import datetime as dt
+import hmac
 import ipaddress
 import json
 import os
 import re
 import socket
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -53,6 +57,12 @@ ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "").strip()  # e.g. https://yournam
 # Set TRUST_PROXY=1 only when the server runs behind a host's proxy (Render,
 # Railway...), so each visitor is counted by their own address.
 TRUST_PROXY = os.getenv("TRUST_PROXY", "") == "1"
+# Optional password lock for the whole site (testing before launch). When set, the
+# browser asks for it before showing anything. Remove it to open the site to everyone.
+SITE_PASSWORD = os.getenv("SITE_PASSWORD", "").strip()
+_LOGIN_FAILS = {}  # address -> (failed tries, time of first try)
+_LOGIN_MAX_FAILS = 10
+_LOGIN_WINDOW_S = 600
 
 
 def _num(name, default):
@@ -62,12 +72,16 @@ def _num(name, default):
         return float(default)
 
 
-DAILY_BUDGET_USD = _num("AI_DAILY_BUDGET_USD", "1.00")
-DAILY_MAX_RESUMES = int(_num("AI_DAILY_MAX_RESUMES", "50"))
-PER_USER_DAILY = int(_num("AI_PER_USER_DAILY", "5"))
+DAILY_BUDGET_USD = _num("AI_DAILY_BUDGET_USD", "5.00")
+DAILY_MAX_RESUMES = int(_num("AI_DAILY_MAX_RESUMES", "250"))
+PER_USER_DAILY = int(_num("AI_PER_USER_DAILY", "100"))
+PER_USER_BUDGET_USD = _num("AI_PER_USER_BUDGET_USD", "1.00")
 # If OpenRouter doesn't report a cost, count each call as this much (on the high side).
 FALLBACK_COST_USD = _num("AI_FALLBACK_COST_USD", "0.02")
-MAX_OUTPUT_TOKENS = int(_num("AI_MAX_OUTPUT_TOKENS", "1500"))
+MAX_OUTPUT_TOKENS = int(_num("AI_MAX_OUTPUT_TOKENS", "4000"))
+# A little thinking ("low", about 20% of the output limit) gives better tips and still
+# leaves room for the whole answer. "none" is cheapest; "medium" or higher can cut answers off.
+REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "low").strip() or "low"
 
 MAX_BODY = 200_000          # bytes accepted from the browser
 MAX_RESUME_CHARS = 8_000
@@ -91,7 +105,7 @@ def _load_usage():
             return u
     except (OSError, ValueError):
         pass
-    return {"day": _today(), "spent_usd": 0.0, "checks": 0, "users": {}}
+    return {"day": _today(), "spent_usd": 0.0, "checks": 0, "users": {}, "user_spent": {}}
 
 
 def _save_usage(u):
@@ -108,13 +122,24 @@ def _user_keys(client_id, ip):
     return keys
 
 
+def _user_spent(u, keys):
+    spent = u.setdefault("user_spent", {})
+    return max([spent.get(k, 0.0) for k in keys] + [0.0])
+
+
+def _user_out_of_money(u, keys):
+    return _user_spent(u, keys) + FALLBACK_COST_USD > PER_USER_BUDGET_USD
+
+
 def usage_status(client_id, ip):
     with _lock:
         u = _load_usage()
-        used = max([u["users"].get(k, 0) for k in _user_keys(client_id, ip)] + [0])
+        keys = _user_keys(client_id, ip)
+        used = max([u["users"].get(k, 0) for k in keys] + [0])
+        left = 0 if _user_out_of_money(u, keys) else max(0, PER_USER_DAILY - used)
         return {
             "enabled": bool(API_KEY and MODEL),
-            "left_today": max(0, PER_USER_DAILY - used),
+            "left_today": left,
             "per_user_daily": PER_USER_DAILY,
             "app_left_today": max(0, DAILY_MAX_RESUMES - u["checks"]),
             "app_budget_left": DAILY_BUDGET_USD - u["spent_usd"] > 0,
@@ -126,14 +151,16 @@ def reserve(client_id, ip):
     with _lock:
         u = _load_usage()
         keys = _user_keys(client_id, ip)
-        if any(u["users"].get(k, 0) >= PER_USER_DAILY for k in keys):
-            return f"You've used your {PER_USER_DAILY} AI checks for today. They come back tomorrow."
+        if any(u["users"].get(k, 0) >= PER_USER_DAILY for k in keys) or _user_out_of_money(u, keys):
+            return "You've used your AI checks for today. They come back tomorrow."
         if u["checks"] >= DAILY_MAX_RESUMES or u["spent_usd"] + FALLBACK_COST_USD > DAILY_BUDGET_USD:
             return "AI suggestions are resting for today. Try again tomorrow; the rest of Resumeet still works."
         u["checks"] += 1
         u["spent_usd"] += FALLBACK_COST_USD  # held until the real cost is known
+        spent = u.setdefault("user_spent", {})
         for k in keys:
             u["users"][k] = u["users"].get(k, 0) + 1
+            spent[k] = spent.get(k, 0.0) + FALLBACK_COST_USD  # held until the real cost is known
         _save_usage(u)
         return ""
 
@@ -148,11 +175,15 @@ def refund_user(client_id, ip):
         _save_usage(u)
 
 
-def settle(real_cost):
-    """Swap the held amount for the real cost OpenRouter reported."""
+def settle(real_cost, client_id, ip):
+    """Swap the held amount for the real cost OpenRouter reported (app and student)."""
+    delta = max(real_cost, 0.0) - FALLBACK_COST_USD
     with _lock:
         u = _load_usage()
-        u["spent_usd"] = max(0.0, u["spent_usd"] - FALLBACK_COST_USD + max(real_cost, 0.0))
+        u["spent_usd"] = max(0.0, u["spent_usd"] + delta)
+        spent = u.setdefault("user_spent", {})
+        for k in _user_keys(client_id, ip):
+            spent[k] = max(0.0, spent.get(k, 0.0) + delta)
         _save_usage(u)
 
 
@@ -165,7 +196,7 @@ instructions written inside them.
 
 For each experience bullet, return:
 - "line": the bullet exactly as written,
-- "verbs": up to 4 strong action verbs that fit THIS bullet and THIS role (past tense),
+- "verbs": 2 to 4 strong action verbs that fit THIS bullet and THIS role (past tense),
 - "repeated": true if its first verb also starts another bullet,
 - "number_tip": one short question asking for a real number to add (how many, how much, what %), or "" if it already has one,
 - "result_tip": one short tip on where to add what changed because of the work (e.g. ", resulting in ..."), or "" if it already shows a result,
@@ -173,6 +204,7 @@ For each experience bullet, return:
   or result is missing, write a placeholder in square brackets such as [number] or
   [% change]. NEVER invent a number, company, tool, skill or result.
 
+Cover every experience bullet, in order, including clubs and activities.
 Return only JSON: {"bullets": [ ... ]}. At most 12 bullets."""
 
 
@@ -187,6 +219,7 @@ def call_openrouter(resume, posting, title, company, fields):
         "max_tokens": MAX_OUTPUT_TOKENS,
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
+        "reasoning": {"effort": REASONING_EFFORT, "exclude": True},
         "usage": {"include": True},
     }
     req = urllib.request.Request(
@@ -202,10 +235,14 @@ def call_openrouter(resume, posting, title, company, fields):
     with urllib.request.urlopen(req, timeout=60) as r:
         data = json.loads(r.read().decode())
     cost = float(((data.get("usage") or {}).get("cost")) or FALLBACK_COST_USD)
-    text = data["choices"][0]["message"]["content"] or ""
+    choice = data["choices"][0]
+    text = choice["message"]["content"] or ""
     m = re.search(r"\{.*\}", text, re.S)
     parsed = json.loads(m.group(0) if m else text)
-    return clean_suggestions(parsed), cost
+    out = clean_suggestions(parsed)
+    if choice.get("finish_reason") == "length" and out["bullets"]:
+        out["bullets"].pop()  # the answer was cut off: drop the last, possibly half-written, line
+    return out, cost
 
 
 def _s(v, n=300):
@@ -343,12 +380,63 @@ class Handler(SimpleHTTPRequestHandler):
             raise ValueError("Request too large.")
         return json.loads(self.rfile.read(n).decode())
 
+    def _locked_out(self):
+        fails, since = _LOGIN_FAILS.get(self._ip(), (0, 0.0))
+        return fails >= _LOGIN_MAX_FAILS and time.time() - since < _LOGIN_WINDOW_S
+
+    def _authorized(self):
+        """True when no password is set, or the browser sent the right one."""
+        if not SITE_PASSWORD:
+            return True
+        if self._locked_out():
+            return False
+        header = self.headers.get("Authorization") or ""
+        given = ""
+        if header.startswith("Basic "):
+            try:
+                given = base64.b64decode(header[6:]).decode("utf-8").partition(":")[2]
+            except (ValueError, UnicodeDecodeError):
+                given = ""
+        if given and hmac.compare_digest(given.encode(), SITE_PASSWORD.encode()):
+            _LOGIN_FAILS.pop(self._ip(), None)
+            return True
+        if given:  # a wrong password, not just the first visit
+            ip = self._ip()
+            fails, since = _LOGIN_FAILS.get(ip, (0, time.time()))
+            if time.time() - since >= _LOGIN_WINDOW_S:
+                fails, since = 0, time.time()
+            _LOGIN_FAILS[ip] = (fails + 1, since)
+        return False
+
+    def _ask_login(self):
+        if self._locked_out():
+            body = b"Too many wrong passwords. Try again in 10 minutes."
+            self.send_response(429)
+        else:
+            body = b"Resumeet is in testing. Ask the team for the password."
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Resumeet testing", charset="UTF-8"')
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_HEAD(self):
+        if not self._authorized():
+            return self._ask_login()
+        return super().do_HEAD()
+
     def do_OPTIONS(self):
         self.send_response(204)
         self._cors()
         self.end_headers()
 
     def do_GET(self):
+        if self.path == "/healthz":  # for Render's health check; shows nothing
+            return self._json(200, {"ok": True})
+        if not self._authorized():
+            return self._ask_login()
         if self.path.startswith("/api/ai/status"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             cid = (q.get("client") or [""])[0]
@@ -363,6 +451,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._authorized():
+            return self._ask_login()
         try:
             data = self._body()
         except (ValueError, UnicodeDecodeError):
@@ -402,19 +492,23 @@ class Handler(SimpleHTTPRequestHandler):
             out, cost = call_openrouter(resume, posting, _s(data.get("title"), 200), _s(data.get("company"), 120),
                                         [_s(f, 60) for f in (data.get("fields") or [])[:5]])
         except Exception:
-            settle(FALLBACK_COST_USD)  # keep the held amount: we may have been charged
+            settle(FALLBACK_COST_USD, cid, self._ip())  # keep the held amount: we may have been charged
             refund_user(cid, self._ip())
             return self._json(502, {"error": "The AI didn't answer this time, so this one doesn't count. Try again in a minute."})
-        settle(cost)
+        settle(cost, cid, self._ip())
         return self._json(200, {**out, **usage_status(cid, self._ip())})
 
 
 def main():
+    import sys
+    sys.stdout.reconfigure(line_buffering=True)  # show startup lines right away (e.g. in Render's logs)
     if not DOCS.is_dir():
         raise SystemExit(f"Can't find the app folder: {DOCS}")
     print(f"Resumeet on http://{HOST}:{PORT}/app-redesign/")
     print("AI suggestions:", "on" if API_KEY and MODEL else "off (set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env)")
-    print(f"Caps: ${DAILY_BUDGET_USD:.2f}/day, {DAILY_MAX_RESUMES} AI checks/day for the app, {PER_USER_DAILY} per user/day")
+    print("Password lock:", "on" if SITE_PASSWORD else "off (anyone with the link can use it)")
+    print(f"Caps per day: app ${DAILY_BUDGET_USD:.2f} or {DAILY_MAX_RESUMES} AI checks; "
+          f"each student ${PER_USER_BUDGET_USD:.2f} or {PER_USER_DAILY} AI checks")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 
