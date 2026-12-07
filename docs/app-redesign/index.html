@@ -1061,6 +1061,17 @@
   .view-stamp { position: absolute; top: 18px; right: -8px; z-index: 2; padding: 3px 12px; border: 3px solid var(--st); border-radius: 8px; color: var(--st); background: var(--card);
     font-weight: 800; font-size: 15px; letter-spacing: .08em; transform: rotate(8deg); box-shadow: 0 3px 8px rgba(59, 31, 39, .1); }
   .jobcard.view .jc-top { padding-right: 70px; }
+  .jobcard.view.swipeable { user-select: none; cursor: grab; touch-action: pan-y; }
+  .jobcard.view.swipeable.dragging { cursor: grabbing; }
+  .jobcard.view .sw-stamp { z-index: 4; }
+  .jp-mode { display: inline-flex; margin: 0 6px 10px; padding: 3px; border-radius: 999px; background: #fde3e9; border: 1.5px solid #f4c3cf; }
+  .jp-mode button { font: 600 13px var(--sans); color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+  .jp-mode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 6px -2px rgba(110, 40, 55, .3); }
+  .jp-browse { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 6px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .jp-step { font: 600 13px var(--sans); color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .jp-step:hover:not(:disabled) { border-color: var(--accent); }
+  .jp-step:disabled { opacity: .4; cursor: default; }
+  .jp-keys { text-align: center; margin: -14px 0 18px; }
   .jp-changes { margin: 8px 0 4px; padding: 10px 0 4px; border-top: 1px dashed var(--line); }
   .jp-changes .changes { margin: 0; }
   .jp-moves { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 30px; }
@@ -1096,10 +1107,20 @@
   .ai-suggest > b { display: block; color: #7d4f80; font-size: 12.5px; margin-bottom: 4px; }
   .ai-suggest.err { border-color: var(--line); color: var(--accent); }
   /* Paste a job: a link or a screenshot first */
-  .jd-import { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 6px 0 6px; }
-  .jd-way { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; }
-  .jd-way > b { display: block; margin-bottom: 8px; }
-  .jd-way small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .jd-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 6px; }
+  .jd-way { border-radius: 18px; padding: 16px 18px; border: 1.5px solid #f4c3cf; }
+  .jd-way.way-link, .jd-way.way-text { background: #fde3e9; }
+  .jd-way.way-shot { background: #fff4f6; }
+  .jd-way.way-text { grid-column: 1 / -1; padding-bottom: 18px; }
+  .jd-way-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .jd-way-head b { display: block; font: 600 18px/1.2 var(--serif); }
+  .jd-way-head small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+  .jd-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #b9667a; box-shadow: 0 2px 6px -2px rgba(110, 40, 55, .25); }
+  .jd-ic svg { width: 20px; height: 20px; }
+  .jd-tip { display: block; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .way-text textarea#jd { margin: 0; min-height: 220px; background: #fff; }
+  .jd-then { margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
+  @media (max-width: 640px) { .jd-ways { grid-template-columns: 1fr; } }
   .jd-row { display: flex; gap: 8px; }
   .jd-row input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
   .jd-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -1443,7 +1464,7 @@
     </div>
     <ol class="fix-how"><li>Edit a line below</li><li>Watch your score fill up</li><li>Check and save</li></ol>
     <!-- AI suggestions: only when the Resumeet server has a key (server/resumeet_server.py) -->
-    <p class="ai-panel" id="aiPanel" hidden>✨ <b>Stuck on a line?</b> Tap <b>Ask AI</b> under it for a rewrite made for this job. Each tap uses 1 AI check. <small id="aiLeft"></small></p>
+    <p class="ai-panel" id="aiPanel" hidden><b>Stuck on a line?</b> Tap <b>Ask AI</b> under it for a rewrite made for this job. Each tap uses 1 AI check. <small id="aiLeft"></small></p>
     <div id="fixItems"></div>
     <details class="verb-bank" id="verbBank">
       <summary>Need ideas? Browse more strong verbs</summary>
@@ -1491,35 +1512,38 @@
       <button class="btn pink" type="button" id="swipePromptBtn">Swipe jobs</button>
     </div>
     <h2>Add a job posting.</h2>
-    <p class="hint">Drop in a link or a screenshot and we'll pull out the posting. Or paste its text.</p>
-    <!-- A link or screenshot instead of copying the whole posting (Dec 7, Anna) -->
-    <div class="jd-import">
-      <div class="jd-way">
-        <b>🔗 A link</b>
+    <p class="hint">Pick one of three ways. We'll read the posting into the text box, then you check it and tap Find my match.</p>
+    <!-- Three ways in, three pink boxes; pasting the text is the biggest (Dec 7, Anna) -->
+    <div class="jd-ways">
+      <div class="jd-way way-link">
+        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Paste a link</b><small>The posting's page on the firm's careers site.</small></div></div>
         <div class="jd-row">
           <label class="sr-only" for="jdLink">Link to the job posting</label>
-          <input id="jdLink" type="url" inputmode="url" placeholder="https://… the posting's page" autocomplete="off">
+          <input id="jdLink" type="url" inputmode="url" placeholder="https://careers.example.com/job/123" autocomplete="off">
           <button class="btn pink" type="button" id="jdLinkGo">Get it</button>
         </div>
-        <small>Works for most firm careers pages. Pages you have to sign in to see (like Handshake) need a screenshot.</small>
+        <small class="jd-tip">Pages you have to sign in to see, like Handshake, need a screenshot.</small>
       </div>
-      <div class="jd-way">
-        <b>🖼 A screenshot</b>
+      <div class="jd-way way-shot">
+        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 8.5a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Add a screenshot</b><small>Choose one, or paste it here with ⌘V or Ctrl+V.</small></div></div>
         <div class="jd-row">
           <button class="btn ghost" type="button" id="jdImgBtn">Choose screenshots</button>
           <input id="jdImg" type="file" accept="image/png,image/jpeg" multiple hidden>
         </div>
-        <small>Or paste one here with ⌘V / Ctrl+V. Add a few if the posting is long.</small>
+        <small class="jd-tip">A long posting? Add a few screenshots.</small>
+      </div>
+      <div class="jd-way way-text">
+        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z M7 5.5H5v15h14v-15h-2 M8.5 11h7 M8.5 14.5h7 M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Paste the text</b><small>Copy the whole posting from Handshake, LinkedIn or any firm's careers page.</small></div></div>
+        <label for="jd" class="sr-only">Job posting</label>
+        <textarea id="jd" placeholder="2027 Investment Banking Summer Analyst – New York…"></textarea>
       </div>
     </div>
     <p class="jd-status" id="jdImportStatus" role="status"></p>
-    <p class="paste-from">Or paste the text from <b>Handshake</b> <b>LinkedIn</b> <b>any firm's careers page</b></p>
+    <p class="jd-then">Then add the company and job title:</p>
     <div class="job-meta">
       <label>Company <input id="jdCompany" type="text" placeholder="e.g. Jefferies" autocomplete="off"></label>
       <label>Job title <input id="jdTitle" type="text" placeholder="e.g. 2028 Investment Banking Summer Analyst" autocomplete="off"></label>
     </div>
-    <label for="jd" class="sr-only">Job posting</label>
-    <textarea id="jd" placeholder="2027 Investment Banking Summer Analyst – New York…"></textarea>
     <p class="error" id="jdError" role="alert"></p>
     <div class="row">
       <button class="btn" type="button" id="findMatch">Find my match</button>
@@ -1543,7 +1567,18 @@
     <button class="link back-deck" type="button" id="jpBack">← Back</button>
     <p class="jp-status" id="jpStatus"></p>
     <p class="jp-flash" id="jpFlash" role="status" hidden></p>
+    <!-- Swipe through the jobs in this list, like the job deck (Dec 7, Anna) -->
+    <div class="jp-mode" id="jpMode" role="group" aria-label="How to go through your jobs" hidden>
+      <button type="button" data-mode="swipe">Swipe</button>
+      <button type="button" data-mode="look">Just look</button>
+    </div>
+    <div class="jp-browse" id="jpBrowse" hidden>
+      <button class="jp-step" type="button" id="jpPrev" aria-label="Previous job">‹ Previous</button>
+      <span id="jpCount"></span>
+      <button class="jp-step" type="button" id="jpNext" aria-label="Next job">Next ›</button>
+    </div>
     <div class="paper-stack" id="resPaper"></div>
+    <p class="keys jp-keys" id="jpKeys" hidden></p>
     <div class="jp-moves" id="jpMoves"></div>
     <nav class="jp-nav" aria-label="Where to next">
       <p class="jc-sub">Where to next</p>
@@ -2651,8 +2686,12 @@
       facts: postingFacts(jd.text || "", jd), pasted: true };
     item.jd = jd; item.result = res;
     const st = statusOf(j);
+    // Two ways through a list: Swipe (save / pass / work on it) or Just look (Dec 7, Anna).
+    const browsing = !!(j && state.jobList);
+    const swipeable = browsing && state.jobMode === "swipe";
     const card = cardFor(item, {
       view: true,
+      swipe: swipeable,
       onWarn: (key, on) => {
         setWarning(state.job, key, on);
         state.result = Scanner.score(readResume(), state.job, state.answers);
@@ -2680,6 +2719,22 @@
       card.insertBefore(wrap, at);
     }
     $("#resPaper").replaceChildren(card);
+    // Swipe like the job deck: → save, ← pass, ↓ work on it, then the next job in this list.
+    const list = browsing ? listJobs(state.jobList) : [];
+    const at = j ? list.findIndex((x) => x.id === j.id) : -1;
+    $("#jpBrowse").hidden = $("#jpKeys").hidden = $("#jpMode").hidden = !browsing;
+    document.querySelectorAll("#jpMode [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.jobMode)));
+    $("#jpKeys").textContent = swipeable ? "Drag the card: → save, ← pass, ↓ work on it. Arrow keys work too."
+      : "Just looking: nothing changes. Use Previous and Next, or the ← → keys.";
+    if (swipeable) {
+      card.classList.add("swipeable");
+      attachDrag(card, { right: () => swipeJob("in"), left: () => swipeJob("pass"), down: () => swipeJob("work") });
+    }
+    if (browsing) {
+      $("#jpCount").textContent = at >= 0 ? `${at + 1} of ${list.length} · ${LISTS[state.jobList].eyebrow}` : LISTS[state.jobList].eyebrow;
+      $("#jpPrev").disabled = at <= 0;
+      $("#jpNext").disabled = at < 0 || at >= list.length - 1;
+    }
 
     const s = $("#jpStatus");
     s.className = "jp-status " + JOB_STATUS[st].cls;
@@ -2700,11 +2755,7 @@
       box.appendChild(b);
     };
     if (st !== "in") add("save", "♥", st === "pass" ? "Changed my mind: save it" : "Save to my matches", () => moveJob(j, "in"));
-    add("work", "✎", j.worked ? "Keep working on my resume" : "Work on my resume for this job", () => {
-      if (!$("#resumeText").value.trim()) { keepWorking(j.id, true); return; } // asks for the resume first
-      if (!j.worked) { j.worked = true; mark(j, "worked"); renderMenus(); }
-      keepWorking(j.id, true);
-    });
+    add("work", "✎", j.worked ? "Keep working on my resume" : "Work on my resume for this job", () => workOnJob(j));
     if (st === "in") add("out", "✕", "Remove from my matches", () => moveJob(j, null));
     else if (st !== "pass") add("out", "✕", "Pass on this job", () => moveJob(j, "pass"));
     if (item.job.url) {
@@ -2714,11 +2765,50 @@
       box.appendChild(a);
     }
   }
-  function moveJob(j, decision) {
+  // A swipe on the job page: save or pass this job (or work on it), then show
+  // the next job in the same list. The card flies off like in the deck.
+  function swipeJob(choice) {
+    const j = currentEntry();
+    const card = $("#resPaper .jobcard");
+    if (!j || !card || card.classList.contains("gone")) return;
+    if (choice === "work") { workOnJob(j); return; }
+    const key = state.jobList;
+    const before = listJobs(key);
+    const next = before[before.findIndex((x) => x.id === j.id) + 1] || null;
+    const dir = choice === "in" ? 1 : -1;
+    card.classList.add("anim", "gone");
+    setStamps(card, dir * SWIPE_DISTANCE, 0);
+    card.style.transform = `translate(${dir * (window.innerWidth + 200)}px, 40px) rotate(${dir * 30}deg)`;
+    card.style.opacity = "0";
+    setTimeout(() => {
+      const note = moveJob(j, choice === "in" ? "in" : "pass", true);
+      if (next) openJob(next.id, key);
+      else renderResult();
+      const f = $("#jpFlash");
+      f.hidden = false;
+      f.textContent = note + (next ? "" : ` That was the last job in ${LISTS[key].eyebrow}.`);
+      if (choice === "in" && isMatch(j.result) && j.decision === "in") quickMatch(itemForEntry(j));
+    }, reducedMotion ? 0 : 300);
+  }
+  function stepJob(by) {
+    const list = listJobs(state.jobList);
+    const at = list.findIndex((x) => x.id === state.currentId);
+    const to = list[at + by];
+    if (to) openJob(to.id, state.jobList);
+  }
+  function workOnJob(j) {
+    if (!$("#resumeText").value.trim()) { keepWorking(j.id, true); return; } // asks for the resume first
+    if (!j.worked) { j.worked = true; mark(j, "worked"); renderMenus(); }
+    keepWorking(j.id, true);
+  }
+
+  function moveJob(j, decision, quiet) {
     const was = JOB_STATUS[statusOf(j)].stamp || "not decided";
     j.decision = decision;
     if (decision === "in") mark(j, "matches");
     renderMenus();
+    const now = JOB_STATUS[statusOf(j)].stamp || "not decided";
+    if (quiet) return now === was ? `"${j.title}": still ${now.toLowerCase()}.` : `"${j.title}": ${was.toLowerCase()} → ${now.toLowerCase()}.`;
     renderResult();
     const msg = decision === "in" ? "Moved to your matches (the heart note at the top)."
       : decision === "pass" ? "Marked as passed. It stays in Past jobs."
@@ -2941,7 +3031,7 @@
     const keep = e.target.closest("[data-keep]");
     if (keep) { keepWorking(Number(keep.dataset.keep)); return; }
     const b = e.target.closest("[data-open]");
-    if (b) openJob(Number(b.dataset.open));
+    if (b) openJob(Number(b.dataset.open), state.listKey);
   });
   $("#matchesFoot").addEventListener("click", (e) => {
     const c = e.target.closest("[data-clear]");
@@ -2956,6 +3046,26 @@
   $("#jpBack").addEventListener("click", () => {
     if (state.jobFrom === "matches") openList(state.listKey);
     else go(state.jobFrom && state.jobFrom !== "result" ? state.jobFrom : "choose");
+  });
+  state.jobMode = localStorage.getItem("resumeet.jobmode") === "look" ? "look" : "swipe";
+  $("#jpMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b || b.dataset.mode === state.jobMode) return;
+    state.jobMode = b.dataset.mode;
+    try { localStorage.setItem("resumeet.jobmode", state.jobMode); } catch { /* storage off */ }
+    renderResult();
+  });
+  $("#jpPrev").addEventListener("click", () => stepJob(-1));
+  $("#jpNext").addEventListener("click", () => stepJob(1));
+  document.addEventListener("keydown", (e) => {
+    if (current !== "result" || $("#jpBrowse").hidden || (e.target instanceof Element && e.target.closest("textarea, input"))) return;
+    if (state.jobMode === "look") { // arrows just move through the list
+      if (e.key === "ArrowRight") { e.preventDefault(); stepJob(1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); stepJob(-1); }
+      return;
+    }
+    const map = { ArrowRight: "in", ArrowLeft: "pass", ArrowDown: "work" };
+    if (map[e.key]) { e.preventDefault(); swipeJob(map[e.key]); }
   });
   $("#jpSwipe").addEventListener("click", () => openDeck());
   $("#jpPaste").addEventListener("click", () => { state.mode = "paste"; newPosting(""); });
@@ -3258,7 +3368,9 @@
 
   // Reopen a job's result from a page. Pass / Work on it / I'm in then
   // update that same job.
-  function openJob(id) {
+  // key: the list the job was opened from (matches / worked / past), so the
+  // job page can swipe through that list. Kept when not given.
+  function openJob(id, key) {
     const j = state.history.find((x) => x.id === id);
     if (!j || current === "scan") return;
     // Jobs checked with older scoring are rescored with the current rules.
@@ -3273,6 +3385,7 @@
     state.result = j.result;
     state.currentId = j.id;
     if (current !== "result") state.jobFrom = current;
+    if (key) state.jobList = key;
     $("#jpFlash").hidden = true;
     renderResult();
     go("result");
@@ -3288,7 +3401,7 @@
     const delBtn = e.target.closest("[data-del]");
     if (delBtn) { removeFromList(delBtn.dataset.list, Number(delBtn.dataset.del)); return; }
     const jobBtn = e.target.closest("[data-job]");
-    if (jobBtn) { closeTray(); openJob(Number(jobBtn.dataset.job)); }
+    if (jobBtn) { closeTray(); openJob(Number(jobBtn.dataset.job), (jobBtn.closest(".menu") || {}).id?.replace("menu-", "") || "past"); }
   });
   // A click outside the menu closes it. (A button the menu just re-drew
   // isn't "outside".)
@@ -3594,7 +3707,7 @@
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "Quick fixes");
     const top = el("div", "boost-top");
-    top.append(el("span", "boost-tag", "⚡ Boost your match"), el("span", "boost-time", `${p.minutes} min`));
+    top.append(el("span", "boost-tag", "Boost your match"), el("span", "boost-time", `${p.minutes} min`));
     box.appendChild(top);
     // Now → after, like the two orbs on the match screen.
     const pair = el("div", "boost-pair");
@@ -3660,7 +3773,7 @@
     const { job, result, jd } = item;
     const card = el("article", "jobcard");
     card.setAttribute("aria-label", `${job.title} at ${job.company || "this company"}, ${result.final}% ${result.tier}`);
-    if (!opts.view) card.append(el("div", "sw-stamp in", "I'M IN"), el("div", "sw-stamp pass", "PASS"), el("div", "sw-stamp fix", "WORK ON IT"));
+    if (!opts.view || opts.swipe) card.append(el("div", "sw-stamp in", opts.view ? "SAVE" : "I'M IN"), el("div", "sw-stamp pass", "PASS"), el("div", "sw-stamp fix", "WORK ON IT"));
     card.insertAdjacentHTML("afterbegin", '<svg class="jc-clip" viewBox="0 0 22 58" aria-hidden="true"><path d="M15 14 V44 a5 5 0 0 1 -10 0 V9 a7 7 0 0 1 14 0 V46 a9 9 0 0 1 -18 0 V18" fill="none" stroke="#b9a7ad" stroke-width="2.4" stroke-linecap="round"/></svg>');
 
     const top = el("div", "jc-top");
@@ -3826,7 +3939,9 @@
     card.querySelector(".sw-stamp.pass").style.opacity = !down && dx < 0 ? amount : 0;
     card.querySelector(".sw-stamp.fix").style.opacity = down ? amount : 0;
   }
-  function attachDrag(card) {
+  // on: what each swipe does ({ right, left, down }); the deck's by default.
+  function attachDrag(card, on) {
+    on = on || { right: () => fly(card, "in"), left: () => fly(card, "pass"), down: () => openFix(visibleDeck()[0]) };
     let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
     card.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("summary, button, a, pre, .jc-body, label, input")) return;
@@ -3846,9 +3961,9 @@
       if (!dragging) return;
       dragging = false;
       card.classList.remove("dragging");
-      if (dy > SWIPE_DISTANCE && dy > Math.abs(dx)) { snapBack(); openFix(visibleDeck()[0]); }
-      else if (dx > SWIPE_DISTANCE) fly(card, "in");
-      else if (dx < -SWIPE_DISTANCE) fly(card, "pass");
+      if (dy > SWIPE_DISTANCE && dy > Math.abs(dx)) { snapBack(); on.down(); }
+      else if (dx > SWIPE_DISTANCE) on.right();
+      else if (dx < -SWIPE_DISTANCE) on.left();
       else snapBack();
     };
     card.addEventListener("pointerup", end);
@@ -4019,7 +4134,7 @@
   // rewrite is only a suggestion: "Use this" puts it in the box, and [brackets]
   // must be replaced with real numbers before the app will save the line.
   function addAskAi(item, card, ta) {
-    const btn = el("button", "ai-line", "✨ Ask AI to rewrite this line");
+    const btn = el("button", "ai-line", "Ask AI to rewrite this line");
     btn.type = "button";
     btn.hidden = !state.aiLines; // shown once we know the AI is on (syncAiPanel)
     btn.addEventListener("click", () => askAiForLine(item, card, ta, btn));
@@ -4032,7 +4147,7 @@
     const out = el("div", "ai-suggest");
     btn.after(out);
     btn.disabled = true;
-    btn.textContent = "✨ Writing a rewrite…";
+    btn.textContent = "Writing a rewrite…";
     const issues = [...card.querySelectorAll(".fix-kind")].map((k) => k.textContent.trim());
     try {
       const data = await aiPost("/rewrite", { resume: buildFixedText().text, bullets: [{ quote: line, issues }],
@@ -4040,7 +4155,7 @@
       showAiLeft(data);
       const r = (data.rewrites || [])[0];
       if (!r) { out.appendChild(el("p", "", "No rewrite this time. This line may already fit the job.")); return; }
-      out.appendChild(el("b", "", "✨ AI suggestion"));
+      out.appendChild(el("b", "", "AI suggestion"));
       out.appendChild(el("p", "", r.rewrite));
       if (r.why) out.appendChild(el("small", "", r.why));
       const use = el("button", "chip", "Use this");
@@ -4053,7 +4168,7 @@
       out.appendChild(el("p", "", e.message || "We couldn't reach the AI. Your other fixes still work."));
       if (e.data) showAiLeft(e.data);
     } finally {
-      btn.textContent = "✨ Ask AI again";
+      btn.textContent = "Ask AI again";
       if (!state.aiOut) btn.disabled = false;
     }
   }
