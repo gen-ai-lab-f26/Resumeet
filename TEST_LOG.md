@@ -361,7 +361,29 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
   - "Use this wording" with `[number]` blanks was blocked at "Check and save".
 - **No server:** the AI panel stays hidden, and the rest of the app works.
 - **Before-and-after on the 18 real postings:** 1,728 runs (4 résumés × 18 postings × 3 job types × 4 work styles, as an old single answer and as a list). 0 differences. With several picks, none of the 18 postings were wrongly flagged or missed.
-- **Not tested with the real OpenRouter yet:** that needs Anna's key, so the wording of real AI suggestions is still unchecked (check A1 in "Checks to add").
+- **Real OpenRouter test (Dec 7, Anna's key, model `anthropic/claude-haiku-5.5`, synthetic résumé A and a synthetic IB posting):**
+  - **First try failed:** only 3 of 5 bullets came back, and one verb was cut off ("Diss"). Cause: Haiku 5.5 thinks at "medium" by default, which OpenRouter says uses about half the output limit (1,500 tokens then). Two later tries also returned cut-off answers because the old server was still running.
+  - **Fix:** thinking set to "low" (about 20% of the limit), output limit raised to 4,000 tokens, the AI told to cover every bullet and give 2–4 verbs, and a cut-off last line is now dropped.
+  - **After the fix:** all 5 bullets came back complete in 8.9 s, for about $0.0012. Every rewrite kept the original numbers (3 clients, 12 pages, 15 companies, $200M, 30 members, team of 4) and added none; missing results were left as `[outcome]` blanks. No number tips were given, which is right, because every bullet already had a number. The club bullet got no result tip, which is right, because it already shows one ("one added to the club's portfolio").
+  - **Weak spots:** the result tips are generic ("resulting in [outcome]"), and some verb swaps are only sideways moves ("Analyzed" to "Evaluated").
+  - **Cost so far:** 4 real checks, $0.0038 in total.
+- **Password lock for testing (Dec 7, at Anna's request):** only Anna and her teammate should use the hosted version until Anna opens it. When `SITE_PASSWORD` is set, the browser asks for it before showing anything. Tested locally on a spare port with a made-up test password and no AI key:
+  - without the password, the app page, AI status, AI suggestions, résumé links and HEAD requests all got 401 and the login prompt, and the page only said "Resumeet is in testing. Ask the team for the password.";
+  - with the password, the app page and AI status loaded (200);
+  - `/.env` was still refused (404) with the password;
+  - after 10 wrong passwords, even the right one was refused for 10 minutes (429);
+  - Render's health check (`/healthz`) answered 200 throughout and shows nothing;
+  - with no password set, the site opened to everyone as before;
+  - **not checked yet:** clicking through the browser's login box and running the AI behind it. To check on the live Render link.
+- **Per-student cap changed (Dec 7, at Anna's request):** each student now gets 50 AI checks or $1.00 a day, whichever runs out first (it was 5 checks). The whole app now gets $5.00 or 250 checks a day (it was $1.00 or 50). Tested on a throwaway usage file, with no real calls:
+  - at $0.001 a call, student A was stopped by the 50-check cap after 50 calls;
+  - at $0.30 a call, student B was stopped by the $1 cap after 4 calls ($1.20 spent). The server only learns a call's cost after it ends, so the last call can go over by up to one call's cost;
+  - student C still had all 50 checks;
+  - after a failed AI call, the student got the check back, and its $0.02 stayed counted;
+  - with the app cap set to $1.00 and $0.05 calls, the app stopped at $1.00 after 20 checks;
+  - with the new defaults ($5.00 or 250 checks), $0.01 calls stopped at 250 checks ($2.50 spent), and $0.05 calls stopped at $5.00 (100 checks);
+  - a usage file from before this change still loaded.
+- **Per-student checks raised to 100 (Dec 7, at Anna's request):** each student gets 100 AI checks or $1.00 a day; the whole app stays at $5.00 or 250 checks. Tested on a throwaway usage file at $0.001 a check: students A and B were each stopped at 100 checks, and student C was stopped after 50 because the app's 250-check limit was reached first.
 
 ### Checks to add once the AI features are in
 
