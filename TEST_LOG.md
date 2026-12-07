@@ -76,6 +76,18 @@ Same 18 built-in jobs, scored before (live site) and after the change, with thre
 
 Skills match dropped a little for the strong resume (38 → 35) because a fake healthcare sector it used to "match" through the posting's benefits text is gone.
 
+### Quick fixes on the card, and job search eligibility (Dec 6)
+
+| Check | Result |
+| --- | --- |
+| "Get from X% to Y%" estimate vs. a real rescore | Pass: weak resume on the William Blair posting, estimate 79%, the same resume with its 4 bullets rewritten scored 78%. |
+| Box shows only when it can help | Pass: shown on a 55% card ("Get from 55% to 80%, Potential match → Solid match", 4 bullets); hidden when a dealbreaker fails or the job is already 70%+. |
+| "Fix my resume" button | Pass: opens the fix screen for that job. |
+| Job search drops jobs the student can't apply for (simulated AI that ignores the rules) | Pass: of 20 picks for a class-of-2028 student wanting a Summer 2027 internship, 10 were dropped (another class year or full-time), 10 shown. |
+| Senior "Experienced/Lateral" roles kept out of the job list | Pass: 0 of 20 picks. |
+| The AI sees each job's class year or term | Pass: found in 47 of 166 open jobs (e.g. "2027 Summer, Class of 2028"), sent with the student's grad year. |
+| Real model picks only eligible jobs | **Not run yet**: needs a real key. |
+
 ## 3. Outside testers (2–3, no coaching)
 
 *People outside your team. Hand it over, stay quiet, and write down what happens.*
@@ -100,3 +112,4 @@ Skills match dropped a little for the strong resume (38 → 35) because a fake h
 - Related skills come from a hand-written list (`RELATED_SKILL_GROUPS`), so pairs we didn't think of still get 0. A related skill also doesn't clear a *required* skill: that is still a dealbreaker.
 - Impact reads wording, not truth: "Founded" gets credit whether the startup had 1 user or 10,000.
 - The new weights and Impact credits were set from these test runs, not yet from the 100 labeled pairs.
+- The scanner reads "SIE and Series 79 must be acquired within 150 days of employment" as a license you need now, so those jobs show a dealbreaker. Fixing it means changing how required certifications are read (team call).

@@ -59,7 +59,8 @@ BUDGET_PER_PERSON = float(os.getenv("AI_BUDGET_PER_PERSON", "0.50"))
 # Most everyone together can spend per day. Matters once the app is public.
 DAILY_BUDGET = float(os.getenv("AI_DAILY_BUDGET", "2.00"))
 MAX_AI_CALLS_PER_MINUTE = 6   # per visitor (IP address), to stop runaway loops
-MAX_JOBS = 20            # most jobs the AI picks per search
+MAX_JOBS = 20            # most jobs a student sees per search
+MAX_PICKS = 30           # the AI picks a few extra, so the app can drop any the student can't apply for
 MAX_CANDIDATES = 300     # most job titles we send the AI to choose from
 POOL_TTL = 30 * 60       # re-download the job boards after 30 minutes
 UA = "Resumeet/1.0 (NYU student class project)"
@@ -104,7 +105,11 @@ NYC = re.compile(r"new york|\bnyc\b|manhattan|brooklyn", re.I)
 EARLY = re.compile(r"intern|summer|analyst|graduate|new grad|campus|early career|entry|junior|"
                    r"associate|apprentice|rotation|class of", re.I)
 TOO_SENIOR = re.compile(r"\bsenior\b|\bsr\.?\b|director|vice president|\bvp\b|counsel|manager|"
-                        r"\bhead\b|principal|recruiter|sourcer|\bstaff\b|\blead\b|ph\.?d|partner\b", re.I)
+                        r"\bhead\b|principal|recruiter|sourcer|\bstaff\b|\blead\b|ph\.?d|partner\b|experienced|lateral", re.I)
+# Who and when a posting is for ("Class of 2028", "Summer 2027"), so the AI
+# can skip jobs for another class year or start term.
+WHEN = re.compile(r"^20\d\d\b|class of \d{4}|\b(?:summer|fall|spring|winter|autumn)\s+\d{4}|\b\d{4}\s+(?:summer|fall|spring|winter)\b|"
+                  r"\b(?:graduat\w*|grads?)\b[^.\n]{0,40}?\b20\d\d\b|\b20\d\d\s+grad\w*", re.I | re.M)
 COLORS = ["#2f4858", "#4a5a2f", "#5b3a6b", "#8a3b2e", "#6b5b2e", "#2e5e6b", "#3d4a6b", "#2f6b4a", "#6b2e4a"]
 
 
@@ -332,11 +337,15 @@ def full_text(job):
 JOBS_SYSTEM = f"""You match a college student's resume to real, open jobs in New York.
 You may ONLY choose jobs from the numbered list the user gives you. Never invent a job, a company or an id.
 
-Pick up to {MAX_JOBS} jobs this student could realistically get, best fit first. Use:
-- the student's answers (fields they want, internship or full-time, when they can start)
-- their class year, major, experience, skills and clubs on the resume
-Skip jobs that clearly don't fit (wrong role type, far too technical or too senior for this resume).
-If fewer than {MAX_JOBS} fit, return fewer.
+Pick up to {MAX_PICKS} jobs this student can apply for and could realistically get, best fit first.
+First, the student must be eligible. Never pick a job that:
+- is for another class year or graduation date than the student's (see "when" and the student's grad year),
+- starts in a term the student didn't pick, when both are known,
+- is a different role type than they asked for (internship vs. full-time).
+Then rank by fit, using the student's answers first (the fields they picked, role type, start, work style)
+and then the resume (major, experience, skills, clubs). If the resume is thin (for example a freshman),
+rely on their answers and pick entry-level roles open to their year.
+Skip jobs far too technical or too senior for this student. If fewer fit, return fewer.
 
 Answer with JSON only, in this shape (no explanations):
 {{"picks": [{{"id": 12, "field": "one of: {', '.join(FIELDS)}"}}]}}"""
@@ -360,12 +369,27 @@ def ai_jobs(body):
     pool = job_pool()
     if not pool:
         raise AIError("We couldn't reach any job boards right now. Check your internet connection.", 502)
-    candidates = pool[:MAX_CANDIDATES]
-    listing = "\n".join(f"{i} | {j['company']} | {j['title']} | {j['location']}" for i, j in enumerate(candidates))
+    # Jobs in the fields the student picked go first, then the rest.
+    fields = answers.get("fields") or []
+    fields = fields if isinstance(fields, list) else [fields]
+    candidates = sorted(pool, key=lambda j: j["field"] not in fields)[:MAX_CANDIDATES]
+
+    def when(j):
+        hits = WHEN.findall(j["title"] + "\n" + (j.get("text") or "")[:4000])
+        return ", ".join(dict.fromkeys(h.strip() for h in hits))[:60] or "?"
+
+    def kind(j):
+        t = j.get("type") or ""
+        return "Internship" if re.search(r"intern|summer", j["title"], re.I) else {"FullTime": "Full-time", "PartTime": "Part-time", "Intern": "Internship"}.get(t, t or "?")
+
+    listing = "\n".join(f"{i} | {j['company']} | {j['title']} | {kind(j)} | {when(j)}" for i, j in enumerate(candidates))
     wants = {k: answers.get(k) for k in ("fields", "role", "start", "duration", "workStyle", "sponsorship") if answers.get(k)}
-    user = (f"Student's answers: {json.dumps(wants)}\n\nResume:\n{resume[:6000]}\n\n"
-            f"Open jobs ({len(candidates)}), as id | company | title | location:\n{listing}")
-    data, cost = ask_json(JOBS_SYSTEM, user, 600, person, "job search")
+    profile = body.get("profile") or {}
+    me = {k: profile.get(k) for k in ("gradYear", "majors") if profile.get(k)}
+    user = (f"Student's answers: {json.dumps(wants)}\nStudent's grad year and major (from the resume): {json.dumps(me)}\n\n"
+            f"Resume:\n{resume[:6000]}\n\n"
+            f"Open jobs ({len(candidates)}), as id | company | title | type | when (class year or term, ? if not stated):\n{listing}")
+    data, cost = ask_json(JOBS_SYSTEM, user, 800, person, "job search")
 
     picks, seen = [], set()
     for p in data.get("picks") or []:
@@ -376,7 +400,7 @@ def ai_jobs(body):
         if 0 <= i < len(candidates) and i not in seen:  # ids outside the list are dropped
             seen.add(i)
             picks.append((candidates[i], p))
-        if len(picks) == MAX_JOBS:
+        if len(picks) == MAX_PICKS:
             break
 
     def build(pair):
