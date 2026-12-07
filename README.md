@@ -1,10 +1,11 @@
-# [Product name]
+# Resumeet
 
-> **One line:** [Who is it for, and what job does it do for them?]
+> **One line:** for NYU Stern students applying to finance internships: swipe through open NYC jobs like a dating app, see a match % for each one from fixed rules, and learn which résumé bullets to fix before applying.
 
-- **Team:** [Names]
-- **Product Page:** `https://gen-ai-lab-f26.github.io/[your-repo]/`
-- **Live app or demo:** https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/
+- **Team:** Anna Ngo, Anthony Zhou
+- **Product Page:** https://gen-ai-lab-f26.github.io/Resumeet/
+- **Live app (no AI):** https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/
+- **Live app with AI (testing, password-protected):** https://resumeet-b23g.onrender.com. Ask the team for the password.
 
 ## Start here
 
@@ -48,6 +49,10 @@ Clone this repo into your cube or onto your laptop, start your agent (Pi, Claude
 | [`TEST_LOG.md`](./TEST_LOG.md) | Baseline, five checks, testers, fixes | Yes |
 | [`AGENTS.md`](./AGENTS.md) | The rules your agent reads first | |
 | [`.env.example`](./.env.example) | Where API keys go. Your real `.env` stays off GitHub. | |
+| [`docs/app-redesign/`](./docs/app-redesign/) | The app as published (GitHub Pages and Render) | |
+| [`Resumeet_upload/`](./Resumeet_upload/) | Working copy of the app, `scoring_rules.py`, and the AI server (`server/`) | |
+| [`app.py`](./app.py) | AI job search and rewrites, runnable on its own | |
+| [`render.yaml`](./render.yaml) | Render settings for the AI server (no secrets) | |
 
 The [Final Project brief](https://www.icerynk.com/c/fa26-tech-ub-41-7w2-001/content/final-project-ai-product-and-demo) in Icerynk has the rubric and the submission box.
 
@@ -62,9 +67,23 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Running it
 
-The live link works without AI: it scores jobs with the team's rules and shows our list of real NYC jobs.
+There are two live links:
 
-To turn on the AI features, run the app on your laptop:
+- **GitHub Pages** (no AI): scores jobs with the team's rules and shows our list of real NYC jobs.
+- **Render** (with AI, password-protected while we test): https://resumeet-b23g.onrender.com. See "AI on the live link" below.
+
+The match score never comes from the AI on either link.
+
+**On your laptop, with all the AI (the same server Render runs):**
+
+```bash
+set -a; source .env; set +a
+python3 Resumeet_upload/server/resumeet_server.py
+```
+
+Then open http://127.0.0.1:8770/app-redesign/. It needs only Python's standard library, and `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`. Leave `SITE_PASSWORD` out of `.env` on your laptop.
+
+**Or Anthony's `app.py` on its own** (job search and rewrites only):
 
 1. Get an OpenRouter key at https://openrouter.ai/keys. Give it a credit limit, like $2–5.
 2. In this folder, copy `.env.example` to `.env` and put your key after `OPENROUTER_API_KEY=`. Never commit `.env`.
@@ -90,10 +109,14 @@ Settings in `.env`, all optional: `OPENROUTER_MODEL` for the job search and `OPE
 
 The key can't live in a web page, so one server on Render's free plan holds it: `Resumeet_upload/server/resumeet_server.py`. It serves the same pages as GitHub Pages (`docs/`) and all the AI: résumé suggestions on the Work on it page, plus the AI job search and bullet rewrites from `app.py` (it reuses `app.py`'s job boards and prompts, but sends their AI calls through its own key handling and caps). `render.yaml` has every setting except the secrets.
 
+It's live at https://resumeet-b23g.onrender.com (since Dec 7). To set it up again from scratch:
+
 1. Sign in at https://render.com with GitHub, and give Render access to this repo only.
-2. Choose **New → Blueprint** and pick this repo.
-3. Render asks for three values; type them there and nowhere else: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (e.g. `anthropic/claude-haiku-5.5`) and `SITE_PASSWORD` (a password for testing).
-4. Click **Apply**. After 2–5 minutes the app is live at the address Render shows.
+2. Open https://dashboard.render.com/select-repo?type=blueprint (or **+ New → Blueprint**; not Web Service or Static Site, which skip `render.yaml`) and click **Connect** next to this repo.
+3. Name it `resumeet`, branch `main`. Render asks for three values; type them there and nowhere else: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (e.g. `anthropic/claude-haiku-5.5`) and `SITE_PASSWORD` (a password for testing).
+4. Click **Deploy Blueprint**. After 2–5 minutes the app is live at the address Render shows.
+
+Every push to `main` redeploys it.
 
 While `SITE_PASSWORD` is set, the browser asks for it before showing anything, so only people you give it to can use the site. Delete it in Render (Environment) to open the site to everyone.
 

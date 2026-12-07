@@ -93,8 +93,9 @@ The key never reaches the browser, the page or GitHub.
    - `OPENROUTER_API_KEY`: your key;
    - `OPENROUTER_MODEL`: e.g. `anthropic/claude-haiku-5.5`;
    - `SITE_PASSWORD`: a password you make up for testing.
-5. Click **Apply**. After 2–5 minutes the app is live at
-   `https://resumeet-xxxx.onrender.com` (the AI included).
+5. Click **Deploy Blueprint**. After 2–5 minutes the app is live at
+   `https://resumeet-xxxx.onrender.com` (the AI included). Ours is
+   https://resumeet-b23g.onrender.com.
 
 **Password lock for testing.** While `SITE_PASSWORD` is set, the browser asks
 for it before showing anything (any username works). Share it only with your

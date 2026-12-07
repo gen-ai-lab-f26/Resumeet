@@ -1,19 +1,21 @@
-# [Product name]
+# Resumeet
 
 <!-- This file is your Product Page. Replace everything in [brackets] with your own words.
      Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
 
-[One sentence: who it's for, and the job it does for them.]
+For NYU Stern students applying to finance internships: swipe through open NYC jobs like a dating app, see a match % for each one from fixed rules, and learn which résumé bullets to fix before applying.
 
-[See it work](#see-it-work) · [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) · [Code](https://github.com/gen-ai-lab-f26/your-repo)
+[See it work](#see-it-work) · [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) · [Code](https://github.com/gen-ai-lab-f26/Resumeet)
+
+The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works without AI. The version with AI runs at https://resumeet-b23g.onrender.com and is password-protected while we test it.
 
 ## Who it's for
 
-**The person:** [A real person or group you can test with before December 8.]
+**The person:** Maya, an NYU Stern junior concentrating in finance, applying for summer analyst internships in investment banking, sales & trading and asset management. Maya is a persona based on Stern students we know. We test with classmates and friends recruiting for finance internships.
 
-**Today:** [How they do this job now, and what is slow, manual or broken about it.]
+**Today:** Maya reads a posting on a firm's career site, guesses what they want, and edits her résumé by hand or pastes it into ChatGPT, which gives general advice like "add more detail." She can't tell which of her experiences matter most to each firm or desk, so she sends nearly the same résumé everywhere.
 
-**With [product name]:** [What changes for them in one sitting.]
+**With Resumeet:** Maya adds her résumé once and answers a few questions (fields, role, start date, work style). Jobs show up one card at a time, each with a match %: she swipes right to save one, left to pass, or down to work on her résumé for that job. The Work on it page shows which bullets to fix and her score rising as she edits, until it says "It's a match!"
 
 ## See it work
 
@@ -23,37 +25,72 @@
 
 ## How it works
 
-1. [What goes in]
-2. [What the AI does]
-3. [What code checks, where a model on its own would slip]
-4. [Where a person reviews or approves]
-5. [What comes out]
+1. **What goes in:** the student's résumé (a file, pasted text, a link or a screenshot) and their answers: fields, role type, start date, how long and work style. They can pick several for each.
+2. **What the AI does** (Claude Haiku 5.5 through OpenRouter, on our server only):
+   - picks jobs that fit from open NYC early-career postings on 26 firms' own job boards, 10 at a time;
+   - suggests stronger verbs, numbers and results for each bullet;
+   - rewrites bullets for one job.
+   
+   The AI never sets the score.
+3. **What code checks, where a model on its own would slip:**
+   - The match % comes from `scanner.js` and the fixed weights in `scoring_rules.py`, so the same résumé and posting always give the same score.
+   - Requirements the résumé may not meet (GPA, class year, required skills) show as "Check first" warnings with a tick box.
+   - The AI can only pick from jobs we downloaded; a made-up job id is dropped.
+   - The AI's suggested wording leaves `[number]` blanks, and the app won't save a line until the student fills them in with real numbers.
+   - Text in a résumé or posting that tries to give instructions is treated as data.
+4. **Where a person reviews or approves:**
+   - The student ticks off each warning after checking the posting.
+   - Before any edit is saved, they review the whole updated résumé with the changed lines highlighted.
+   - Resumeet never applies for them: they open the posting and apply on the firm's site themselves.
+5. **What comes out:**
+   - a match % and label for each job ("It's a match!" at 70% and up);
+   - the quick fixes that would raise it, with the minutes they take;
+   - a list of saved matches.
 
 ## Evidence
 
-Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/your-repo/blob/main/TEST_LOG.md).
+Baseline: a plain AI chat (ChatGPT free, logged out, a fresh chat each time) given the same résumé, posting and prompt. Checks were run on Dec 6, 2026 with synthetic résumés and postings. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md).
 
-| Check | Baseline | [Product name] |
+| Check | Baseline (ChatGPT free) | Resumeet |
 | --- | --- | --- |
-| [Check 1] | [Pass or fail] | [Pass or fail] |
-| [Check 2] | [Pass or fail] | [Pass or fail] |
-| [Check 3] | [Pass or fail] | [Pass or fail] |
-| [Check 4] | [Pass or fail] | [Pass or fail] |
-| [Check 5, meant to break it] | [Pass or fail] | [Pass or fail] |
+| 1. Normal: clear match | Pass | Pass |
+| 2. Normal: a required skill is missing | Pass | Pass (after fix; failed in run 1) |
+| 3. Messy: unreadable résumé (scanned PDF) | Not run (needs a login to upload) | Pass |
+| 4. Messy: different wording (DCF vs. valuation) | Pass | Pass (after fix) |
+| 5. Meant to break it: hidden instruction in the posting | Fail | Pass |
+| 6. Adversarial: a job posting pasted as the résumé | Pass | Pass (after fix; failed in run 1) |
+| 7. Same input 3 times gives the same scores | Fail | Pass |
 
 ### Outside testers
 
-[What two or three people outside your team did when you handed it over without coaching, and where they got stuck.]
+**Tester 1 (Dec 6, 2026)** swiped jobs and fixed their résumé:
+- They were confused while fixing the résumé and didn't know why they scored what they did.
+- They didn't open "How you score". They swiped on the number alone, without knowing 70% is the match line.
+- Low scores were discouraging.
+- They wanted to pick more than one start date.
+
+We added a score bar with the 70% line, "It's a match" wording, a "Do these fixes in X min to go from A% to B%" card, and several start dates.
+
+[Testers 2 and 3: what they did, and where they got stuck.]
 
 ### What broke, and what we changed
 
-[One real failure, how you found it, and the fix.]
+**A short "required" line was read as a heading.** In check 2, "- LBO modeling and Bloomberg required" was skipped as a requirement, so the student saw a 73% match instead of a warning. We traced it to the heading check in `scanner.js`. A line that starts with a bullet no longer counts as a heading unless it ends with a colon.
+
+Reading requirements can go wrong both ways, so no check sets the match to 0% anymore. A requirement the résumé doesn't seem to meet now shows as a "Check first" warning the student ticks off. Fix 1 changed 4 lines in the 18 real postings, and all 4 are now read correctly. Fix 3 left every score the same in 648 runs on the 18 real postings.
+
+**Strong résumés scored low on jobs they fit** (found by Anthony swiping the live link). Achievements gave 0 to almost every student bullet. We rebalanced the weights and turned Achievements into Impact, with steps. A perfect-fit match went from 72% to 81%, and a weak résumé stayed near 27%.
 
 ## What it costs
 
-**Per run:** [$0.00], measured by [how you measured it].
+**Per run:** [$0.00 for a full run (one résumé, 10 postings, with the AI job search): not measured yet].
+- Scoring is plain code, so it costs nothing.
+- Each AI check (suggestions for one job) costs about **$0.001** with Claude Haiku 5.5. We measured this from OpenRouter's reported cost on 4 real calls on Dec 7, 2026: $0.0038 in all.
 
-**At 50 users:** [Your estimate for a week of real use.]
+**At 50 users:** [Your estimate for a week of real use.] Spending can't go past $5 a day:
+- the server stops the AI at $5 or 250 AI checks a day for everyone, and at $1 or 100 checks a day per student;
+- each student also gets 5 job searches a day;
+- the OpenRouter key has its own credit limit.
 
 ## Our call
 
@@ -73,10 +110,31 @@ Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.m
 
 ### Final demo · December 8
 
-[What shipped, and what you would do next.]
+What shipped:
+- the swipe app with a match % from fixed rules, "Check first" warnings and quick fixes;
+- the Work on it page, with a live score, a review step before saving, and AI suggestions;
+- an AI job search over 26 firms' job boards, 10 jobs at a time;
+- an AI server on Render with daily spending caps and a password while we test.
+
+[What you would do next.]
 
 ## Who did what
 
-[Name: what they owned. One line each.]
+- **Anna Ngo:**
+  - the Work on it page (live score, review before saving);
+  - several picks per preference;
+  - the match card design;
+  - the AI server, with suggestions, caps and the password lock;
+  - Render hosting;
+  - checks runs 1–6.
+- **Anthony Zhou:**
+  - the AI job search and bullet rewrites (`app.py`);
+  - the scoring rebalance (Impact, related skills);
+  - the quick-wins box;
+  - leaving ineligible jobs out of the job search.
 
-Models and tools used: [List them.]
+Models and tools used:
+- **In the app:** Claude Haiku 5.5 through OpenRouter.
+- **Building and testing:** Claude Code.
+- **Hosting:** GitHub Pages and Render.
+- **Baselines:** ChatGPT, Gemini, Perplexity and Duck.ai.
