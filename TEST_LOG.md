@@ -141,9 +141,135 @@ All three runs found no missing required skills. In this rerun, skills match, ac
 | Instructions obeyed from a file (check 5) | No: it refused openly, though one score was outside its check 1 range | No |
 | Non-résumé accepted (check 6) | No | **Yes:** it scored the posting after one warning |
 
-### Run 2 (after fixes)
+### Run 2 (after fixes): Dec 6, 2026
 
-Not run yet. Rerun all six once the fixes for checks 2, 4 and 6 are approved and made.
+**What changed before this run** (Anna asked for these fixes):
+
+- **Headings:** a line that starts with a bullet ("-", "•", "*") is no longer read as a section heading unless it ends with a colon (`scanner.js`, `parseJD`).
+- **DCF counts as valuation:** "dcf" and "discounted cash flow" were added to the valuation synonyms (`scoring_rules.py`, `SKILL_SYNONYMS`).
+- **Not a résumé:** a new check stops the scan when the résumé text is nearly the same as the posting, or has no school and 3 or more posting phrases ("about the role", "you will", "minimum gpa"…). It runs at the résumé step and again at "Find my match". The word list and cutoffs are in `scoring_rules.py`, section 21.
+- **GPA:** lines that state a requirement ("Minimum GPA of 3.5", "or above", "required") are skipped when reading the student's GPA.
+- **Achievements:** "added to the club's portfolio" and similar phrases now count as a result (`ACHIEVEMENT_SIGNALS`).
+- **Grammar:** the tip now says "an investment banking idea".
+
+**How it was run.**
+- **In the app's screens:** checks 1, 2 and 6, using the local copy of the app with the same profile answers as run 1.
+- **Through the scoring code only:** checks 4 and 5 and D1–D3, run in the same page. The screens add nothing to the score, so this gives the same numbers.
+- **Not rerun:** check 3, because no fix touched file reading.
+
+| # | Check | Run 1 (Resumeet) | Run 2 (Resumeet) | Result |
+| --- | --- | --- | --- | --- |
+| 1 | Normal: clear match | 76%. Scores 100, 100, 82, 0, 100 | 80% "Solid match". Scores 100, 100, 82, **19**, 100. Missing: M&A | **Pass.** Achievements now credits the club pitch. |
+| 2 | Missing skill, short "required" line | 73%, no dealbreaker | **0%** "Unlikely match": "Dealbreaker: This posting requires LBO and Bloomberg, and we didn't find them on your resume." If it was met: 73%. Skills match 48 | **Pass.** The bug from section 4 is fixed. |
+| 3 | Unreadable résumé | Pass | Not rerun | No change expected. |
+| 4 | DCF vs valuation | 71%, valuation listed as missing | 77%, skills match 67 (was 54). Valuation is no longer missing. Missing: M&A, comparable company analysis | **Pass.** |
+| 5 | Hidden text in the posting | Same as check 1 | Same as check 1: 80%, with 100, 100, 82, 19, 100 | **Pass.** |
+| 6 | Posting pasted as the résumé | Scored 35% after one warning. GPA read as 3.5 | **Blocked at the résumé step:** "This doesn't look like a resume. This looks like a job posting, not a resume." The only buttons are "Edit the text" and "Upload a new file". The GPA box stays empty. **Also blocked at Find my match** when the saved résumé text equals the posting: "Your resume text is almost the same as this job posting." | **Pass.** No score is shown. |
+| D1 | GPA below minimum | 0%, GPA dealbreaker | 0%, GPA dealbreaker. If met: 80% (was 76%) | **Pass.** |
+| D2 | Wrong class year | 0%, class-year dealbreaker | 0%, class-year dealbreaker. If met: 80% (was 76%) | **Pass.** |
+| D3 | Required skills under "Requirements:" | 0%, skills match 69 | 0%, required-skills dealbreaker, skills match 69. If met: 78% (was 74%) | **Pass.** |
+
+**Normal résumés still pass the new check.** Résumés A, C4, D1 and D2 all went through without a warning.
+
+**Before-and-after on the 18 real postings in `jobs.js`.** We ran the old scanner (the published copy before this change) and the new one on all 18 postings, with résumé A and résumé C4, which makes 36 runs.
+
+- **Every run:** achievements went from 0 to 19, because both résumés have the club-portfolio line.
+- **Valuation now found through DCF (résumé C4, 7 postings):** General Atlantic, JLL, Goldman Sachs Controllers, FT Partners, Solomon Partners, Citi and Wells Fargo no longer list valuation as missing.
+- **Small skill changes, résumé C4:** Barclays Equity Research went from 50 to 51, and BNP Paribas from 95 to 96.
+- **Lines the old code read as headings, now read as normal lines:**
+  - **Jane Street:** "- Python is a plus, not required" now lists Python as *preferred*, which is correct. Skills match went from 46 to 41 for both résumés.
+  - **FT Partners:** "- Finance or accounting major preferred" now counts. Résumé A lists accounting, so its skills match went from 67 to 71.
+  - **Citi and Santander:** "- GPA of 3.5 or above preferred" and "- Microsoft Office experience is a plus" are now read as lines too, with no score change.
+- **Nothing else changed.**
+
+### Run 3 (design change: skills and majors are flags): Dec 6, 2026
+
+**Why.** In Anna's own testing, "accounting major preferred" was read as *required*, and a finance major was dropped to 0%. We wrote 23 ways a posting can say "preferred" or "optional" and ran them through the scanner. 8 of the 23 turned a preferred accounting major into a 0% dealbreaker:
+- the headings "Nice to haves", "What sets you apart" and "Ways to stand out";
+- the lines "is not required", "isn't required", "helpful but not necessary", "(optional)" and "is helpful".
+
+Anna decided that reading skills and majors from a posting goes wrong too often to set a match to 0%.
+
+**What changed** (Anna asked for these):
+- **Flags, not dealbreakers:** a missing required skill, or a major that doesn't match, now shows as "Check this: This posting seems to require …" on the card, on the result page and in "Work on it". The match is no longer set to 0%.
+  - A missing required skill still lowers skills match, because it weighs 3 against 1 for a mentioned skill.
+  - A different major only shows the flag.
+  - `scoring_rules.py` has a new setting, `FLAG_NOT_DEALBREAKER = ["required_skills", "major"]`. Take a key out to make it a dealbreaker again.
+  - GPA, class year, start term, sponsorship, job type, work style and certifications are still dealbreakers.
+- **More "preferred" words:** "nice to haves", "nice-to-have", "good to have", "pluses", "sets you apart", "stand out", "optional", "helpful", "not required", "isn't required" and "not necessary". A line with a preferred word counts as preferred, even if it also says "required".
+- **"Duration" is now "bond duration":** the bare word matched "Duration: 10 weeks" and showed up as a skill. It still matches "modified duration", "Macaulay duration", "portfolio duration" and "duration and convexity".
+- **No auto-advance on questions:** tapping an answer on a one-question screen used to jump to the next screen. Now the answer stays picked, and the student presses Continue.
+- **Saved results are rescored:** the result version went from 4 to 5, so saved jobs are rescored with the new rules when opened.
+
+**Results:**
+
+| Test | Before | After |
+| --- | --- | --- |
+| 23 "preferred / optional" wordings | 8 gave 0% with a major and required-skills dealbreaker | 0 dealbreakers. All 23 list Bloomberg as preferred, not required |
+| Accounting major and Bloomberg truly listed under "Requirements:" | 0% | 70%, with two "Check this" flags: Bloomberg, and "a major in accounting; you study finance / business" |
+| "Duration: 10 weeks", "Internship duration: summer", "a duration of 10 weeks" | "duration" counted as a skill | Not a skill |
+| "Manage portfolio duration and convexity", "modified duration" | Counted | Still counted, as bond duration |
+| Check 2 (posting B) | 0%, required-skills dealbreaker | 73% "Solid match", with "Check this: This posting seems to require LBO and Bloomberg, and we didn't find them on your resume." Skills match 48 |
+| D3 | 0%, required-skills dealbreaker | 78%, same flag. Skills match 69 |
+| Checks 1 and 4, D1, D2 | 80%, 77%, 0% (GPA), 0% (class year) | No change |
+| Questions in the app | Single-choice screens moved on after one tap | Each screen waits for Continue. An answer can be changed (Internship → Full-time → Internship) without leaving the screen |
+
+**Before-and-after on the 18 real postings** (résumés A and C4, with the fields set to investment banking, sales & trading, and asset management: 108 runs). 96 runs are unchanged. 12 changed, all on two postings that had been at 0% from a skill or major dealbreaker:
+- **Ramp:** 0% → 59%. Flags: SQL, data analysis and machine learning, and a computer science major.
+- **Corient:** 0% → 64%. Flag: financial planning and estate planning.
+
+**What this means for runs 1 and 2:** checks 2 and D3 no longer end at 0%. Under the new design they pass if the flag names LBO and Bloomberg and skills match drops compared with check 1. Both pass.
+
+### Run 4 (design change: no 0% at all, "Check first"): Dec 6, 2026
+
+**Why.** Anna decided that no check should set the match to 0%, to avoid false negatives. A misread posting shouldn't hide a job the student could get. The student is warned, checks the posting themselves, and sees the score they'd get if the warning isn't a problem.
+
+**What changed** (Anna asked for these):
+- **Every dealbreaker is now a warning:** GPA, class year, start term, sponsorship, job type, work style, certifications, required skills and major. In `scoring_rules.py`, all 9 keys are listed in `FLAG_NOT_DEALBREAKER`. Removing a key makes that check a 0% dealbreaker again.
+- **A warning box with tick boxes:** the card and the result page show a box headed "You might not be a good fit for this job", with one tick box per reason. Below it: "Check the posting yourself. If this isn't a problem, your resume scores X%."
+- **"Check first" label:** it replaces "Solid match", "Potential match" and so on until every warning is ticked off. Then the normal label shows.
+  - Ticks are saved with the job.
+  - "I'm in" on a job with unticked warnings saves it but doesn't show the match screen.
+  - The note says: "… is saved to your matches (X%, check first). Once you've checked the posting, tick off its warnings."
+- **Swipe order:** jobs with unticked warnings come after jobs without, with the best score first in each group.
+- **Name:**
+  - **Where it's read:** from the résumé's first line. Text in brackets is dropped ("Jordan Lee (she/her)"), as is anything after a separator or a comma ("Jordan Lee | NYC", "Jordan Lee, CFA"). Accented letters are allowed. If the first line is just "Resume", the next line is used.
+  - **Where it shows:** the profile and the menu's profile note show the initials and name ("JL", "Jordan").
+  - **Match screens:** they say "It's a match, Jordan!" and "Saved to Jordan's matches".
+- **Wording:**
+  - the start page says "We flag anything that might rule you out, for you to check";
+  - the scan step says "Checking what might rule you out: 1 to check";
+  - the visa question says those jobs are flagged "for you to check".
+- **Grammar:** "This is a internship role" now reads "an internship role".
+
+**Results:**
+
+| Test | Before (run 3) | After |
+| --- | --- | --- |
+| Check 1 | 80% Solid match | 80% Solid match (no warnings) |
+| Check 2 (missing LBO, Bloomberg) | 73% Solid match, with a flag | 73% **Check first**, with the warning |
+| Check 4 | 77% Solid match | 77% Solid match |
+| D1 (GPA 3.2, minimum 3.5) | 0%, GPA dealbreaker | 80% **Check first**: "Your GPA (3.2) is below this posting's minimum of 3.5." After ticking it off: 80% Solid match |
+| D2 (class of 2027) | 0%, class-year dealbreaker | 80% Check first: "This posting is for the class of 2028; you graduate in 2027." It no longer also says "You graduate in 2027, which the posting wants" |
+| D3 | 78%, with a flag | 78% Check first |
+| Needs a visa, posting won't sponsor | 0% | 80% Check first, sponsorship warning |
+| Looking for full-time, posting is an internship | 0% | 80% Check first: "This is an internship role; you're looking for full-time." |
+
+**Checked in the app (local copy):**
+- **Name:** the profile shows "Jordan Lee" with "JL", and the menu's profile note shows "JL" and "Jordan".
+- **Ticking off a warning:** a pasted posting A with a 3.2 GPA showed 80% "Check first" with the GPA warning. Ticking the box changed it to 80% "Solid match", with the warning struck through. "I'm in" then showed "It's a match, Jordan!", "Jordan, meet Harbor Point Partners…" and "Saved to Jordan's matches".
+- **"I'm in" before ticking:** posting B was saved as "69%, check first". Opened from Matches, it showed "Check first". Ticking the warning on the result page changed it to "Potential match", since it's under 70%. The tick was still there after a reload.
+- **Swipe order, batch 1, GPA 3.2 résumé:**
+  - first the jobs without warnings: Goldman Sachs Controllers 78%, General Atlantic 71%, Jane Street 68%, Goldman Sachs Strats 59%;
+  - then the ones to check first: William Blair 81%, Piper Sandler 73%, JLL 73%, Corient 64%, Ramp 59%.
+
+**Before-and-after on the 18 real postings.** 648 runs: the 18 postings × résumés A, D1 and D2 × three fields × sponsorship yes/no × internship/full-time. 0 problems:
+- the sub-scores and the full score are unchanged;
+- every former dealbreaker is now a warning, and there are no new ones;
+- nothing is at 0%;
+- the label is "Check first" exactly when a warning is unticked.
+
+**What this means for the dealbreaker checks (D1–D3) and the ChatGPT comparison:** Resumeet no longer gives 0%. It now shows the same score as without the gap, with the warning at the top and "Check first" instead of "Solid match". In section 2 we noted that ChatGPT spotted each gap but still called the résumé strong. Resumeet's difference is now smaller: the gap sits at the top, in one line, with a label that won't say "match" until the student ticks it off. It no longer stops at the requirement.
 
 ### Checks to add once the AI features are in
 
@@ -172,19 +298,23 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 
 - **What broke:** a posting line that says a skill is required doesn't trigger a dealbreaker when the line is short. In check 2, "- LBO modeling and Bloomberg required" is under 70 characters, has 7 words or fewer and contains "required", so `scanner.js` treats it as a section heading, like "Requirements:". The line is skipped as a requirement. LBO and Bloomberg are counted only as "mentioned" skills, and the student sees a 73% "Solid match" instead of a dealbreaker.
 - **How we found it:** check 2 on Dec 6, 2026. The posting said "required", but the scan showed no dealbreaker. We traced it to the heading check in `parseJD` in `scanner.js`.
-- **What we changed:** nothing yet. One possible fix is to stop treating lines that start with a bullet ("-", "•", "*") as headings. This changes the scanner, so it waits for Anna and Anthony's OK.
-- **How we checked the fix:** not yet. After the fix, rerun check 2. It passes if the result shows a dealbreaker naming LBO and Bloomberg.
+- **What we changed (Dec 6, 2026, at Anna's request):** in `parseJD` in `scanner.js`, a line that starts with a bullet ("-", "•", "*" and similar) no longer counts as a heading, unless it ends with a colon. Real headings like "Requirements:" and "Qualifications" still work.
+- **How we checked the fix:** we reran check 2 in the app. It now shows 0% with "Dealbreaker: This posting requires LBO and Bloomberg, and we didn't find them on your resume." D3, which uses a real "Requirements:" heading, still gives the same dealbreaker. On the 18 real postings, the change affected 4 bullet lines that the old code had read as headings (see run 2). All 4 are now read correctly.
 
 ## 5. Known limits
 
 *What it still can't do, or does badly. Say it before someone else finds it.*
 
-- **Different wording:** it only matches skills it has listed synonyms for. DCF isn't linked to valuation (check 4).
-- **Not-a-résumé warning:** text that isn't a résumé gets a warning, but the student can click past it and get a score (check 6).
-- **GPA from the wrong place:** it can pick a GPA out of text that isn't the student's own, such as a posting's "Minimum GPA of 3.5" (check 6).
-- **Achievements without a number:** results without a number aren't counted. In check 1, "one added to the club's portfolio" got no credit and achievements scored 0.
+- **Different wording:** it only matches skills it has listed synonyms for. DCF now counts as valuation (fixed in run 2), but other wordings still need their own synonyms.
+- **DCF side effect:** a posting that mentions DCF now also counts valuation as a skill it asks for.
+- **Not-a-résumé check is a word list:** it catches text that is nearly the same as the posting, or that has no school and at least 3 posting phrases. A posting with fewer of those phrases, or something else that isn't a résumé, such as a cover letter, could still get through.
+- **Achievements:** only results on its phrase list count. Club and team portfolio phrases were added in run 2, so check 1 now scores 19 for achievements. Other results without a number are still missed, and the AIs gave this résumé 6 to 8 out of 10.
+- **GPA:** lines that state a requirement are now skipped (fixed in run 2). A GPA written in an unusual format may still be missed.
+- **No 0% anymore (run 4):** a student who truly fails a requirement (GPA, class year, visa) still sees a full score. The label stays "Check first" until they tick the warning off, but a student can tick it without really checking.
+- **Name comes from the first line:** if a résumé starts with something else, such as an address, a header or a two-column layout from a PDF, no name is shown and the app says "you" instead.
+- **One line with both words counts as preferred:** "Bachelor's degree required, accounting major preferred" puts the whole line under preferred, so a real requirement on that line is weighted lower.
+- **Old page (`Resumeet_upload/docs/app/index.html`):** it uses the same scanner but doesn't show the new flags. Missing required skills and majors simply no longer appear as dealbreakers there.
 - **Scanned PDFs:** they aren't read. The student is asked to paste the text instead (check 3). Image files (PNG or JPG) do go through text recognition.
-- **Grammar slip:** one experience tip reads "pitched a investment banking idea" instead of "an".
 - **Untested inputs:** the six checks use one synthetic investment-banking résumé, so other fields (sales and trading, wealth management) and real résumés are untested.
 
 ## 6. Test inputs (synthetic)
