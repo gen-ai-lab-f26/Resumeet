@@ -1293,8 +1293,8 @@
 <!-- Published copy: the scoring files sit next to this page (the working
      copy is Resumeet_upload/docs/app-redesign). ?v= makes browsers fetch
      the new files after an update. -->
-<script src="scoring_rules.js?v=2026-12-06b"></script>
-<script src="scanner.js?v=2026-12-06b"></script>
+<script src="scoring_rules.js?v=2026-12-06d"></script>
+<script src="scanner.js?v=2026-12-06d"></script>
 <script src="jobs.js?v=2026-12-06b"></script>
 <script src="ai_server.js?v=2026-12-06c"></script>
 <script>
@@ -2186,7 +2186,7 @@
       const name = (it) => (it.type === "sector" ? cap(it.label) + " (sector)" : it.label) + KIND[it.kind];
       wellAndMissing(box,
         items.filter((it) => it.found).map((it) => ["ok", name(it)]),
-        items.filter((it) => !it.found).map((it) => ["no", name(it)]),
+        items.filter((it) => !it.found).map((it) => (it.related ? ["half", `${name(it)}: you have ${it.related}, a related skill (half credit)`] : ["no", name(it)])),
         "None of the skills this posting names are on your resume yet.",
         items.length ? "Nothing: every skill the posting names is on your resume." : "This posting doesn't name specific skills.");
       if (sm && sm.bank) {
@@ -2201,7 +2201,7 @@
       const verbNote = (b) => [b.verbTier === "neutral" ? "generic verb" : b.verbTier === "weak" ? "weak opener" : "",
         b.verbRepeat ? `"${b.verbRepeat}" starts ${b.verbUses} bullets` : ""].filter(Boolean).map((x) => ` (${x})`).join("");
       const pick = { action_verbs: (b) => (b.verb === 1 ? "ok" : b.verb > 0 ? "half" : "no"), metrics: (b) => (b.metric ? "ok" : "no"), achievements: (b) => (b.achieve >= 1 ? "ok" : b.achieve > 0 ? "half" : "no") }[key];
-      const WHAT = { action_verbs: "a strong action verb", metrics: "a number or measurable result", achievements: "a clear result or achievement" }[key];
+      const WHAT = { action_verbs: "a strong action verb", metrics: "a number or measurable result", achievements: "a clear result or outcome" }[key];
       const marked = res.bullets.map((b) => [pick(b), strip(b.text) + (key === "action_verbs" ? verbNote(b) : "")]);
       if (!marked.length) return box; // the note above already says no bullets were found
       wellAndMissing(box,
@@ -2285,7 +2285,7 @@
       body.appendChild(el("p", "", "Dealbreakers: none. You meet every must-have we could find."));
     }
 
-    // Step 2: the 5 criteria, each worth an equal share of 100.
+    // Step 2: the 5 criteria, weighted by CRITERIA_WEIGHTS (100 in all).
     const W = RULES.CRITERIA_WEIGHTS;
     const keys = Object.keys(W).filter((k) => res.criteria[k] && res.criteria[k].score !== null);
     const wsum = keys.reduce((n, k) => n + W[k], 0) || 1;
