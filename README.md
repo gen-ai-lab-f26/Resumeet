@@ -85,3 +85,14 @@ What the AI adds:
 - The match score never comes from the AI. Every job is scored by `scanner.js` with the rules in `scoring_rules.py`.
 
 Settings in `.env`, all optional: `OPENROUTER_MODEL` for the job search and `OPENROUTER_REWRITE_MODEL` for the wording fixes (both default to `anthropic/claude-haiku-5.5`, the cheapest; `anthropic/claude-opus-5.5` writes better but costs about 40 times as much), and `AI_BUDGET_PER_PERSON` (default `0.50` dollars). The terminal shows the cost of every AI call.
+
+### AI on the live link (hosted on Render)
+
+The live GitHub Pages app can't hold the key, so `app.py` runs on Render's free plan with the key in Render's hidden settings, and the live app calls it.
+
+1. Sign in at https://render.com and choose **New → Web Service → Public Git Repository**: `https://github.com/gen-ai-lab-f26/Resumeet`.
+2. Language **Python 3**, build command `pip install -r requirements.txt`, start command `python3 app.py`, instance type **Free**.
+3. Under **Environment Variables**, add `HOST` = `0.0.0.0` and `OPENROUTER_API_KEY` = your key. Then **Deploy**. (`render.yaml` has the same settings.)
+4. Put the service's address (like `https://resumeet.onrender.com`) in `docs/app-redesign/ai_server.js` and commit.
+
+Spending guards: $0.50 per person, `AI_DAILY_BUDGET` ($2.00 a day by default) for everyone together, and 6 AI calls a minute per visitor. Render's free plan restarts the app when it sleeps, which resets these counts, so also give your OpenRouter key a credit limit. The free server sleeps after 15 idle minutes; the first visit after that takes up to a minute to wake it, and the page says so.

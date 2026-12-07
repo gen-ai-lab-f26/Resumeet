@@ -1,0 +1,17 @@
+# Render blueprint: runs app.py as a free web service so the live app has AI.
+# The API key is NOT here. Render asks for OPENROUTER_API_KEY when you create
+# the service, and keeps it hidden in its own settings.
+services:
+  - type: web
+    name: resumeet
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 app.py
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: AI_DAILY_BUDGET
+        value: "2.00"

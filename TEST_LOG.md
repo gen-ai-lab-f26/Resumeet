@@ -52,6 +52,9 @@ Run by Anthony's coding agent. **Simulated:** no OpenRouter key was available, s
 | Per-person budget | Pass: with a $0.001 budget, the third search was refused with "You've used your $0.0010 AI budget." |
 | Wrong API key (real OpenRouter, no credits used) | Pass: `python3 app.py --check` prints "OpenRouter rejected the API key." |
 | No key | Pass: `python3 app.py --check` prints how to create a key; the page works without AI. |
+| Live app can call the hosted server (CORS) | Pass: `/api/status` and the POST preflight answer the GitHub Pages address; another site gets no access header. |
+| Rate limit | Pass: the 7th AI request in a minute from one visitor got 429 "Too many AI requests in a minute." |
+| Daily budget | Pass (simulated AI): with a $0.001 daily budget, a third student was refused with "Resumeet's AI is resting for today." |
 | Real model answers | **Not run yet**: needs a real key. |
 
 ## 3. Outside testers (2–3, no coaching)

@@ -48,11 +48,17 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "docs"
 PORT = int(os.getenv("PORT", "8000"))
+HOST = os.getenv("HOST", "127.0.0.1")   # a host like Render sets this to 0.0.0.0
+# Web pages on other sites that may call the AI (the live GitHub Pages app).
+ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "https://gen-ai-lab-f26.github.io").split(",") if o.strip()}
 MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5")          # job search
 REWRITE_MODEL = os.getenv("OPENROUTER_REWRITE_MODEL", MODEL)                   # wording fixes
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 # Most each person (each resume) can spend on AI, in US dollars.
 BUDGET_PER_PERSON = float(os.getenv("AI_BUDGET_PER_PERSON", "0.50"))
+# Most everyone together can spend per day. Matters once the app is public.
+DAILY_BUDGET = float(os.getenv("AI_DAILY_BUDGET", "2.00"))
+MAX_AI_CALLS_PER_MINUTE = 6   # per visitor (IP address), to stop runaway loops
 MAX_JOBS = 20            # most jobs the AI picks per search
 MAX_CANDIDATES = 300     # most job titles we send the AI to choose from
 POOL_TTL = 30 * 60       # re-download the job boards after 30 minutes
@@ -167,9 +173,17 @@ def person_key(body, resume):
     return pid or person_id(resume)
 
 
+_day = {"date": "", "spent": 0.0}
+
 def check_budget(person):
     with _spent_lock:
         spent = _spent.get(person, 0.0)
+        today = time.strftime("%Y-%m-%d")
+        if _day["date"] != today:
+            _day.update(date=today, spent=0.0)
+        day_spent = _day["spent"]
+    if day_spent >= DAILY_BUDGET:
+        raise AIError("Resumeet's AI is resting for today (daily budget reached). The app still works without AI.", 429)
     if spent >= BUDGET_PER_PERSON:
         raise AIError(f"You've used your {money(BUDGET_PER_PERSON)} AI budget. "
                       "The app still works without AI.", 429)
@@ -213,6 +227,7 @@ def ask_json(system, user, max_tokens, person, label, model=None):
     with _spent_lock:
         _spent[person] = _spent.get(person, 0.0) + cost
         spent = _spent[person]
+        _day["spent"] += cost
     print(f"[ai] {label} ({model}): {tin} in + {tout} out tokens, ${cost:.5f} "
           f"(this person: {money(spent)} of {money(BUDGET_PER_PERSON)}), {time.time() - started:.1f}s", flush=True)
 
@@ -418,6 +433,20 @@ def ai_rewrite(body):
 
 # ---------- Web server ----------
 
+_calls = {}
+_calls_lock = threading.Lock()
+
+def too_many_calls(ip):
+    now = time.time()
+    with _calls_lock:
+        recent = [t for t in _calls.get(ip, []) if now - t < 60]
+        if len(recent) >= MAX_AI_CALLS_PER_MINUTE:
+            _calls[ip] = recent
+            return True
+        _calls[ip] = recent + [now]
+        return False
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(DOCS), **kw)
@@ -426,9 +455,30 @@ class Handler(SimpleHTTPRequestHandler):
         if "/api/" in str(args[0] if args else ""):  # only log the AI requests
             super().log_message(fmt, *args)
 
+    def cors(self):
+        """Let the live GitHub Pages app (and a local copy) call the AI from the browser."""
+        origin = (self.headers.get("Origin") or "").rstrip("/")
+        local = re.match(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$", origin)
+        if origin and (origin in ALLOWED_ORIGINS or local):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
+    def do_OPTIONS(self):  # the browser asks first before a cross-site POST
+        self.send_response(204)
+        self.cors()
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
+    def client_ip(self):
+        fwd = self.headers.get("X-Forwarded-For", "")  # set by hosts like Render
+        return fwd.split(",")[0].strip() or self.client_address[0]
+
     def send_json(self, status, payload):
         body = json.dumps(payload).encode()
         self.send_response(status)
+        self.cors()
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
@@ -456,6 +506,8 @@ class Handler(SimpleHTTPRequestHandler):
         routes = {"/api/jobs": ai_jobs, "/api/rewrite": ai_rewrite}
         if self.path not in routes:
             return self.send_json(404, {"error": "Not found"})
+        if too_many_calls(self.client_ip()):
+            return self.send_json(429, {"error": "Too many AI requests in a minute. Wait a moment and try again."})
         try:
             size = int(self.headers.get("Content-Length") or 0)
             if size > 200_000:
@@ -492,9 +544,9 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(check())
     ok, why = ai_ready()
-    print(f"Resumeet is running at http://localhost:{PORT}  (Ctrl+C to stop)")
+    print(f"Resumeet is running at http://localhost:{PORT}  (Ctrl+C to stop)" if HOST == "127.0.0.1" else f"Resumeet is listening on {HOST}:{PORT}")
     print(f"AI: {'on, job search ' + MODEL + ', rewrites ' + REWRITE_MODEL + f', budget {money(BUDGET_PER_PERSON)} per person' if ok else 'off. ' + why}")
     try:
-        ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+        ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
