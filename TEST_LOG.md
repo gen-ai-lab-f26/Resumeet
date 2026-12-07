@@ -17,7 +17,7 @@ Give both tools the same résumé and the same internship posting. Give the chat
 
 Prepare answers to likely follow-up questions in advance, such as "Which role are you applying for?" or "What's your graduation year?". Give each tool the same facts when it asks. Before testing, decide the expected result for each check by hand, using the pass rules in the checks table. For example, list which skills from the posting are in the résumé and which are missing. Use only résumés and postings we're allowed to share, and label any made-up résumé as synthetic.
 
-**How the two tools' scores compare:** Resumeet scores each of the same five categories from 0 to 100, and ChatGPT scores them from 1 to 10. A Resumeet score of 70 equals a ChatGPT score of 7. That is our "strong" line, and it's also our 70% match threshold (the "Solid match" line in `MATCH_TIERS`).
+**How the two tools' scores compare:** Resumeet scores each of the same five categories from 0 to 100, and ChatGPT scores them from 1 to 10. A Resumeet score of 70 equals a ChatGPT score of 7. That is our "strong" line, and it's also our 70% match threshold (the top line in `MATCH_TIERS`, called "Solid match" until run 5 and "It's a match" since).
 
 Record these measures for each tool and check:
 
@@ -275,6 +275,40 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
 
 **What this means for the dealbreaker checks (D1–D3) and the ChatGPT comparison:** Resumeet no longer gives 0%. It now shows the same score as without the gap, with the warning at the top and "Check first" instead of "Solid match". In section 2 we noted that ChatGPT spotted each gap but still called the résumé strong. Resumeet's difference is now smaller: the gap sits at the top, in one line, with a label that won't say "match" until the student ticks it off. It no longer stops at the requirement.
 
+### Run 5 (first outside tester): Dec 6, 2026
+
+**Why.** Anna's first real-user test (section 3) found three problems:
+- the tester didn't know why they scored what they did, or that 70% is the match line;
+- low scores were discouraging;
+- they couldn't pick more than one start date.
+
+**What changed** (Anna asked for these):
+- **Score bar with the 70% line:** every card and the result page show a bar with the score and a mark labeled "Match at 70%". Nothing else: Anna asked to keep it minimal, so there is no extra text under the bar.
+- **"It's a match":** a score of 70% or more is now labeled "It's a match" instead of "Solid match" (`MATCH_TIERS` in `scoring_rules.py`).
+- **Quick fixes under 70%:** right after any warnings, a "Boost your match" card in the match screen's pink-to-purple colors. It shows two circles, the score now and the score after the fixes ("a match!" when it reaches 70%), with a beating heart between them. Under them: "Do these N fixes in X min to go from A% to B%", the fixes as chips ("2 stronger verbs", "2 numbers", "+ Python"), "Only if they're true for you. We never fill in numbers for you." and a "Show me these fixes" button that opens the fix screen. Below the card, "Scroll to see how you score ↓" points to the criteria.
+  - **How the estimate works:** the app tries each fix on a copy of the résumé (a stronger verb, a placeholder number, a placeholder result, or the skill) and rescores it. It picks the fixes that add the most points per minute until the score reaches 70%, the list runs out, or the round would go over 10 minutes. The copies are never saved or shown.
+  - **10-minute cap:** one round of fixes is at most 10 minutes (`FIX_PLAN_MAX_MINUTES` in `scoring_rules.py`, set by Anna).
+  - **Minutes per fix** are in `scoring_rules.py`, section 22 (`FIX_MINUTES`: verb 1, number 2, result 3, skill 1). They are **placeholders for the team to set**, not measured times.
+- **Several start dates:** the start question is now "Start (pick all that work)", with up to 6 picks from Spring 2027 to Summer 2029, plus "Other" to type your own (e.g. "Winter 2028"). A job's start term is flagged only if it matches none of the picks: "This job is for Fall 2028, and you said you could start Summer 2028 or Summer 2029." Typed dates the app can't read, and "As soon as possible", skip the check.
+
+**Checked in the app (local copy):**
+- **Weak résumé** (synthetic: no numbers, "Helped" and "Worked on" openers), batch 1:
+  - Goldman Sachs Controllers: 44%. The boost card showed 44% now, 67% after, "Do these 4 fixes in 6 min to go from 44% to 67%". The button opened the fix screen for that job.
+  - Every card under 70% showed the quick-fix line, after the warning box where there was one (William Blair, Piper Sandler, JLL, Ramp, Corient). The longest round was 8 minutes.
+- **Strong résumé (A):**
+  - Goldman Sachs Controllers: 78%, "It's a match", green bar, no quick-fix line.
+  - Jane Street at 68%: one fix, 1 minute, from 68% to 72%, with the after circle saying "a match!" (+ Python).
+  - The result page shows the same bar.
+- **Start dates:**
+  - several picks plus a typed "Winter 2028" were saved ("3 of 6 picked");
+  - picking Summer 2028 and Summer 2029 gave no warning on 2028 or 2029 summer jobs, and a warning on a Fall 2028 job;
+  - an old saved answer (one date, not a list) still works.
+
+**Before-and-after on the 18 real postings.** 4,320 runs: résumés A, C4, C4 strict, D1 and D2 × the 18 postings × four field choices × six start dates, each as a new list answer and as an old single answer. 0 problems:
+- every score, sub-score, warning and fix is unchanged;
+- 2,560 runs differ only in the new start-date wording ("you said you could start …" instead of "you said you're looking to start …").
+- With Summer 2027 and Summer 2028 both picked, none of the 18 postings were wrongly flagged or missed.
+
 ### Checks to add once the AI features are in
 
 These can't run today because Resumeet has no AI features yet: scoring runs entirely in the browser with no API key. Add them once AI rewrites (the deferred "item 3") or any other AI call is built.
@@ -294,7 +328,7 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 
 | Tester (role, not name) | Date | What they tried | Where they got stuck | What we changed |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| Tester 1 (role not recorded) | Dec 6, 2026 | Swiping jobs and fixing their résumé | Confused while fixing the résumé, and didn't know why they scored what they did. Didn't open "How you score" and swiped on the number alone, without knowing 70% is the match line. Low scores were discouraging. Wanted to pick more than one start date (e.g. Summer 2028 and Summer 2029) or type their own. | Run 5: score bar with the 70% line, "It's a match" instead of "Solid match", "Do these N fixes in X min to go from A% to B%" under 70% (at most 10 minutes), and several start dates plus "Other". |
 | | | | | |
 | | | | | |
 
@@ -325,6 +359,9 @@ These can't run today because Resumeet has no AI features yet: scoring runs enti
 - **One line with both words counts as preferred:** "Bachelor's degree required, accounting major preferred" puts the whole line under preferred, so a real requirement on that line is weighted lower.
 - **Old page (`Resumeet_upload/docs/app/index.html`):** it uses the same scanner but doesn't show the new flags. Missing required skills and majors simply no longer appear as dealbreakers there.
 - **Scanned PDFs:** they aren't read. The student is asked to paste the text instead (check 3). Image files (PNG or JPG) do go through text recognition.
+- **Quick-fix minutes are guesses:** `FIX_MINUTES` in `scoring_rules.py` are placeholders until the team times real students.
+- **Quick fixes don't always reach 70%:** they only use the fixes the app already lists (up to 2 bullets per kind and 4 skills). If those aren't enough, the line says how far they get, e.g. "from 44% to 67%".
+- **The estimate assumes each fix is made in full:** it is tested with a placeholder number and result. A real edit can add fewer points, e.g. a number that isn't a result.
 - **Untested inputs:** the six checks use one synthetic investment-banking résumé, so other fields (sales and trading, wealth management) and real résumés are untested.
 
 ## 6. Test inputs (synthetic)
