@@ -17,6 +17,11 @@ It also runs the team's **AI job search** and **bullet rewrites** from
 prompts, but their AI calls go through this server, so they use the same key
 handling, password lock and caps. Each one counts as one AI check.
 
+The job search shows 10 jobs a round (`AI_JOBS_PER_ROUND`). After swiping
+them, **Find 10 more jobs for me** brings jobs the student hasn't seen; each
+student gets 5 searches a day (`AI_JOB_SEARCHES_PER_DAY`). Change either in
+Render (your service > Environment).
+
 ## Why a server at all
 
 Anything in a web page, including a key, can be read by anyone who opens the

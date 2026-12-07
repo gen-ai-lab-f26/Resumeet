@@ -27,6 +27,8 @@ ANY of these is reached, so the cheapest limit always wins:
   AI_DAILY_MAX_RESUMES   whole app, AI checks per day (default 250)
   AI_PER_USER_DAILY      one student (browser / network), AI checks per day (default 100)
   AI_PER_USER_BUDGET_USD one student (browser / network), dollars per day (default 1.00)
+  AI_JOB_SEARCHES_PER_DAY one student, AI job searches per day (default 5)
+  AI_JOBS_PER_ROUND      jobs shown per round of swiping (default 10)
 Also set a credit limit on the key itself at openrouter.ai (Settings > Keys):
 that limit holds even if this code has a bug.
 """
@@ -84,6 +86,9 @@ DAILY_BUDGET_USD = _num("AI_DAILY_BUDGET_USD", "5.00")
 DAILY_MAX_RESUMES = int(_num("AI_DAILY_MAX_RESUMES", "250"))
 PER_USER_DAILY = int(_num("AI_PER_USER_DAILY", "100"))
 PER_USER_BUDGET_USD = _num("AI_PER_USER_BUDGET_USD", "1.00")
+JOB_SEARCHES_PER_DAY = int(_num("AI_JOB_SEARCHES_PER_DAY", "5"))
+JOBS_PER_ROUND = int(_num("AI_JOBS_PER_ROUND", "10"))
+MAX_SEEN_JOBS = 600  # most job links a page can ask us to skip
 # If OpenRouter doesn't report a cost, count each call as this much (on the high side).
 FALLBACK_COST_USD = _num("AI_FALLBACK_COST_USD", "0.02")
 MAX_OUTPUT_TOKENS = int(_num("AI_MAX_OUTPUT_TOKENS", "4000"))
@@ -171,6 +176,41 @@ def reserve(client_id, ip):
             spent[k] = spent.get(k, 0.0) + FALLBACK_COST_USD  # held until the real cost is known
         _save_usage(u)
         return ""
+
+
+def _searches_used(u, keys):
+    used = u.setdefault("job_searches", {})
+    return max([used.get(k, 0) for k in keys] + [0])
+
+
+def job_searches_left(client_id, ip):
+    with _lock:
+        u = _load_usage()
+        return max(0, JOB_SEARCHES_PER_DAY - _searches_used(u, _user_keys(client_id, ip)))
+
+
+def reserve_job_search(client_id, ip):
+    """Count one AI job search for this student. Returns an error or ''."""
+    with _lock:
+        u = _load_usage()
+        keys = _user_keys(client_id, ip)
+        if _searches_used(u, keys) >= JOB_SEARCHES_PER_DAY:
+            return f"You've used your {JOB_SEARCHES_PER_DAY} job searches for today. They come back tomorrow."
+        used = u.setdefault("job_searches", {})
+        for k in keys:
+            used[k] = used.get(k, 0) + 1
+        _save_usage(u)
+        return ""
+
+
+def refund_job_search(client_id, ip):
+    with _lock:
+        u = _load_usage()
+        used = u.setdefault("job_searches", {})
+        for k in _user_keys(client_id, ip):
+            if used.get(k, 0) > 0:
+                used[k] -= 1
+        _save_usage(u)
 
 
 def refund_user(client_id, ip):
@@ -289,8 +329,17 @@ def team_ask_json(system, user, max_tokens, person, label, model=None):
     return data, cost
 
 
+def _pool_without_seen():
+    """app.py's job pool minus the jobs this student has already been shown."""
+    seen = getattr(_request, "seen", None)
+    jobs = _team_pool()
+    return [j for j in jobs if j.get("url") not in seen] if seen else jobs
+
+
 if team is not None:
     team.ask_json = team_ask_json
+    _team_pool = team.job_pool
+    team.job_pool = _pool_without_seen
 
 
 def _s(v, n=300):
@@ -493,7 +542,7 @@ class Handler(SimpleHTTPRequestHandler):
             on = bool(team is not None and API_KEY and MODEL)
             return self._json(200, {"ai": on, "reason": "" if on else "AI isn't set up on this server.",
                                     "model": MODEL if on else "", "rewriteModel": team.REWRITE_MODEL if on else "",
-                                    "maxJobs": team.MAX_JOBS if team is not None else 20})
+                                    "maxJobs": JOBS_PER_ROUND, "jobSearchesPerDay": JOB_SEARCHES_PER_DAY})
         if self.path.startswith("/api/"):
             return self._json(404, {"error": "Not found."})
         if self.path in ("/", "/index.html"):  # the public link opens the app
@@ -539,16 +588,34 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(429, {"error": "Too many AI requests in a minute. Wait a moment and try again."})
         person = str(data.get("person", ""))
         cid = person if CLIENT_ID_RE.match(person) else ""
-        _request.who = (cid, self._ip())
+        ip = self._ip()
+        searching = path == "/api/jobs"
+        if searching:
+            err = reserve_job_search(cid, ip)
+            if err:
+                return self._json(429, {"error": err, "job_searches_left": 0, **usage_status(cid, ip)})
+            seen = data.get("seen") if isinstance(data.get("seen"), list) else []
+            _request.seen = {str(x)[:500] for x in seen[:MAX_SEEN_JOBS]}
+        _request.who = (cid, ip)
         try:
-            out = (team.ai_jobs if path == "/api/jobs" else team.ai_rewrite)(data)
+            if searching and _request.seen and _team_pool() and not _pool_without_seen():
+                refund_job_search(cid, ip)  # nothing new to search, so this one doesn't count
+                return self._json(200, {"jobs": [], "pool": 0, "none_left": True,
+                                        "job_searches_left": job_searches_left(cid, ip), **usage_status(cid, ip)})
+            out = (team.ai_jobs if searching else team.ai_rewrite)(data)
         except team.AIError as e:
-            return self._json(e.status, {"error": str(e)})
+            if searching:
+                refund_job_search(cid, ip)
+            return self._json(e.status, {"error": str(e), **usage_status(cid, ip)})
         except Exception:
+            if searching:
+                refund_job_search(cid, ip)
             return self._json(500, {"error": "Something went wrong on our side. Try again."})
         finally:
             _request.who = ("", "unknown")
-        return self._json(200, {**out, **usage_status(cid, self._ip())})
+            _request.seen = None
+        extra = {"job_searches_left": job_searches_left(cid, ip)} if searching else {}
+        return self._json(200, {**out, **extra, **usage_status(cid, ip)})
 
     def _suggest(self, data):
         if not (API_KEY and MODEL):
@@ -581,7 +648,8 @@ def main():
     print(f"Resumeet on http://{HOST}:{PORT}/app-redesign/")
     print("AI suggestions:", "on" if API_KEY and MODEL else "off (set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env)")
     print("Password lock:", "on" if SITE_PASSWORD else "off (anyone with the link can use it)")
-    print("AI job search and rewrites:", "on" if team is not None and API_KEY and MODEL else "off")
+    print("AI job search and rewrites:", "on" if team is not None and API_KEY and MODEL else "off",
+          f"({JOBS_PER_ROUND} jobs a round, {JOB_SEARCHES_PER_DAY} searches per student a day)")
     print(f"Caps per day: app ${DAILY_BUDGET_USD:.2f} or {DAILY_MAX_RESUMES} AI checks; "
           f"each student ${PER_USER_BUDGET_USD:.2f} or {PER_USER_DAILY} AI checks")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

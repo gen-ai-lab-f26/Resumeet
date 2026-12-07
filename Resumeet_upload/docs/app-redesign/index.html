@@ -3131,7 +3131,7 @@
   // app.py holds the OpenRouter key; this page never sees it. On GitHub Pages
   // the page calls the hosted app.py named in ai_server.js; with none named,
   // everything below stays off and the app works as before.
-  const AI = { on: false, model: "", maxJobs: 20, pending: false, ready: Promise.resolve() };
+  const AI = { on: false, model: "", maxJobs: 10, searchesLeft: null, pending: false, ready: Promise.resolve() };
   const AI_SERVER = (window.RESUMEET_AI_SERVER || "").trim().replace(/\/+$/, "");
   const AI_API = location.protocol === "file:" ? null
     : /github\.io$/i.test(location.hostname) ? (AI_SERVER ? AI_SERVER + "/api" : null)
@@ -3148,15 +3148,43 @@
     AI.ready = fetch(AI_API + "/status").then((r) => (r.ok ? r.json() : null)).then((s) => {
       if (!s) return;
       if (!s.ai) { console.info("Resumeet AI is off: " + s.reason); return; }
-      Object.assign(AI, { on: true, model: s.model, maxJobs: s.maxJobs || 20 });
+      Object.assign(AI, { on: true, model: s.model, maxJobs: s.maxJobs || 10 });
     }).catch(() => {}).finally(() => { AI.pending = false; });
   }
   async function aiPost(path, body) {
     const r = await fetch(AI_API + path, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...body, person: aiPerson }) });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || "The AI didn't answer.");
+    if (!r.ok) throw Object.assign(new Error(data.error || "The AI didn't answer."), { data });
     return data;
+  }
+  // ---- AI job search, 10 jobs a round ----
+  // Each round shows jobs this student hasn't seen. The AI usually picks more
+  // good jobs than one round shows; the extras wait in aiBuffer, so "Find 10
+  // more" only searches again (one of the day's searches) when they run out.
+  state.aiSeen = [];    // links of every job the AI has sent, so a new search skips them
+  state.aiBuffer = [];  // eligible picks not shown yet
+  state.aiNoneLeft = false;
+  const aiCanSearch = () => AI.on && state.aiJobsTried && !state.aiNoneLeft
+    && (state.aiBuffer.length > 0 || AI.searchesLeft !== 0);
+  async function aiJobRound() {
+    if (state.aiBuffer.length < AI.maxJobs && AI.searchesLeft !== 0 && !state.aiNoneLeft) {
+      const r = readResume();
+      let data;
+      try {
+        data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers,
+          profile: { gradYear: r.gradYear || null, majors: allMajors(r) }, seen: state.aiSeen });
+      } catch (e) {
+        if (e.data && e.data.job_searches_left === 0) AI.searchesLeft = 0;
+        if (!state.aiBuffer.length) throw e;
+        data = {};
+      }
+      if (typeof data.job_searches_left === "number") AI.searchesLeft = data.job_searches_left;
+      if (data.none_left) state.aiNoneLeft = true;
+      (data.jobs || []).forEach((j) => { if (j.url && !state.aiSeen.includes(j.url)) state.aiSeen.push(j.url); });
+      state.aiBuffer.push(...eligibleJobs(data.jobs || [], r));
+    }
+    return state.aiBuffer.splice(0, AI.maxJobs);
   }
   function showDeckLoading(on, title) {
     $("#deckLoading").hidden = !on;
@@ -3549,9 +3577,14 @@
     if (done) {
       const n = state.deck.filter((d) => d.choice === "in").length;
       const more = state.batch + 1 < JOB_BATCHES.length;
-      $("#deckMore").hidden = !more;
+      const aiMore = aiCanSearch();
+      $("#deckMore").hidden = !(more || aiMore);
+      $("#deckMore").textContent = aiMore ? `Find ${AI.maxJobs} more jobs for me` : "Find new jobs for me";
+      const left = !state.aiBuffer.length && AI.searchesLeft !== null ? ` (${AI.searchesLeft} job search${AI.searchesLeft === 1 ? "" : "es"} left today)` : "";
+      const usedUp = AI.on && state.aiJobsTried && AI.searchesLeft === 0 && !state.aiBuffer.length ? "You've used today's AI job searches. " : "";
       $("#deckDoneNote").textContent = (n ? `You saved ${n} from this batch to your matches (the heart note at the top). ` : "")
-        + (more ? "Want more? We'll show you a new batch of open NYC finance jobs." : "That's every job we've checked so far. Paste a posting you found, or check back soon.");
+        + (aiMore ? `Want more? We'll find ${AI.maxJobs} more open NYC jobs that fit your resume and answers${left}.`
+          : usedUp + (more ? "Want more? We'll show you a new batch of open NYC finance jobs." : "That's every job we've checked so far. Paste a posting you found, or check back soon."));
       return;
     }
     if (empty) return;
@@ -4207,10 +4240,7 @@
       go("discover");
       showDeckLoading(true);
       try {
-        const r = readResume();
-        const data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers,
-          profile: { gradYear: r.gradYear || null, majors: allMajors(r) } });
-        const eligible = eligibleJobs(data.jobs || [], r).slice(0, AI.maxJobs);
+        const eligible = await aiJobRound();
         if (eligible.length) {
           JOB_BATCHES.unshift(eligible); // batch 1 = the jobs picked for this resume; our list stays as later batches
           state.swipeDeck = null; state.batch = 0;
@@ -4242,7 +4272,15 @@
   $("#swPass").addEventListener("click", () => swipe("pass"));
   $("#swIn").addEventListener("click", () => swipe("in"));
   $("#swInfo").addEventListener("click", () => openFix(visibleDeck()[0]));
-  $("#deckMore").addEventListener("click", () => {
+  $("#deckMore").addEventListener("click", async () => {
+    if (aiCanSearch()) { // the next 10 AI-picked jobs, before our own lists
+      showDeckLoading(true, `Finding ${AI.maxJobs} more jobs for your resume…`);
+      let next = [];
+      try { next = await aiJobRound(); } catch (e) { showToast(e.message); }
+      showDeckLoading(false);
+      if (next.length) JOB_BATCHES.splice(state.batch + 1, 0, next);
+      else if (state.batch + 1 >= JOB_BATCHES.length) { renderDeck(); return; }
+    }
     buildDeck(state.batch + 1);
     $("#deckSearch").value = "";
     renderDeck();

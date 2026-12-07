@@ -97,6 +97,6 @@ The key can't live in a web page, so one server on Render's free plan holds it: 
 
 While `SITE_PASSWORD` is set, the browser asks for it before showing anything, so only people you give it to can use the site. Delete it in Render (Environment) to open the site to everyone.
 
-Spending caps, each day: each student gets 100 AI checks or $1, and the whole app 250 checks or $5, whichever comes first (every suggestion, job search or rewrite is one check). Also give your OpenRouter key a credit limit. The free server sleeps after 15 idle minutes; the first visit after that takes up to a minute. Details: `Resumeet_upload/server/README.md`.
+Spending caps, each day: each student gets 100 AI checks or $1, and the whole app 250 checks or $5, whichever comes first (every suggestion, job search or rewrite is one check). The AI job search shows 10 jobs at a time; after swiping them, **Find 10 more jobs for me** brings 10 the student hasn't seen. Each student gets 5 searches a day (`AI_JOB_SEARCHES_PER_DAY`, changeable in Render); extra jobs the AI picked are shown first, so a search is only used when they run out. Also give your OpenRouter key a credit limit. The free server sleeps after 15 idle minutes; the first visit after that takes up to a minute. Details: `Resumeet_upload/server/README.md`.
 
 The GitHub Pages link keeps working without AI (`ai_server.js` is empty, so the AI stays off there).

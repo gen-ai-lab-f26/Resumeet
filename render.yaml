@@ -34,6 +34,11 @@ services:
         value: "100"
       - key: AI_PER_USER_BUDGET_USD
         value: "1.00"
+      # AI job search: 10 jobs per round of swiping, 5 searches per student a day.
+      - key: AI_JOBS_PER_ROUND
+        value: "10"
+      - key: AI_JOB_SEARCHES_PER_DAY
+        value: "5"
       # Hosting settings (Render sets PORT itself).
       - key: RESUMEET_DOCS
         value: docs
