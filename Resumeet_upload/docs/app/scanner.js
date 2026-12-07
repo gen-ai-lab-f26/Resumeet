@@ -1024,5 +1024,48 @@
     return { v: 4, final, ifMet, failed, tier, dealbreakers, criteria: out, because, missing, fixes, bullets };
   }
 
-  global.Scanner = { parseResume, parseJD, score, show, entryKey, stem, verbKey };
+  // ---------------------------------------------------------------------------
+  // Quick wins: which bullets to rewrite first, and the score you'd reach.
+  // Only the three resume-strength criteria count here (verbs, numbers,
+  // impact): we can't add skills or experience for a student, but they can
+  // rewrite a bullet with real facts. A fixed bullet is assumed to reach full
+  // credit on each part it misses. Uses the same weighted() and
+  // CRITERIA_WEIGHTS as score(), so the estimate matches a rescore.
+  // ---------------------------------------------------------------------------
+  function quickWins(res, limit) {
+    const R = rules();
+    const bullets = res.bullets || [];
+    if (!bullets.length) return { from: res.ifMet, to: res.ifMet, fixes: [] };
+    const bonus = R.EARLY_SIGNAL_BONUS || 0;
+    const pass = {
+      action_verbs: (b) => b.verb,
+      metrics: (b) => (b.metric ? 1 + (b.metricEarly ? bonus : 0) : 0),
+      achievements: (b) => (b.achieve ? b.achieve + (b.achieveEarly ? bonus : 0) : 0),
+    };
+    const finalWith = (fixed) => {
+      let sum = 0, wsum = 0;
+      for (const [key, w] of Object.entries(R.CRITERIA_WEIGHTS)) {
+        const c = res.criteria[key];
+        if (!c || c.score === null) continue;
+        const sc = pass[key] ? weighted(bullets, (b) => (fixed.has(b) ? Math.max(1, pass[key](b)) : pass[key](b))) : c.score;
+        sum += w * sc; wsum += w;
+      }
+      return wsum ? sum / wsum : 0;
+    };
+    const base = finalWith(new Set());
+    const fixes = bullets.map((b) => {
+      const todo = [];
+      if (b.verb < 1) todo.push(b.verbRepeat ? `a new verb ("${b.verbRepeat}" is used ${b.verbUses}×)` : "a strong verb");
+      if (!b.metric) todo.push("a real number");
+      if (b.achieve < 1) todo.push(b.achieveKind === "outcome" ? "how much it changed" : "what happened because of it");
+      return { bullet: b, text: b.text.replace(/^[•·▪◦●■►\-–*]\s*/, ""), todo, gain: finalWith(new Set([b])) - base };
+    }).filter((f) => f.todo.length && f.gain >= 0.5)
+      .sort((a, b) => b.gain - a.gain)
+      .slice(0, limit);
+    const to = Math.round(finalWith(new Set(fixes.map((f) => f.bullet))));
+    const tier = R.MATCH_TIERS.find(([min]) => to >= min)[1];
+    return { from: res.ifMet, to: Math.max(res.ifMet, to), tier, fixes: fixes.map(({ text, todo, gain }) => ({ text, todo, points: Math.max(1, Math.round(gain)) })) };
+  }
+
+  global.Scanner = { parseResume, parseJD, score, quickWins, show, entryKey, stem, verbKey };
 })(typeof window !== "undefined" ? window : globalThis);
