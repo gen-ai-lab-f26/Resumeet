@@ -806,6 +806,21 @@
     font-size: 14px; padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
   .back-deck { display: inline-block; margin: 0 0 8px; }
 
+  /* ===== Quick wins: the fastest way up, shown before the criteria ===== */
+  .qw { margin: 14px 0 4px; padding: 14px 16px 12px; border-radius: 16px; background: #fff6f8; border: 1px solid var(--line); }
+  .qw-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qw-head b { font-size: 18px; }
+  .qw-head .up { color: var(--solid); }
+  .qw-head small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .qw > p { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+  .qw ol { margin: 0; padding: 0; list-style: none; counter-reset: qw; }
+  .qw li { counter-increment: qw; display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; user-select: text; }
+  .qw li::before { content: counter(qw); font-weight: 700; color: var(--accent); }
+  .qw li q { display: block; color: var(--ink); quotes: "\201C" "\201D"; }
+  .qw li span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .qw li em { font-style: normal; font-weight: 700; color: var(--solid); white-space: nowrap; }
+  .qw .btn { margin-top: 8px; }
+
   /* ===== Demo round 2: criteria dropdowns, fix screen, quick match ===== */
   .jc-note { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
   .jc-c { border-top: 1px solid var(--line); }
@@ -1294,7 +1309,7 @@
      copy is Resumeet_upload/docs/app-redesign). ?v= makes browsers fetch
      the new files after an update. -->
 <script src="scoring_rules.js?v=2026-12-06d"></script>
-<script src="scanner.js?v=2026-12-06e"></script>
+<script src="scanner.js?v=2026-12-06g"></script>
 <script src="jobs.js?v=2026-12-06b"></script>
 <script src="ai_server.js?v=2026-12-06c"></script>
 <script>
@@ -2894,6 +2909,38 @@
       [d.job.company, d.job.title, d.job.field, d.job.location, d.job.type].join(" ").toLowerCase().includes(q)));
   };
 
+  function quickWinsBox(item) {
+    const res = item.result;
+    const solidAt = RULES.MATCH_TIERS[0][0];
+    if (res.failed || res.final >= solidAt) return null;
+    const far = res.tier === RULES.MATCH_TIERS[RULES.MATCH_TIERS.length - 1][1];
+    const q = Scanner.quickWins(res, far ? 10 : 5);
+    if (!q.fixes.length || q.to <= q.from) return null;
+    const box = el("div", "qw");
+    const head = el("div", "qw-head");
+    const big = el("b");
+    big.append(`Get from ${q.from}% to `, el("span", "up", `${q.to}%`));
+    head.append(big, el("small", "", q.tier === res.tier ? `Still a ${q.tier.toLowerCase()}, but closer` : `${res.tier} → ${q.tier}`));
+    box.appendChild(head);
+    const n = q.fixes.length;
+    box.appendChild(el("p", "", `Rewrite ${n === 1 ? "this bullet" : `these ${n} bullets`} using real facts. Never add a number that isn't true.`));
+    const ol = el("ol");
+    q.fixes.forEach((f) => {
+      const li = el("li");
+      const mid = el("div");
+      const todo = f.todo.length > 1 ? f.todo.slice(0, -1).join(", ") + " and " + f.todo[f.todo.length - 1] : f.todo[0];
+      mid.append(el("q", "", f.text.length > 90 ? f.text.slice(0, 87) + "…" : f.text), el("span", "", "Add " + todo));
+      li.append(mid, el("em", "", `+${f.points}`));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    const go = el("button", "btn small", "Fix my resume ↓");
+    go.type = "button";
+    go.addEventListener("click", () => openFix(item));
+    box.appendChild(go);
+    return box;
+  }
+
   function cardFor(item) {
     const { job, result, jd } = item;
     const card = el("article", "jobcard");
@@ -2922,6 +2969,12 @@
       item.facts.forEach(([k, v]) => { const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); facts.appendChild(d); });
       card.appendChild(facts);
     }
+
+    // Quick wins first, when the job isn't a solid match yet and no
+    // dealbreaker is in the way: the bullets to rewrite and the score that
+    // gets you to. More of them when the job is far off.
+    const qw = quickWinsBox(item);
+    if (qw) card.appendChild(qw);
 
     // How you score: the 5 criteria, each a dropdown with how it was scored.
     card.appendChild(el("p", "jc-sub", "How you score"));
