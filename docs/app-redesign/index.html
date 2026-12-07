@@ -863,8 +863,6 @@
   .deck-loading .spin { width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .deck-loading .spin { animation: none; } }
-  .jc-why { font-size: 13px; background: var(--card); border: 1.5px dashed var(--line); border-radius: 10px; padding: 7px 10px; margin: 6px 0 10px; }
-  .jc-why b { color: var(--accent); }
   .ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
   .ai-bar .hint { margin: 0; }
   .ai-suggest { margin-top: 8px; background: #fff; border: 1.5px dashed var(--accent); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
@@ -1120,8 +1118,8 @@
       </label>
       <div class="deck-loading" id="deckLoading" hidden role="status">
         <div class="spin" aria-hidden="true"></div>
-        <b>Reading your resume and searching live NYC job boards…</b>
-        <p class="hint" style="margin:6px 0 0">The AI picks up to 20 open jobs for you. This takes about 15 seconds.</p>
+        <b>Finding jobs for your resume…</b>
+        <p class="hint" style="margin:6px 0 0">This takes a few seconds.</p>
       </div>
       <div class="deck" id="deck" aria-live="polite"></div>
       <div class="deck-actions" id="deckActions">
@@ -2798,7 +2796,6 @@
       if (!s) return;
       if (!s.ai) { console.info("Resumeet AI is off: " + s.reason); return; }
       Object.assign(AI, { on: true, model: s.model, maxJobs: s.maxJobs || 20 });
-      $("#swipePromptSub").textContent = `The AI picks up to ${AI.maxJobs} open NYC jobs for your resume.`;
     }).catch(() => {}).finally(() => { AI.pending = false; });
   }
   async function aiPost(path, body) {
@@ -2810,7 +2807,7 @@
   }
   function showDeckLoading(on, title) {
     $("#deckLoading").hidden = !on;
-    $("#deckLoading b").textContent = title || "Reading your resume and searching live NYC job boards…";
+    $("#deckLoading b").textContent = title || "Finding jobs for your resume…";
     ["#deck", "#deckActions", "#deckKeys", "#deckDone", "#deckEmpty", "#deckSearchWrap"].forEach((s) => { if (on) $(s).hidden = true; });
     if (on) $("#discCount").textContent = "";
   }
@@ -2918,7 +2915,6 @@
     card.appendChild(el("h2", "", job.title));
 
     if (job.field && (state.answers.fields || []).includes(job.field)) card.appendChild(el("span", "jc-flag", "♥ In your fields"));
-    if (job.why) { const w = el("p", "jc-why"); w.append(el("b", "", "Why the AI picked it: "), document.createTextNode(job.why)); card.appendChild(w); }
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag deal", "Dealbreaker: " + d.reason)));
 
     if (item.facts.length) {
@@ -3193,7 +3189,7 @@
   // the student applies and rescores. Placeholders like [X%] are for real numbers.
   function addAIRewriteBar(item, box, res) {
     const bar = el("div", "ai-bar");
-    const btn = el("button", "btn pink", "Suggest rewrites with AI");
+    const btn = el("button", "btn pink", "Suggest rewrites");
     btn.type = "button";
     const note = el("p", "hint", "Written for this job from your own bullets. Fill in any [brackets] with your real numbers.");
     bar.append(btn, note);
@@ -3233,9 +3229,10 @@
           shown++;
         });
         note.textContent = shown ? "Tap \"Use this\" to put a suggestion in the box, edit it, then apply and rescore. Fill in any [brackets] with your real numbers."
-          : "The AI didn't suggest changes this time.";
+          : "No suggestions this time. Your bullets may already fit this job.";
       } catch (e) {
-        note.textContent = e.message;
+        console.info("Rewrite suggestions failed: " + e.message);
+        note.textContent = "We couldn't get suggestions right now. Try again in a moment.";
       }
       btn.disabled = false; btn.textContent = "Suggest rewrites again";
     });
@@ -3419,7 +3416,7 @@
     state.mode = "swipe";
     if (AI.pending && !state.aiJobsTried) { // the hosted AI server is still waking up
       go("discover");
-      showDeckLoading(true, "Waking up the AI… the first visit can take up to a minute.");
+      showDeckLoading(true, "Finding jobs for your resume… the first search can take up to a minute.");
       await Promise.race([AI.ready, new Promise((r) => setTimeout(r, 75000))]);
       showDeckLoading(false);
       if (state.mode !== "swipe") return;
@@ -3431,12 +3428,11 @@
       try {
         const data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers });
         if (data.jobs && data.jobs.length) {
-          JOB_BATCHES.unshift(data.jobs); // batch 1 = the AI's picks; our list stays as later batches
+          JOB_BATCHES.unshift(data.jobs); // batch 1 = the jobs picked for this resume; our list stays as later batches
           state.swipeDeck = null; state.batch = 0;
-          showToast(`The AI picked ${data.jobs.length} open jobs for you from ${data.pool} on NYC job boards`);
-        } else showToast("The AI didn't find a good fit right now, so here are our picks.");
+        }
       } catch (e) {
-        showToast(e.message + " Showing our picks instead.");
+        console.info("Job search fell back to our list: " + e.message); // the student just sees our list
       }
       showDeckLoading(false);
       if (state.mode !== "swipe") return; // the student left while the AI was working
