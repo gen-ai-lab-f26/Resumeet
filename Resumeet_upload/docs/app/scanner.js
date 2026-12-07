@@ -468,9 +468,13 @@
     // "Class of 2027, 2028, 2029 or later": any later year passes too.
     const classYearsOrLater = sentences.some((s) => R.CLASS_YEAR_PHRASES.some((p) => s.includes(p)) && openEnded(s));
 
+    // The internship's year: from the job title; else, if the student picked
+    // one start date, its year; else the first "summer 2028" in the posting
+    // (since Dec 6 a student can pick several start dates).
     const titleYear = (title.match(/\b20[2-3]\d\b/) || [])[0];
-    const startYear = ((answers && answers.start) || "").match(/\b20\d{2}\b/);
-    const internYear = Number(titleYear || (startYear && startYear[0]) || 0);
+    const pickYears = [].concat((answers && answers.start) || []).map((p) => (String(p).match(/\b20\d{2}\b/) || [])[0]).filter(Boolean);
+    const postingYear = (lower.match(/\b(?:spring|summer|fall|autumn|winter)\s+(20[2-3]\d)\b/) || lower.match(/\b(20[2-3]\d)\s+(?:spring|summer|fall|autumn|winter)\b/) || [])[1];
+    const internYear = Number(titleYear || (pickYears.length === 1 ? pickYears[0] : postingYear) || 0);
     if (internYear) {
       for (const [phrase, add] of Object.entries(R.CLASS_STANDING_YEARS)) {
         if (lower.includes(phrase)) classYears.add(internYear + add);
@@ -723,12 +727,24 @@
       if (!resume.gradYear) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${years}, and your resume doesn't show a graduation year.`, tip: ADD });
       else if (!yearOk) dealbreakers.push({ key: "class_year", reason: `This posting is for the class of ${years}; you graduate in ${resume.gradYear}.` });
     }
-    if (jd.term && answers.start && answers.start !== "As soon as possible") {
-      const m = answers.start.toLowerCase().match(/(spring|summer|fall|winter)\s+(20\d{2})/);
-      if (m) {
-        const startIdx = Number(m[2]) * 4 + ["spring", "summer", "fall", "winter"].indexOf(m[1]);
-        // The job's term must be the one the student picked (section 19).
-        if (jd.term.index !== startIdx) dealbreakers.push({ key: "availability", reason: `This job is for ${jd.term.label}, and you said you're looking to start ${answers.start}.`, tip: "If you're open to that term, change your start date in your profile." });
+    // Start dates (section 19): the student can pick several, or type their
+    // own. The job's term must be one of them. "As soon as possible" always
+    // passes, and a typed date we can't read means we can't check, so no
+    // warning.
+    const picks = [].concat(answers.start || []).filter(Boolean);
+    if (jd.term && picks.length && !picks.includes("As soon as possible")) {
+      const SEASON_ORDER = ["spring", "summer", "fall", "winter"];
+      const termIndex = (p) => {
+        const t = String(p).toLowerCase().replace("autumn", "fall");
+        const m = t.match(/\b(spring|summer|fall|winter)\s+(20\d{2})\b/) || t.match(/\b(20\d{2})\s+(spring|summer|fall|winter)\b/);
+        if (!m) return null;
+        const [season, year] = /^\d/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]];
+        return Number(year) * 4 + SEASON_ORDER.indexOf(season);
+      };
+      const idx = picks.map(termIndex);
+      if (idx.every((x) => x !== null) && !idx.includes(jd.term.index)) {
+        const list = picks.length > 1 ? picks.slice(0, -1).join(", ") + " or " + picks[picks.length - 1] : picks[0];
+        dealbreakers.push({ key: "availability", reason: `This job is for ${jd.term.label}, and you said you could start ${list}.`, tip: "If you're open to that term, add it to your start dates in your profile." });
       }
     }
     if (answers.sponsorship === "Yes" && jd.noSponsorship) {

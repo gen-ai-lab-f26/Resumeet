@@ -1589,7 +1589,7 @@ window.SCORING_RULES = {
  "MATCH_TIERS": [
   [
    70,
-   "Solid match"
+   "It's a match"
   ],
   [
    30,
@@ -3292,5 +3292,13 @@ window.SCORING_RULES = {
   "minimum gpa",
   "how to apply",
   "apply now"
- ]
+ ],
+ "FIX_MINUTES": {
+  "verb": 1,
+  "number": 2,
+  "result": 3,
+  "skill": 1
+ },
+ "FIX_PLAN_MAX": 6,
+ "FIX_PLAN_MAX_MINUTES": 10
 };

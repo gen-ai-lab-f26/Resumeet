@@ -198,6 +198,9 @@
   .chip:disabled { opacity: .4; cursor: not-allowed; }
   .chip:disabled:hover { border-color: var(--line); }
   .count { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  .other-row { display: flex; gap: 8px; margin-top: 12px; max-width: 420px; }
+  .other-row input { flex: 1; min-width: 0; font: 500 15px var(--sans); padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+  .other-row .btn { padding: 10px 18px; }
 
   /* ---- Starter page: the paper file ---- */
   section[data-step="welcome"] { overflow-x: clip; }
@@ -625,7 +628,7 @@
   .score { font-family: var(--serif); font-weight: 600; font-size: clamp(72px, 14vw, 120px); line-height: 1; letter-spacing: -.03em; }
   .score small { font-size: .45em; margin-left: 4px; }
   .tier { display: inline-block; font-weight: 600; font-size: 18px; margin: 12px 0 0; padding: 6px 14px; border-radius: 999px; color: #fff; }
-  .tier[data-tier="Solid match"] { background: var(--solid); }
+  .tier[data-tier="It's a match"] { background: var(--solid); }
   .tier[data-tier="Potential match"] { background: var(--potential); }
   .tier[data-tier="Unlikely match"] { background: var(--unlikely); }
   .tier[data-tier="Check first"] { background: var(--potential); }
@@ -771,7 +774,7 @@
   .jc-match { text-align: right; }
   .jc-match b { display: block; font-family: var(--serif); font-size: 30px; line-height: 1; }
   .jc-match small { font-size: 12px; font-weight: 600; }
-  .jc-match[data-tier="Solid match"] { color: var(--solid); }
+  .jc-match[data-tier="It's a match"] { color: var(--solid); }
   .jc-match[data-tier="Potential match"] { color: var(--potential); }
   .jc-match[data-tier="Unlikely match"] { color: var(--unlikely); }
   .jobcard h2 { font-size: 25px; margin: 16px 0 12px; }
@@ -788,6 +791,48 @@
   .warn-box li.done span { color: var(--muted); text-decoration: line-through; }
   .warn-box small { display: block; color: var(--muted); margin: 2px 0 0 24px; }
   .warn-box p { margin: 6px 0 0; }
+  /* Score bar with the 70% match line (added after the Dec 6 user test) */
+  .match-line { margin: 0 0 12px; font-size: 13.5px; line-height: 1.4; }
+  .match-line .line-bar { position: relative; height: 10px; border-radius: 999px; background: var(--line); margin: 22px 0 6px; }
+  .match-line .line-bar i { display: block; height: 100%; border-radius: 999px; background: var(--potential); }
+  .match-line.met .line-bar i { background: var(--solid); }
+  .match-line .mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); border-radius: 1px; }
+  .match-line .mark span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px;
+    font-size: 11px; font-weight: 700; white-space: nowrap; color: var(--ink); }
+  /* Quick fixes: a "boost" card in the match screen's colors (now → after) */
+  .boost { position: relative; overflow: hidden; isolation: isolate; margin: 4px 0 8px; padding: 16px 16px 18px; border-radius: 22px; color: #fff; text-align: center;
+    background: radial-gradient(circle at 12% 8%, rgba(255, 255, 255, .28), transparent 34%), radial-gradient(circle at 92% 96%, rgba(255, 255, 255, .18), transparent 30%),
+      linear-gradient(135deg, #ec7fa0, #d9677c 45%, #9a6b9c);
+    box-shadow: 0 18px 34px -16px rgba(154, 60, 100, .75); animation: boostin .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+  .boost::after { content: "♥  ♥   ♥"; position: absolute; left: 14px; bottom: 10px; z-index: -1; font-size: 15px; letter-spacing: 6px; color: rgba(255, 255, 255, .25); transform: rotate(-12deg); }
+  .boost-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .boost-tag { font: 700 12px var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+  .boost-time { font: 700 12.5px var(--sans); background: rgba(255, 255, 255, .22); border-radius: 999px; padding: 4px 10px; }
+  .boost-pair { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 10px 0 4px; }
+  .boost-orb { position: relative; display: grid; place-items: center; align-content: center; border-radius: 50%; background: #fff; color: var(--ink); isolation: isolate; }
+  .boost-orb b { font: 600 26px/1 var(--serif); }
+  .boost-orb small { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .boost-orb.now { width: 78px; height: 78px; opacity: .88; }
+  .boost-orb.after { width: 104px; height: 104px; box-shadow: 0 0 0 6px rgba(255, 255, 255, .25); }
+  .boost-orb.after b { font-size: 36px; background: linear-gradient(120deg, #e0668a, #9a6b9c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .boost-orb.after::before { content: ""; position: absolute; inset: -6px; z-index: -1; border-radius: 50%;
+    background: conic-gradient(from 0deg, #fff, rgba(255, 255, 255, .1) 30%, #fbe1e8 55%, #fff 80%, rgba(255, 255, 255, .1) 92%, #fff); animation: ringspin 4s linear infinite; }
+  .boost-orb.after.match small { color: #d2405a; }
+  .boost-arrow { width: 40px; height: 40px; color: #fff; animation: heartbeat 1.6s ease-in-out infinite; }
+  @keyframes heartbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  @keyframes boostin { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+  .boost-line { margin: 8px 0 0; font: 600 19px/1.25 var(--serif); }
+  .boost-chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; padding: 0; }
+  .boost-chips li { font: 600 12.5px var(--sans); background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .45); border-radius: 999px; padding: 5px 11px; }
+  .boost small.true { display: block; margin: 10px 0 12px; font-size: 12px; opacity: .9; }
+  .boost-go { font: 700 15px var(--sans); color: #c0395a; background: #fff; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer;
+    box-shadow: 0 10px 22px -10px rgba(80, 20, 45, .7); transition: transform .15s; }
+  .boost-go:hover { transform: translateY(-1px) scale(1.03); }
+  .boost-go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .scroll-hint { margin: 6px 0 4px; text-align: center; font-size: 13px; color: var(--muted); }
+  .scroll-hint span { display: inline-block; animation: nudge 1.4s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .boost, .boost-orb.after::before, .boost-arrow, .scroll-hint span { animation: none !important; } }
   .nav-initials { font: 700 17px var(--sans); color: #9a6b9c; letter-spacing: .5px; }
   .jc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 4px 0 14px; }
   .jc-facts div { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -1195,6 +1240,7 @@
     <p class="eyebrow" id="resTitle"></p>
     <div class="score" aria-live="polite"><span id="resScore"></span><small>%</small></div>
     <p class="tier" id="resTier"></p>
+    <div id="resLine"></div>
     <p class="cap" id="resCap" hidden></p>
 
     <details class="why" id="why">
@@ -1242,7 +1288,7 @@
         <small id="matchJobTitle"></small>
       </div>
     </div>
-    <p class="match-score"><b id="matchPct"></b> match · <span id="matchTier"></span></p>
+    <p class="match-score"><b id="matchPct"></b> match</p>
     <div class="match-common" id="matchCommonWrap">
       <small>What you have in common</small>
       <ul id="matchCommon"></ul>
@@ -1284,9 +1330,9 @@
 <!-- Published copy: the scoring files sit next to this page (the working
      copy is Resumeet_upload/docs/app-redesign). ?v= makes browsers fetch
      the new files after an update. -->
-<script src="scoring_rules.js?v=2026-12-06e"></script>
-<script src="scanner.js?v=2026-12-06e"></script>
-<script src="jobs.js?v=2026-12-06e"></script>
+<script src="scoring_rules.js?v=2026-12-06h"></script>
+<script src="scanner.js?v=2026-12-06h"></script>
+<script src="jobs.js?v=2026-12-06h"></script>
 <script>
   // The five sign-up questions. A group with max > 1 lets the student pick several.
   const QUESTIONS = [
@@ -1306,8 +1352,10 @@
     {
       title: "When can you start, and for how long?",
       groups: [
-        { key: "start", label: "Start", max: 1,
-          options: ["As soon as possible", "Spring 2027", "Summer 2027", "Fall 2027", "Summer 2028"] },
+        // Several start dates, or a typed one (Dec 6, Anna, after user testing).
+        { key: "start", label: "Start (pick all that work)", max: 6, other: "Other, e.g. Winter 2028",
+          options: ["As soon as possible", "Spring 2027", "Summer 2027", "Fall 2027", "Spring 2028",
+            "Summer 2028", "Fall 2028", "Spring 2029", "Summer 2029"] },
         { key: "duration", label: "For how long", max: 1,
           options: ["A summer (10–12 weeks)", "A semester", "Ongoing / full-time"] }
       ]
@@ -1398,6 +1446,37 @@
         chips.appendChild(b);
       });
       wrap.appendChild(chips);
+      // A typed answer ("Winter 2028") becomes a chip of its own, already picked.
+      if (g.other) {
+        const row = el("div", "other-row");
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = g.other;
+        input.setAttribute("aria-label", g.other);
+        input.maxLength = 40;
+        const add = el("button", "btn ghost", "Add");
+        add.type = "button";
+        const addOther = () => {
+          const v = input.value.trim().replace(/\s+/g, " ");
+          if (!v) return;
+          const list = state.answers[g.key];
+          if (!list.includes(v) && list.length < g.max) {
+            if (![...chips.children].some((c) => c.textContent === v)) {
+              const b = el("button", "chip", v);
+              b.type = "button";
+              b.addEventListener("click", () => choose(i, g, v));
+              chips.appendChild(b);
+            }
+            list.push(v);
+          }
+          input.value = "";
+          refresh(i);
+        };
+        add.addEventListener("click", addOther);
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addOther(); } });
+        row.append(input, add);
+        wrap.appendChild(row);
+      }
       if (g.max > 1) {
         const c = el("p", "count");
         c.id = "count-" + g.key;
@@ -1767,8 +1846,8 @@
 
   // The student can correct what we read. Their fixes (state.edits) are laid
   // over the parsed resume everywhere it's used, so scoring uses them too.
-  function readResume() {
-    const r = Scanner.parseResume($("#resumeText").value);
+  function readResume(text) {
+    const r = Scanner.parseResume(text === undefined ? $("#resumeText").value : text);
     const e = state.edits;
     if ("school" in e) r.school = e.school;
     if ("majors" in e) {
@@ -2092,6 +2171,7 @@
     $("#resScore").textContent = res.final;
     $("#resTier").textContent = res.tier;
     $("#resTier").dataset.tier = res.tier;
+    $("#resLine").replaceChildren(matchLine(res));
     const capEl = $("#resCap");
     const flags = res.flags || [];
     capEl.hidden = !res.failed && !flags.length;
@@ -2357,7 +2437,7 @@
     }
     if (entry) { entry.decision = choice; if (choice === "in") mark(entry, "matches"); renderMenus(); }
     if (choice === "in") {
-      // The match screen is only for a top-tier score (70%+ "Solid match" in
+      // The match screen is only for a top-tier score (70%+ "It's a match" in
       // MATCH_TIERS). Lower scores are still saved, with a note instead.
       if (isMatch(state.result)) { renderMatch(); go("match", "slide"); return; }
       newPosting(savedNote(title, state.result));
@@ -2411,7 +2491,6 @@
 
     $("#matchMeet").textContent = co ? `${first}, meet ${co}. ${co}, meet ${first}.` : `${first}, meet ${jd.title}.`;
     $("#matchPct").textContent = res.final + "%";
-    $("#matchTier").textContent = res.tier.toLowerCase();
 
     // Up to 4 things the resume and the posting share: skills first, then a finance entry.
     const common = [];
@@ -2925,6 +3004,120 @@
   // Warned jobs go after clean ones; best score first within each group.
   const byFit = (a, b) => (a.result.toCheck ? 1 : 0) - (b.result.toCheck ? 1 : 0) || b.result.final - a.result.final;
 
+  // ---- The 70% match line (added after the Dec 6 user test) ----
+  // Just a bar with the line marked: the student sees how far they are.
+  const MATCH_LINE = () => RULES.MATCH_TIERS[0][0];
+  function matchLine(result) {
+    const line = MATCH_LINE();
+    const met = result.final >= line;
+    const box = el("div", "match-line" + (met ? " met" : ""));
+    const bar = el("div", "line-bar");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", `Your score ${result.final}% on a bar where ${line}% is a match`);
+    const fill = el("i");
+    fill.style.width = Math.max(0, Math.min(100, result.final)) + "%";
+    const mark = el("span", "mark");
+    mark.style.left = line + "%";
+    mark.appendChild(el("span", "", `Match at ${line}%`));
+    bar.append(fill, mark);
+    box.appendChild(bar);
+    return box;
+  }
+
+  // ---- Quick fixes: "Do these N fixes in about X minutes to go from A% to B%" ----
+  // Tries each fix on a copy of the resume and rescores it, then picks the
+  // fixes that add the most points per minute until the score reaches the
+  // match line, within FIX_PLAN_MAX_MINUTES (10) in all. The copies are only for the estimate: they're never saved, and
+  // the student types their own real numbers. Minutes per fix: FIX_MINUTES in
+  // scoring_rules.py (placeholders for the team to set).
+  const SKILL_FIX = /^Mention (.+), if you've used it$/;
+  const fixKind = (f) => f.verbs && f.verbs.length ? "verb"
+    : /^Add (a number|how much)/.test(f.kind) ? "number"
+    : /^Show the result/.test(f.kind) ? "result"
+    : SKILL_FIX.test(f.kind) ? "skill" : null;
+  function tryFixes(text, picked) {
+    const lines = new Map(); // bullet -> its trial rewrite
+    const skills = [];
+    picked.forEach(({ f, kind }) => {
+      if (kind === "skill") { skills.push(f.kind.match(SKILL_FIX)[1]); return; }
+      let t = lines.has(f.quote) ? lines.get(f.quote) : f.quote;
+      if (kind === "verb") t = swapVerb(t, f.verbs[0]);
+      else if (kind === "number") t = t.replace(/[.;\s]+$/, "") + ", by 10%";
+      else t = t.replace(/[.;\s]+$/, "") + ", resulting in a 10% increase";
+      lines.set(f.quote, t);
+    });
+    lines.forEach((t, q) => { const out = replaceBullet(text, q, t); if (out !== null) text = out; });
+    return skills.length ? addSkills(text, skills) : text;
+  }
+  function fixPlan(item) {
+    const res = item.result;
+    if (item.plan && item.plan.result === res) return item.plan.value;
+    const line = MATCH_LINE();
+    const mins = RULES.FIX_MINUTES || {};
+    let value = null;
+    if (res.final < line) {
+      const cands = (res.fixes || []).map((f) => ({ f, kind: fixKind(f) }))
+        .filter((c) => c.kind && mins[c.kind] > 0 && (c.kind === "skill" || c.f.quote));
+      const base = $("#resumeText").value;
+      const scoreOf = (picked) => Scanner.score(readResume(tryFixes(base, picked)), item.jd, state.answers).final;
+      const picked = [];
+      let now = res.final;
+      while (now < line && picked.length < (RULES.FIX_PLAN_MAX || 6)) {
+        let best = null;
+        const spent = picked.reduce((n, p) => n + mins[p.kind], 0);
+        const cap = RULES.FIX_PLAN_MAX_MINUTES || 10;
+        cands.filter((c) => !picked.includes(c) && spent + mins[c.kind] <= cap).forEach((c) => {
+          const s = scoreOf([...picked, c]);
+          const perMin = (s - now) / mins[c.kind];
+          if (s > now && (!best || perMin > best.perMin)) best = { c, s, perMin };
+        });
+        if (!best) break;
+        picked.push(best.c);
+        now = best.s;
+      }
+      if (picked.length && now > res.final) {
+        value = { from: res.final, to: now, minutes: picked.reduce((n, c) => n + mins[c.kind], 0), fixes: picked };
+      }
+    }
+    item.plan = { result: res, value };
+    return value;
+  }
+  function planBox(item) {
+    const p = fixPlan(item);
+    if (!p) return null;
+    const n = p.fixes.length;
+    const box = el("div", "boost");
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Quick fixes");
+    const top = el("div", "boost-top");
+    top.append(el("span", "boost-tag", "⚡ Boost your match"), el("span", "boost-time", `${p.minutes} min`));
+    box.appendChild(top);
+    // Now → after, like the two orbs on the match screen.
+    const pair = el("div", "boost-pair");
+    pair.setAttribute("aria-hidden", "true");
+    const orb = (cls, pct, label) => { const o = el("div", "boost-orb " + cls); o.append(el("b", "", pct + "%"), el("small", "", label)); return o; };
+    const arrow = el("span");
+    arrow.innerHTML = '<svg class="boost-arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+    const matched = p.to >= MATCH_LINE();
+    pair.append(orb("now", p.from, "now"), arrow, orb("after" + (matched ? " match" : ""), p.to, matched ? "a match!" : "after"));
+    box.appendChild(pair);
+    box.appendChild(el("p", "boost-line", `Do ${n === 1 ? "this fix" : `these ${n} fixes`} in ${p.minutes} min to go from ${p.from}% to ${p.to}%`));
+    const count = (k) => p.fixes.filter((c) => c.kind === k).length;
+    const chips = el("ul", "boost-chips");
+    const chip = (t) => chips.appendChild(el("li", "", t));
+    if (count("verb")) chip(`${count("verb")} stronger verb${count("verb") === 1 ? "" : "s"}`);
+    if (count("number")) chip(`${count("number")} number${count("number") === 1 ? "" : "s"}`);
+    if (count("result")) chip(`${count("result")} result${count("result") === 1 ? "" : "s"}`);
+    p.fixes.filter((c) => c.kind === "skill").forEach((c) => chip("+ " + c.f.kind.match(SKILL_FIX)[1]));
+    box.appendChild(chips);
+    box.appendChild(el("small", "true", "Only if they're true for you. We never fill in numbers for you."));
+    const go = el("button", "boost-go", "Show me these fixes →");
+    go.type = "button";
+    go.addEventListener("click", () => openFix(item));
+    box.appendChild(go);
+    return box;
+  }
+
   function cardFor(item) {
     const { job, result, jd } = item;
     const card = el("article", "jobcard");
@@ -2944,6 +3137,7 @@
     top.append(logo, co, match);
     card.appendChild(top);
     card.appendChild(el("h2", "", job.title));
+    card.appendChild(matchLine(result));
 
     if (job.field && (state.answers.fields || []).includes(job.field)) card.appendChild(el("span", "jc-flag", "♥ In your fields"));
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag deal", "Dealbreaker: " + d.reason)));
@@ -2956,6 +3150,13 @@
       renderDeck();
     });
     if (warn) card.appendChild(warn);
+    const plan = planBox(item);
+    if (plan) {
+      card.appendChild(plan);
+      const hint = el("p", "scroll-hint", "Scroll to see how you score ");
+      hint.appendChild(el("span", "", "↓"));
+      card.appendChild(hint);
+    }
 
     if (item.facts.length) {
       const facts = el("dl", "jc-facts");
@@ -3091,7 +3292,7 @@
     setTimeout(() => { flying = false; swiped(item, choice); }, reducedMotion ? 0 : 300);
   }
 
-  // A match is 70%+ ("Solid match") with every warning checked off.
+  // A match is 70%+ ("It's a match") with every warning checked off.
   const isMatch = (res) => res.final >= RULES.MATCH_TIERS[0][0] && !res.toCheck;
   // "I'm in" without a match: saved, and the note says why there's no match screen.
   const savedNote = (title, res) => res.toCheck

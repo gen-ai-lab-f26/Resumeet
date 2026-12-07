@@ -27,7 +27,7 @@ Step 2: five criteria, 20 points each:
      competitions and projects fit this job? (section 9)
 
 Bullets from jobs and from clubs, competitions and projects all count.
-The total (0–100) becomes a label: Solid match, Potential match, or Unlikely
+The total (0–100) becomes a label: It's a match, Potential match, or Unlikely
 match (section 19).
 
 RECRUITER-SKIM WEIGHTING
@@ -971,8 +971,9 @@ CRITERIA_WEIGHTS = {
 # Labels, highest first: a score at or above the number gets that label.
 # The 30 line decides who is told "unlikely", which is where false negatives
 # happen, so we keep it low on purpose.
+# The top label was "Solid match" until Dec 6 (Anna: say it's a match).
 MATCH_TIERS = [
-    (70, "Solid match"),
+    (70, "It's a match"),
     (30, "Potential match"),
     (0, "Unlikely match"),
 ]
@@ -1896,3 +1897,27 @@ NOT_RESUME_POSTING_PHRASES = [
     "equal opportunity employer", "salary range", "pay range",
     "program dates", "minimum gpa", "how to apply", "apply now",
 ]
+
+
+# =============================================================================
+# 22. QUICK FIXES: "Do these N fixes in about X minutes" (added Dec 6, after
+#     the first real-user test)
+# =============================================================================
+# Below the match line, each card says which fixes would raise the score
+# most, how long they take, and the score they would reach. The app tries
+# each fix on a copy of the resume and rescores it (it never saves those
+# copies, and never fills in numbers for the student).
+#
+# PLACEHOLDERS: the minutes below are rough first guesses, not measured.
+# TEAM TO SET: time a few students doing each fix and put the real numbers here.
+FIX_MINUTES = {
+    "verb": 1,    # swap a bullet's first word for a stronger verb
+    "number": 2,  # add a number (how many, how much, what %)
+    "result": 3,  # add what changed because of the work
+    "skill": 1,   # add a skill the student has used to the skills line
+}
+# Show at most this many fixes in the line, so it stays short.
+FIX_PLAN_MAX = 6
+# One round of quick fixes takes at most this many minutes in total
+# (Anna, Dec 6). Fixes that would go over it are left for the next round.
+FIX_PLAN_MAX_MINUTES = 10
