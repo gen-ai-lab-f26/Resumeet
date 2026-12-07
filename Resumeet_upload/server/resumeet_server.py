@@ -4,6 +4,8 @@ AI features:
   POST /api/ai/suggest   verbs, number and result tips for each bullet (Work on it page)
   POST /api/jobs         AI job search from firms' job boards   (from app.py)
   POST /api/rewrite      rewrites bullets for one job           (from app.py)
+Not AI (free):
+  POST /api/job-from-link  reads a job posting from a public web page
 The job search and rewrites reuse app.py's job boards, prompts and checks, but
 their AI calls go through this server, so they share its key handling, password
 lock and spending caps. Every AI request counts as one check.
@@ -36,6 +38,7 @@ that limit holds even if this code has a bug.
 import base64
 import datetime as dt
 import hmac
+import html as htmllib
 import ipaddress
 import json
 import os
@@ -100,6 +103,7 @@ MAX_BODY = 200_000          # bytes accepted from the browser
 MAX_RESUME_CHARS = 8_000
 MAX_POSTING_CHARS = 6_000
 MAX_LINK_BYTES = 5 * 1024 * 1024
+MAX_PAGE_BYTES = 3 * 1024 * 1024
 
 # ---------------------------------------------------------------------------
 # Daily usage, saved to usage.json (gitignored) so a restart doesn't reset it.
@@ -434,6 +438,107 @@ def fetch_link(url):
 
 
 # ---------------------------------------------------------------------------
+# A job posting from a link (no AI). Reads the page's JobPosting data when it
+# has some (Greenhouse, Lever, many firm sites), else the page's text. Sites
+# that build the posting with JavaScript (e.g. Workday) give no text here, so
+# the student is asked for a screenshot instead.
+# ---------------------------------------------------------------------------
+_DROP_BLOCKS = re.compile(r"<(script|style|noscript|svg|head|nav|footer|form|iframe|template)\b.*?</\1\s*>", re.S | re.I)
+_LD_JSON = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script\s*>", re.S | re.I)
+
+
+def html_to_text(page):
+    page = _DROP_BLOCKS.sub(" ", page)
+    page = re.sub(r"<li\b[^>]*>", "\n- ", page, flags=re.I)
+    page = re.sub(r"<(br|/p|/div|/li|/ul|/ol|/h[1-6]|/tr|/section|/article)\b[^>]*>", "\n", page, flags=re.I)
+    page = re.sub(r"<[^>]+>", " ", page)
+    page = htmllib.unescape(page).replace("\xa0", " ")
+    lines = [re.sub(r"[ \t\r\f\v]+", " ", ln).strip() for ln in page.split("\n")]
+    out, last = [], None
+    for ln in lines:
+        if ln and ln != last and ln != "-":
+            out.append(ln)
+        last = ln
+    return "\n".join(out)
+
+
+def _job_postings(obj):
+    if isinstance(obj, list):
+        for x in obj:
+            yield from _job_postings(x)
+    elif isinstance(obj, dict):
+        kind = obj.get("@type")
+        if kind == "JobPosting" or (isinstance(kind, list) and "JobPosting" in kind):
+            yield obj
+        for k in ("@graph", "mainEntity"):
+            if k in obj:
+                yield from _job_postings(obj[k])
+
+
+def _meta(page, prop):
+    m = re.search(r'<meta[^>]+(?:property|name)=["\']%s["\'][^>]*content=["\']([^"\']*)' % re.escape(prop), page, re.I)
+    return htmllib.unescape(m.group(1)).strip() if m else ""
+
+
+def parse_job_page(page):
+    for block in _LD_JSON.findall(page):
+        try:
+            data = json.loads(block.strip())
+        except ValueError:
+            continue
+        for jp in _job_postings(data):
+            org = jp.get("hiringOrganization")
+            company = org.get("name", "") if isinstance(org, dict) else str(org or "")
+            text = html_to_text(htmllib.unescape(str(jp.get("description") or "")))
+            if len(text.split()) >= 60:
+                return {"text": text[:MAX_POSTING_CHARS * 2], "title": _s(jp.get("title"), 200), "company": _s(company, 120)}
+    title_tag = re.search(r"<title[^>]*>(.*?)</title\s*>", page, re.S | re.I)
+    title = _meta(page, "og:title") or (htmllib.unescape(title_tag.group(1)).strip() if title_tag else "")
+    company = _meta(page, "og:site_name")
+    body = re.search(r"<main\b.*?</main\s*>", page, re.S | re.I) or re.search(r"<body\b.*?</body\s*>", page, re.S | re.I)
+    text = html_to_text(body.group(0) if body else page)
+    if len(text.split()) < 60:
+        raise ValueError("We couldn't read a posting on that page. Many career sites load it with JavaScript. "
+                         "Add a screenshot of the posting instead, or paste its text.")
+    return {"text": text[:MAX_POSTING_CHARS * 2], "title": _s(title, 200), "company": _s(company, 120)}
+
+
+def fetch_job_page(url):
+    url = url.strip()
+    opener = urllib.request.build_opener(_NoRedirect)
+    for _ in range(4):  # follow up to 3 redirects, checking each stop
+        p = urllib.parse.urlparse(url)
+        if p.scheme != "https" or not p.hostname:
+            raise ValueError("Paste the full link, starting with https://")
+        if not _public_host(p.hostname.lower()):
+            raise ValueError("That link isn't on the public internet.")
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; Resumeet/1.0)",
+                                                   "Accept": "text/html,application/xhtml+xml"})
+        try:
+            r = opener.open(req, timeout=10)
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
+                url = urllib.parse.urljoin(url, e.headers["Location"])
+                continue
+            raise ValueError("That page didn't open. If you need to sign in to see it, add a screenshot instead.")
+        with r:
+            data = r.read(MAX_PAGE_BYTES + 1)
+            ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            charset = r.headers.get_content_charset() or "utf-8"
+        if len(data) > MAX_PAGE_BYTES:
+            raise ValueError("That page is too big to read. Add a screenshot instead.")
+        if ctype not in ("text/html", "application/xhtml+xml"):
+            raise ValueError("That link isn't a web page. Add a screenshot of the posting instead.")
+        try:
+            page = data.decode(charset, "replace")
+        except LookupError:
+            page = data.decode("utf-8", "replace")
+        return parse_job_page(page)
+    raise ValueError("That link redirects too many times.")
+
+
+
+# ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
@@ -563,6 +668,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self._suggest(data)
         if self.path in ("/api/jobs", "/api/rewrite"):
             return self._team(self.path, data)
+        if self.path == "/api/job-from-link":
+            try:
+                return self._json(200, fetch_job_page(str(data.get("url", ""))[:2000]))
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
+            except Exception:
+                return self._json(502, {"error": "We couldn't open that link. Add a screenshot of the posting instead."})
         if self.path == "/api/resume-from-link":
             try:
                 blob, ctype = fetch_link(str(data.get("url", "")))

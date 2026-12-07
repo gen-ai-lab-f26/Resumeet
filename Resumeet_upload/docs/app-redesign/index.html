@@ -1026,6 +1026,71 @@
   .ai-suggest small { display: block; color: var(--muted); margin: 0 0 6px; }
   .swipe-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 0 0 24px; }
   .swipe-prompt p { margin: 0; font-size: 15px; }
+  /* ===== Dec 7 (Anna): one job's page, per-line AI, posting from a link or screenshot, name edit ===== */
+  /* The job page: the swipe card lying on a small stack of paper */
+  section[data-step="result"] { max-width: 640px; margin: 0 auto; }
+  .jp-status { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 18px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .jp-status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--st, var(--ink)); }
+  .jp-flash { margin: -8px 0 18px; padding: 10px 14px; border-radius: 12px; background: #eaf4ee; color: var(--solid); font-size: 14px; font-weight: 600; animation: boostin .4s ease both; }
+  .st-in { --st: #e0668a; --st-soft: #fce1e7; }
+  .st-work { --st: var(--potential); --st-soft: #f6e3c8; }
+  .st-pass { --st: var(--unlikely); --st-soft: #ebe7e3; }
+  .st-new { --st: var(--ink); --st-soft: var(--line); }
+  .paper-stack { position: relative; margin: 10px 6px 26px; }
+  .paper-stack::before, .paper-stack::after { content: ""; position: absolute; inset: 0; border-radius: 22px; background: var(--card); border: 1.5px solid var(--line); box-shadow: 0 6px 18px rgba(59, 31, 39, .08); }
+  .paper-stack::before { transform: rotate(-2.4deg) translate(-6px, 8px); }
+  .paper-stack::after { transform: rotate(1.8deg) translate(6px, 5px); background: #fff6f8; }
+  .jobcard.view { position: relative; z-index: 1; inset: auto; overflow: visible; cursor: auto; user-select: text; touch-action: auto; padding: 28px 24px 24px; border-top: 6px solid var(--st); }
+  .jobcard.view .jc-match b, .jobcard.view.is-match .jc-match b { font-size: 46px; background: none; color: var(--st); -webkit-text-fill-color: currentColor; }
+  .jobcard.view.st-new .jc-match b { color: inherit; }
+  .jobcard.view .jc-match small { color: var(--st); }
+  .jobcard.view.st-new .jc-match small { color: inherit; }
+  .jobcard.view.is-match { border-color: var(--line); border-top-color: var(--st); box-shadow: 0 14px 34px rgba(59, 31, 39, .12); }
+  .view-stamp { position: absolute; top: 18px; right: -8px; z-index: 2; padding: 3px 12px; border: 3px solid var(--st); border-radius: 8px; color: var(--st); background: var(--card);
+    font-weight: 800; font-size: 15px; letter-spacing: .08em; transform: rotate(8deg); box-shadow: 0 3px 8px rgba(59, 31, 39, .1); }
+  .jobcard.view .jc-top { padding-right: 70px; }
+  .jp-changes { margin: 8px 0 4px; padding: 10px 0 4px; border-top: 1px dashed var(--line); }
+  .jp-changes .changes { margin: 0; }
+  .jp-moves { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 30px; }
+  .jp-move { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); text-decoration: none; }
+  .jp-move .ic { font-size: 16px; line-height: 1; }
+  .jp-move.save { background: #ec7fa0; border-color: #ec7fa0; color: #fff; box-shadow: 0 12px 26px -12px rgba(236, 127, 160, .9); }
+  .jp-move.work { background: var(--ink); color: var(--paper); }
+  .jp-move.out { border-color: var(--line); color: var(--muted); }
+  .jp-move:hover { transform: translateY(-1px); }
+  .jp-nav { border-top: 1px solid var(--line); padding-top: 14px; }
+  .jp-nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .jp-go { text-align: left; font: inherit; cursor: pointer; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); }
+  .jp-go b { display: block; font-size: 15px; }
+  .jp-go small { color: var(--muted); font-size: 12.5px; }
+  .jp-go:hover { border-color: var(--accent); background: linear-gradient(160deg, var(--card), var(--accent-soft)); }
+  /* Work on it: an AI button under each line */
+  p.ai-panel { font-size: 13.5px; color: var(--ink); }
+  p.ai-panel small { display: inline; margin-left: 4px; }
+  .ai-line { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font: 600 13px var(--sans); color: #7d4f80; background: #f6eef7; border: 1.5px solid #ecd2e2; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .ai-line:hover:not(:disabled) { background: #efe0f1; }
+  .ai-line:disabled { opacity: .6; cursor: default; }
+  .ai-suggest { border-color: #c9a3cc; }
+  .ai-suggest > b { display: block; color: #7d4f80; font-size: 12.5px; margin-bottom: 4px; }
+  .ai-suggest.err { border-color: var(--line); color: var(--accent); }
+  /* Paste a job: a link or a screenshot first */
+  .jd-import { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 6px 0 6px; }
+  .jd-way { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .jd-way > b { display: block; margin-bottom: 8px; }
+  .jd-way small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .jd-row { display: flex; gap: 8px; }
+  .jd-row input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+  .jd-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .jd-row .btn { padding: 9px 16px; font-size: 14px; }
+  .jd-status { min-height: 20px; margin: 6px 0 14px; font-size: 14px; color: var(--muted); }
+  .jd-status.ok { color: var(--solid); font-weight: 600; }
+  .jd-status.err { color: var(--accent); font-weight: 600; }
+  /* Profile: change your name */
+  .profile-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .name-pencil { flex: none; }
+  .profile-name .prof-edit { font-family: var(--sans); font-size: 15px; font-weight: 400; width: 100%; }
+
 </style>
 </head>
 <body>
@@ -1322,12 +1387,7 @@
     </div>
     <ol class="fix-how"><li>Edit a line below</li><li>Watch your score fill up</li><li>Check and save</li></ol>
     <!-- AI suggestions: only when the Resumeet server has a key (server/resumeet_server.py) -->
-    <div class="ai-panel" id="aiPanel" hidden>
-      <button class="btn ai" type="button" id="aiGo">✨ AI suggestions for this job</button>
-      <small id="aiLeft"></small>
-      <p class="ai-note">The AI suggests verbs that fit each line, spots repeats, and shows where a number or result would help. It never fills in numbers: anything in [brackets] is yours to replace.</p>
-      <p class="error" id="aiError" role="alert"></p>
-    </div>
+    <p class="ai-panel" id="aiPanel" hidden>✨ <b>Stuck on a line?</b> Tap <b>Ask AI</b> under it for a rewrite made for this job. Each tap uses 1 AI check. <small id="aiLeft"></small></p>
     <div id="fixItems"></div>
     <details class="verb-bank" id="verbBank">
       <summary>Need ideas? Browse more strong verbs</summary>
@@ -1368,9 +1428,30 @@
       <p><b>Want more jobs like this?</b> <span id="swipePromptSub">Swipe through real NYC finance jobs, best match first.</span></p>
       <button class="btn pink" type="button" id="swipePromptBtn">Swipe jobs</button>
     </div>
-    <h2>Paste a job posting.</h2>
-    <p class="hint">Add the company and job title, then copy the whole posting: what you'd do, when it runs, and what they're looking for.</p>
-    <p class="paste-from">Paste postings from <b>Handshake</b> <b>LinkedIn</b> <b>any firm's careers page</b></p>
+    <h2>Add a job posting.</h2>
+    <p class="hint">Drop in a link or a screenshot and we'll pull out the posting. Or paste its text.</p>
+    <!-- A link or screenshot instead of copying the whole posting (Dec 7, Anna) -->
+    <div class="jd-import">
+      <div class="jd-way">
+        <b>🔗 A link</b>
+        <div class="jd-row">
+          <label class="sr-only" for="jdLink">Link to the job posting</label>
+          <input id="jdLink" type="url" inputmode="url" placeholder="https://… the posting's page" autocomplete="off">
+          <button class="btn pink" type="button" id="jdLinkGo">Get it</button>
+        </div>
+        <small>Works for most firm careers pages. Pages you have to sign in to see (like Handshake) need a screenshot.</small>
+      </div>
+      <div class="jd-way">
+        <b>🖼 A screenshot</b>
+        <div class="jd-row">
+          <button class="btn ghost" type="button" id="jdImgBtn">Choose screenshots</button>
+          <input id="jdImg" type="file" accept="image/png,image/jpeg" multiple hidden>
+        </div>
+        <small>Or paste one here with ⌘V / Ctrl+V. Add a few if the posting is long.</small>
+      </div>
+    </div>
+    <p class="jd-status" id="jdImportStatus" role="status"></p>
+    <p class="paste-from">Or paste the text from <b>Handshake</b> <b>LinkedIn</b> <b>any firm's careers page</b></p>
     <div class="job-meta">
       <label>Company <input id="jdCompany" type="text" placeholder="e.g. Jefferies" autocomplete="off"></label>
       <label>Job title <input id="jdTitle" type="text" placeholder="e.g. 2028 Investment Banking Summer Analyst" autocomplete="off"></label>
@@ -1394,40 +1475,23 @@
     <ul class="scan" id="scanList"></ul>
   </section>
 
+  <!-- One job, opened from Your matches / Worked on / Past jobs: the swipe
+       card on a small stack of paper, its status, and where to go next (Dec 7, Anna) -->
   <section data-step="result">
-    <button class="link back-deck" type="button" id="backToDeck" hidden>← Back to the cards</button>
-    <p class="eyebrow" id="resTitle"></p>
-    <div class="score" aria-live="polite"><span id="resScore"></span><small>%</small></div>
-    <p class="tier" id="resTier"></p>
-    <div id="resLine"></div>
-    <p class="cap" id="resCap" hidden></p>
-
-    <details class="why" id="why">
-      <summary>How we match <small>see your points</small></summary>
-      <div class="why-body" id="whyBody"></div>
-    </details>
-
-    <div class="actions">
-      <button class="act" type="button" id="btnPass" aria-keyshortcuts="ArrowLeft">← Pass</button>
-      <button class="act" type="button" id="btnWork" aria-keyshortcuts="ArrowDown">↓ Work on it</button>
-      <button class="act in" type="button" id="btnIn" aria-keyshortcuts="ArrowRight">I'm in →</button>
-    </div>
-    <p class="keys">Or use your arrow keys: ← pass, ↓ work on it, → I'm in.</p>
-    <p class="profile-hint">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="currentColor"/><path d="M4 20.5c.8-4.2 4-6.6 8-6.6s7.2 2.4 8 6.6z" fill="currentColor"/></svg>
-      <span>Want to change what you're looking for, or try a different resume? <button class="link" type="button" id="resEditProfile">Edit your profile</button> anytime from the profile note at the top. The next job you check uses your changes.</span>
-    </p>
-
-    <div class="fixes" id="fixPanel" hidden>
-      <h3>How to raise your score</h3>
-      <ol id="fixList"></ol>
-      <div class="row" style="margin-top:20px">
-        <button class="btn ghost" type="button" id="editResume">Edit my resume text and rescan</button>
+    <button class="link back-deck" type="button" id="jpBack">← Back</button>
+    <p class="jp-status" id="jpStatus"></p>
+    <p class="jp-flash" id="jpFlash" role="status" hidden></p>
+    <div class="paper-stack" id="resPaper"></div>
+    <div class="jp-moves" id="jpMoves"></div>
+    <nav class="jp-nav" aria-label="Where to next">
+      <p class="jc-sub">Where to next</p>
+      <div class="jp-nav-grid">
+        <button class="jp-go" type="button" id="jpSwipe"><b>Keep swiping</b><small>More open jobs, best fit first</small></button>
+        <button class="jp-go" type="button" id="jpPaste"><b>Check a job you found</b><small>Paste it, or add a link or screenshot</small></button>
+        <button class="jp-go" type="button" id="jpProfile"><b>Edit your profile</b><small>Your name, resume and what you want</small></button>
+        <button class="jp-go" type="button" id="jpStart"><b>Start page</b><small>Choose how to look for jobs</small></button>
       </div>
-    </div>
-
-    <h3 id="critHead">All criteria</h3>
-    <div id="resCriteria"></div>
+    </nav>
   </section>
 
   <!-- After "I'm in": a dating-app style match screen -->
@@ -2218,6 +2282,8 @@
   // a separator or comma ("Jordan Lee | NYC", "Jordan Lee, CFA") is dropped.
   // If the first line is just a "Resume" header, the next line is tried.
   function guessName(text) {
+    // A name the student typed on their profile wins over our guess (Dec 7, Anna).
+    if (state.edits && typeof state.edits.name === "string" && state.edits.name.trim()) return state.edits.name.trim();
     const lines = (text || "").split("\n").map((l) => l.trim()).filter(Boolean);
     const start = lines.length > 1 && /^(resume|résumé|curriculum vitae|cv)$/i.test(lines[0]) ? 1 : 0;
     let line = (lines[start] || "").replace(/\([^)]*\)/g, " ").split(/\s[|•·–—-]\s|\s{3,}|,/)[0].replace(/\s+/g, " ").trim();
@@ -2250,7 +2316,15 @@
     const badge = el("span", "badge");
     badge.appendChild(svgIcon(HEART_PATH, "#e0668a"));
     avatar.appendChild(badge);
-    $("#profName").textContent = name || "Your profile";
+    const nm = $("#profName");
+    nm.textContent = name || "Your profile";
+    const pen = el("button", "pencil name-pencil");
+    pen.type = "button";
+    pen.title = name ? "Change your name" : "Add your name";
+    pen.setAttribute("aria-label", pen.title);
+    pen.appendChild(svgIcon(PICON.pencil));
+    pen.addEventListener("click", () => editName(nm, name));
+    nm.appendChild(pen);
     $("#profSub").textContent = [r.school, r.gradYear ? "Class of " + r.gradYear : ""].filter(Boolean).join(" · ") || "Add your school and graduation year to your resume";
 
     const rows = [
@@ -2294,6 +2368,35 @@
   }
 
 
+  // Fix the name we read from the resume (shown on matches and the profile).
+  function editName(nm, now) {
+    const form = el("div", "prof-edit");
+    const input = el("input");
+    input.type = "text"; input.value = now; input.maxLength = 60;
+    input.placeholder = "e.g. Maya Chen";
+    input.setAttribute("aria-label", "Your name");
+    input.autocomplete = "name";
+    const save = el("button", "mini save", "Save");
+    const cancel = el("button", "mini", "Cancel");
+    save.type = cancel.type = "button";
+    form.append(input, save, cancel, el("p", "hint", "This changes the name we show, not your resume file. Leave it empty to use the name on your resume."));
+    nm.replaceChildren(form);
+    input.focus(); input.select();
+    const commit = () => {
+      const v = input.value.replace(/\s+/g, " ").trim();
+      if (v) state.edits.name = v; else delete state.edits.name;
+      saveProfile(); renderProfile(); syncProfileBtn();
+      showToast(v ? `Name saved: ${v}` : "Using the name on your resume");
+      $(".name-pencil")?.focus();
+    };
+    save.addEventListener("click", commit);
+    cancel.addEventListener("click", renderProfile);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); commit(); }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); renderProfile(); }
+    });
+  }
+
   function editFactInline(dd, pencil, key, label) {
     const r = state.resume || readResume();
     const now = { school: r.school || "", majors: allMajors(r).join(", "), gradYear: r.gradYear ? String(r.gradYear) : "" }[key];
@@ -2331,6 +2434,63 @@
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(); }
     });
   }
+
+  // ---- A job posting from a link or a screenshot (Dec 7, Anna) ----
+  // Links go through the Resumeet server (browsers can't read other sites);
+  // screenshots are read in the browser, like a resume screenshot. Either way
+  // the text lands in the box below so the student can check it first.
+  function fillPosting(text, title, company, how) {
+    $("#jd").value = text.trim();
+    if (title && !$("#jdTitle").value.trim()) $("#jdTitle").value = title;
+    if (company && !$("#jdCompany").value.trim()) $("#jdCompany").value = company;
+    $("#jdError").textContent = "";
+    const missing = [!$("#jdCompany").value.trim() && "company", !$("#jdTitle").value.trim() && "job title"].filter(Boolean);
+    $("#jdImportStatus").textContent = `Got it from your ${how}. Check the text below` +
+      (missing.length ? `, add the ${missing.join(" and ")},` : "") + " then tap Find my match.";
+    $("#jdImportStatus").className = "jd-status ok";
+    (missing.length ? (missing[0] === "company" ? $("#jdCompany") : $("#jdTitle")) : $("#findMatch")).focus();
+  }
+  const importMsg = (msg, cls) => { $("#jdImportStatus").textContent = msg; $("#jdImportStatus").className = "jd-status " + (cls || ""); };
+  async function postingFromLink() {
+    const url = $("#jdLink").value.trim();
+    if (!/^https:\/\/\S+$/i.test(url)) { importMsg("Paste the full link, starting with https://", "err"); return; }
+    importMsg("Reading the posting from that page…");
+    $("#jdLinkGo").disabled = true;
+    try {
+      const r = await fetch(API_BASE + "/api/job-from-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+      const json = (r.headers.get("Content-Type") || "").includes("json") ? await r.json() : null;
+      if (!json) { importMsg("Links need the Resumeet server, which isn't running here. Add a screenshot instead.", "err"); return; }
+      if (!r.ok) { importMsg(json.error || "We couldn't read that link. Add a screenshot instead.", "err"); return; }
+      fillPosting(json.text || "", json.title, json.company, "link");
+    } catch {
+      importMsg("Links need the Resumeet server, which isn't running here. Add a screenshot instead.", "err");
+    } finally { $("#jdLinkGo").disabled = false; }
+  }
+  async function postingFromImages(files) {
+    files = [...files].filter((f) => /^image\/(png|jpe?g)$/.test(f.type));
+    if (!files.length) { importMsg("Use a PNG or JPG screenshot.", "err"); return; }
+    const parts = [];
+    for (let i = 0; i < files.length; i++) {
+      importMsg(`Reading screenshot ${files.length > 1 ? `${i + 1} of ${files.length}` : ""}… this takes 10–20 seconds.`);
+      const f = files[i].name ? files[i] : new File([files[i]], "posting.png", { type: files[i].type });
+      try { parts.push((await extractText(f)).trim()); }
+      catch { importMsg("We couldn't read that screenshot. Try a sharper one, or paste the text.", "err"); return; }
+    }
+    const text = parts.filter(Boolean).join("\n\n");
+    if (!text) { importMsg("We couldn't find any text in that screenshot. Try a sharper one, or paste the text.", "err"); return; }
+    fillPosting(($("#jd").value.trim() ? $("#jd").value.trim() + "\n\n" : "") + text, "", "", files.length > 1 ? "screenshots" : "screenshot");
+  }
+  $("#jdLinkGo").addEventListener("click", postingFromLink);
+  $("#jdLink").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); postingFromLink(); } });
+  $("#jdImgBtn").addEventListener("click", () => $("#jdImg").click());
+  $("#jdImg").addEventListener("change", (e) => { if (e.target.files.length) postingFromImages(e.target.files); e.target.value = ""; });
+  document.addEventListener("paste", (e) => {
+    if (current !== "job") return;
+    const imgs = [...(e.clipboardData ? e.clipboardData.files : [])].filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return; // plain text pastes as usual
+    e.preventDefault();
+    postingFromImages(imgs);
+  });
 
   // ---- Job posting → scan → result ----
   $("#findMatch").addEventListener("click", async () => {
@@ -2397,58 +2557,101 @@
     go("result");
   }
 
+  // ---- One job's page (Dec 7, Anna) ----
+  // The swipe card on a stack of paper. Its stamp and score color show where
+  // the job is: saved to matches (pink), worked on (amber), passed (gray).
+  const JOB_STATUS = {
+    in: { cls: "st-in", stamp: "SAVED", label: "In your matches" },
+    work: { cls: "st-work", stamp: "WORKING ON IT", label: "You're working on your resume for this job" },
+    pass: { cls: "st-pass", stamp: "PASSED", label: "You passed on this job" },
+    new: { cls: "st-new", stamp: "", label: "Checked, not decided yet" },
+  };
+  const statusOf = (j) => !j ? "new" : j.decision === "in" ? "in" : j.decision === "pass" ? "pass" : j.worked ? "work" : "new";
+
+  // A saved job as a card item, the same shape the swipe deck uses.
+  function itemForEntry(j) {
+    return {
+      job: { company: j.company, title: j.title, field: j.field || "", text: j.jdText, url: j.url || "", posted: j.posted || "", color: j.color || "", ai: !!j.ai },
+      meta: j.company ? { company: j.company, title: j.title } : { title: j.title },
+      jd: j.jd, result: j.result, facts: j.facts || postingFacts(j.jdText || "", j.jd),
+      pasted: !j.posted, entryId: j.id, fromJob: true,
+    };
+  }
+
   function renderResult() {
-    const res = state.result, jd = state.job;
-    $("#resTitle").textContent = jd.company ? `${jd.title} · ${jd.company}` : jd.title;
-    $("#resScore").textContent = res.final;
-    $("#resTier").textContent = res.tier;
-    $("#resTier").dataset.tier = res.tier;
-    $("#resLine").replaceChildren(matchLine(res));
-    const capEl = $("#resCap");
-    const flags = res.flags || [];
-    capEl.hidden = !res.failed && !flags.length;
-    if (res.failed) {
-      capEl.textContent = "Dealbreaker" + (res.dealbreakers.length > 1 ? "s" : "") + ": " +
-        res.dealbreakers.map((d) => d.reason).join(" ") + ` If met, you'd score ${res.ifMet}%.`;
-    } else if (flags.length) {
-      capEl.textContent = res.toCheck
-        ? `You might not be a good fit for this job. Check ${flags.length > 1 ? "the warnings" : "the warning"} under "How we match".`
-        : "You checked every warning for this job.";
+    const j = currentEntry();
+    const jd = state.job, res = state.result;
+    const item = j ? itemForEntry(j) : { job: { company: jd.company, title: jd.title, text: jd.text || "" }, meta: { company: jd.company, title: jd.title },
+      facts: postingFacts(jd.text || "", jd), pasted: true };
+    item.jd = jd; item.result = res;
+    const st = statusOf(j);
+    const card = cardFor(item, {
+      view: true,
+      onWarn: (key, on) => {
+        setWarning(state.job, key, on);
+        state.result = Scanner.score(readResume(), state.job, state.answers);
+        const entry = currentEntry();
+        if (entry) { entry.jd = state.job; entry.result = state.result; renderMenus(); }
+        renderResult();
+      },
+    });
+    card.classList.add("view", JOB_STATUS[st].cls);
+    if (JOB_STATUS[st].stamp) card.appendChild(el("div", "view-stamp", JOB_STATUS[st].stamp));
+    // Worked on: the changes made for this job, above how you score.
+    if (j && j.worked) {
+      const wrap = el("div", "jp-changes");
+      wrap.append(el("p", "jc-sub", "Changes you made for this job"), changesView(changesFor(j)));
+      const at = card.querySelector(".jc-sub");
+      card.insertBefore(wrap, at);
     }
+    $("#resPaper").replaceChildren(card);
 
-    const crit = $("#resCriteria");
-    crit.innerHTML = "";
-    $("#critHead").textContent = `All ${CRITERIA_GROUPS.flatMap(([, k]) => k).filter((k) => res.criteria[k]).length} criteria` + (res.failed ? " (if the dealbreakers were met)" : "");
-    CRITERIA_GROUPS.forEach(([groupName, keys]) => {
-      const g = el("div", "crit-group");
-      g.appendChild(el("h4", "", groupName));
-      keys.forEach((k) => {
-        const c = res.criteria[k];
-        if (!c) return;
-        const na = c.score === null;
-        const row = el("div", "crit" + (na ? " na" : ""));
-        const meter = el("div", "meter");
-        const fill = el("i");
-        fill.style.width = (na ? 0 : c.score) + "%";
-        meter.appendChild(fill);
-        row.append(el("div", "name", c.label), meter, el("div", "val", na ? "–" : String(c.score)), el("div", "note", na ? c.note + " (not counted)" : c.note));
-        g.appendChild(row);
-      });
-      crit.appendChild(g);
+    const s = $("#jpStatus");
+    s.className = "jp-status " + JOB_STATUS[st].cls;
+    s.textContent = JOB_STATUS[st].label + (j ? ` · checked ${dayLabel(j.checkedAt).toLowerCase()}` : "");
+    renderMoves(j, item, st);
+  }
+
+  // Move this job between your lists. The page stays open and says what changed.
+  function renderMoves(j, item, st) {
+    const box = $("#jpMoves");
+    box.innerHTML = "";
+    if (!j) return;
+    const add = (cls, icon, label, fn) => {
+      const b = el("button", "jp-move " + cls);
+      b.type = "button";
+      b.append(el("span", "ic", icon), el("span", "", label));
+      b.addEventListener("click", fn);
+      box.appendChild(b);
+    };
+    if (st !== "in") add("save", "♥", st === "pass" ? "Changed my mind: save it" : "Save to my matches", () => moveJob(j, "in"));
+    add("work", "✎", j.worked ? "Keep working on my resume" : "Work on my resume for this job", () => {
+      if (!$("#resumeText").value.trim()) { keepWorking(j.id, true); return; } // asks for the resume first
+      if (!j.worked) { j.worked = true; mark(j, "worked"); renderMenus(); }
+      keepWorking(j.id, true);
     });
-
-    renderBreakdown();
-
-    const fixList = $("#fixList");
-    fixList.innerHTML = "";
-    if (!res.fixes.length) fixList.appendChild(el("li", "", "Your resume already covers what we check. Nice."));
-    res.fixes.forEach((f) => {
-      const li = el("li");
-      li.append(el("b", "", f.kind + ". "), document.createTextNode(f.detail));
-      if (f.quote) li.appendChild(el("q", "", f.quote));
-      fixList.appendChild(li);
-    });
-    $("#fixPanel").hidden = true;
+    if (st === "in") add("out", "✕", "Remove from my matches", () => moveJob(j, null));
+    else if (st !== "pass") add("out", "✕", "Pass on this job", () => moveJob(j, "pass"));
+    if (item.job.url) {
+      const a = el("a", "jp-move apply", "");
+      a.href = item.job.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.append(el("span", "ic", "↗"), el("span", "", "Apply on their site"));
+      box.appendChild(a);
+    }
+  }
+  function moveJob(j, decision) {
+    const was = JOB_STATUS[statusOf(j)].stamp || "not decided";
+    j.decision = decision;
+    if (decision === "in") mark(j, "matches");
+    renderMenus();
+    renderResult();
+    const msg = decision === "in" ? "Moved to your matches (the heart note at the top)."
+      : decision === "pass" ? "Marked as passed. It stays in Past jobs."
+      : "Removed from your matches. It stays in Past jobs" + (j.worked ? " and Worked on." : ".");
+    const f = $("#jpFlash");
+    f.hidden = false;
+    f.textContent = `Just now: ${was.toLowerCase()} → ${(JOB_STATUS[statusOf(j)].stamp || "not decided").toLowerCase()}. ${msg}`;
+    showToast(msg);
   }
 
   // ---- "How we match" breakdown ----
@@ -2580,102 +2783,8 @@
     const entry = currentEntry();
     if (entry) { entry.result = state.result; renderMenus(); }
     renderResult();
-    $("#why").open = true;
-    const relRow = $("#whyBody [data-key='experience_relevance']");
+    const relRow = $("#resPaper [data-key='experience_relevance']");
     if (relRow) relRow.open = true;
-  }
-
-  function renderBreakdown() {
-    const res = state.result, jd = state.job;
-    const body = $("#whyBody");
-    body.innerHTML = "";
-    $("#why").open = false;
-
-    const addRow = (label, value, cls, detail, key) => {
-      const d = el("details", "why-row" + (cls ? " " + cls : ""));
-      if (key) d.dataset.key = key;
-      const sum = el("summary");
-      sum.append(el("span", "", label), el("span", "pts", value), el("span", "chev"));
-      d.appendChild(sum);
-      if (detail) { const det = el("div", "why-detail"); det.append(...detail); d.appendChild(det); }
-      else d.classList.add("flat");
-      body.appendChild(d);
-      return d;
-    };
-    const line = (label, value, cls) => {
-      const div = el("div", "why-total" + (cls ? " " + cls : ""));
-      div.append(el("span", "", label), el("span", "pts", value));
-      body.appendChild(div);
-    };
-
-    // Step 1: dealbreakers.
-    if (res.failed) {
-      const box = el("div", "deal");
-      box.appendChild(el("b", "", res.dealbreakers.length > 1 ? `You missed ${res.dealbreakers.length} dealbreakers` : "You missed a dealbreaker"));
-      const ul = el("ul");
-      res.dealbreakers.forEach((d) => {
-        const li = el("li", "", d.reason);
-        if (d.tip) li.appendChild(el("span", "tip", " " + d.tip));
-        ul.appendChild(li);
-      });
-      box.appendChild(ul);
-      box.appendChild(el("p", "", `If ${res.dealbreakers.length > 1 ? "these were" : "this were"} met, you'd score ${res.ifMet}%. Here's how:`));
-      body.appendChild(box);
-    } else if (!(res.flags || []).length) {
-      body.appendChild(el("p", "", "Dealbreakers: none. You meet every must-have we could find."));
-    }
-    // Warnings: things to check that don't set the match to 0%.
-    const warn = warningsBox(res, (key, on) => {
-      setWarning(state.job, key, on);
-      state.result = Scanner.score(readResume(), state.job, state.answers);
-      const entry = currentEntry();
-      if (entry) { entry.jd = state.job; entry.result = state.result; renderMenus(); }
-      renderResult();
-      $("#why").open = true;
-    });
-    if (warn) body.appendChild(warn);
-
-    // Step 2: the 5 criteria, weighted by CRITERIA_WEIGHTS (100 in all).
-    const W = RULES.CRITERIA_WEIGHTS;
-    const keys = Object.keys(W).filter((k) => res.criteria[k] && res.criteria[k].score !== null);
-    const wsum = keys.reduce((n, k) => n + W[k], 0) || 1;
-    const worth = roundToTotal(keys.map((k) => (W[k] / wsum) * 100), 100);
-    const earned = roundToTotal(keys.map((k) => (W[k] / wsum) * res.criteria[k].score), res.ifMet);
-    Object.keys(W).forEach((k) => {
-      const c = res.criteria[k];
-      const i = keys.indexOf(k);
-      if (i < 0) return addRow(c ? c.label : k, "–", "none", [el("p", "muted", (c ? c.note : "Not checked") + ". Not counted for this posting.")], k);
-      const cls = earned[i] >= worth[i] ? "full" : "";
-      addRow(c.label, `${earned[i]} / ${worth[i]}`, cls, [el("p", "muted", c.note + "."), evidenceFor(k, res, jd)], k);
-    });
-    if (res.failed) {
-      line("If the dealbreakers were met", res.ifMet + "%");
-      line("Final score (dealbreaker)", res.final + "%", "final");
-    } else {
-      line("Final score", res.final + "%", "final");
-    }
-  }
-
-  // ---- Pass / Work on it / I'm in ----
-  function decide(choice) {
-    if (current !== "result") return;
-    const title = state.job.title;
-    const entry = currentEntry();
-    if (choice === "work") {
-      if (entry) { entry.worked = true; mark(entry, "worked"); renderMenus(); }
-      $("#fixPanel").hidden = false;
-      $("#fixPanel").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-      return;
-    }
-    if (entry) { entry.decision = choice; if (choice === "in") mark(entry, "matches"); renderMenus(); }
-    if (choice === "in") {
-      // The match screen is only for a top-tier score (70%+ "It's a match" in
-      // MATCH_TIERS). Lower scores are still saved, with a note instead.
-      if (isMatch(state.result)) { renderMatch(); go("match", "slide"); return; }
-      newPosting(savedNote(title, state.result));
-      return;
-    }
-    newPosting(`You passed on "${title}". Paste another posting.`);
   }
 
   // Clear the job form and go back to it, with an optional note on top.
@@ -2684,6 +2793,8 @@
     banner.textContent = note || "";
     banner.hidden = !note;
     $("#jd").value = "";
+    $("#jdLink").value = "";
+    importMsg("");
     $("#jdCompany").value = "";
     $("#jdTitle").value = "";
     go("job");
@@ -2766,17 +2877,15 @@
     renderListPage();
     $(how === "ask" ? '#matchesFoot [data-clear="no"]' : "#matchesFoot .clear-link")?.focus?.();
   });
-  $("#btnPass").addEventListener("click", () => decide("pass"));
-  $("#btnWork").addEventListener("click", () => decide("work"));
-  $("#btnIn").addEventListener("click", () => decide("in"));
-  document.addEventListener("keydown", (e) => {
-    if (current !== "result" || (e.target instanceof Element && e.target.closest("textarea, input"))) return;
-    const map = { ArrowLeft: "pass", ArrowRight: "in", ArrowDown: "work" };
-    if (map[e.key]) { e.preventDefault(); decide(map[e.key]); }
+  // Job page: back, and where to next.
+  $("#jpBack").addEventListener("click", () => {
+    if (state.jobFrom === "matches") openList(state.listKey);
+    else go(state.jobFrom && state.jobFrom !== "result" ? state.jobFrom : "choose");
   });
-
-  $("#editResume").addEventListener("click", () => { editing = true; go("resume"); });
-  $("#resEditProfile").addEventListener("click", openProfile);
+  $("#jpSwipe").addEventListener("click", () => openDeck());
+  $("#jpPaste").addEventListener("click", () => { state.mode = "paste"; newPosting(""); });
+  $("#jpProfile").addEventListener("click", openProfile);
+  $("#jpStart").addEventListener("click", () => go("choose"));
 
   function renderSaved() {
     const saved = state.history.filter((j) => j.decision === "in");
@@ -3088,6 +3197,8 @@
     state.job = j.jd;
     state.result = j.result;
     state.currentId = j.id;
+    if (current !== "result") state.jobFrom = current;
+    $("#jpFlash").hidden = true;
     renderResult();
     go("result");
   }
@@ -3200,11 +3311,16 @@
   };
 
   // Save a job to the history the same way runScan does, with a decision.
-  function recordJob(jdText, meta, jd, result, decision) {
+  // item (a swiped card) also keeps the job's link, field and facts for its job page.
+  function recordJob(jdText, meta, jd, result, decision, item) {
     let entry = state.history.find((j) => j.jdText === jdText && (j.company || "") === (meta.company || "") && j.title === jd.title);
     if (entry) state.history.splice(state.history.indexOf(entry), 1);
     else entry = { id: ++jobSeq, jdText, decision: null, worked: false };
     Object.assign(entry, { title: jd.title, company: jd.company, jd, result, checkedAt: new Date() });
+    if (item && item.job && !item.pasted) {
+      const jb = item.job;
+      Object.assign(entry, { url: jb.url || "", posted: jb.posted || "", field: jb.field || "", color: jb.color || "", ai: !!jb.ai, facts: item.facts || [] });
+    }
     mark(entry, "past");
     if (decision) entry.decision = decision;
     if (decision === "in") mark(entry, "matches");
@@ -3456,11 +3572,13 @@
     return box;
   }
 
-  function cardFor(item) {
+  // opts.view: a card that's read, not swiped (the job page). opts.onWarn
+  // handles a ticked warning there.
+  function cardFor(item, opts = {}) {
     const { job, result, jd } = item;
     const card = el("article", "jobcard");
     card.setAttribute("aria-label", `${job.title} at ${job.company || "this company"}, ${result.final}% ${result.tier}`);
-    card.append(el("div", "sw-stamp in", "I'M IN"), el("div", "sw-stamp pass", "PASS"), el("div", "sw-stamp fix", "WORK ON IT"));
+    if (!opts.view) card.append(el("div", "sw-stamp in", "I'M IN"), el("div", "sw-stamp pass", "PASS"), el("div", "sw-stamp fix", "WORK ON IT"));
     card.insertAdjacentHTML("afterbegin", '<svg class="jc-clip" viewBox="0 0 22 58" aria-hidden="true"><path d="M15 14 V44 a5 5 0 0 1 -10 0 V9 a7 7 0 0 1 14 0 V46 a9 9 0 0 1 -18 0 V18" fill="none" stroke="#b9a7ad" stroke-width="2.4" stroke-linecap="round"/></svg>');
 
     const top = el("div", "jc-top");
@@ -3489,21 +3607,23 @@
 
     if (job.field && (state.answers.fields || []).includes(job.field)) card.appendChild(el("span", "jc-flag", "♥ In your fields"));
     result.dealbreakers.forEach((d) => card.appendChild(el("span", "jc-flag deal", "Dealbreaker: " + d.reason)));
-    const warn = warningsBox(result, (key, on) => {
+    const warn = warningsBox(result, opts.onWarn || ((key, on) => {
       setWarning(item.jd, key, on);
       item.result = Scanner.score(state.resume || readResume(), item.jd, state.answers);
       const entry = entryForItem(item);
       if (entry) { entry.jd = item.jd; entry.result = item.result; renderMenus(); }
       if (state.mode === "paste") { state.job = item.jd; state.result = item.result; }
       renderDeck();
-    });
+    }));
     if (warn) card.appendChild(warn);
     const plan = planBox(item);
     if (plan) {
       card.appendChild(plan);
+      if (!opts.view) {
       const hint = el("p", "scroll-hint", "Scroll to see how you score ");
       hint.appendChild(el("span", "", "↓"));
       card.appendChild(hint);
+      }
     }
 
     if (item.facts.length) {
@@ -3543,11 +3663,16 @@
       card.appendChild(d);
     });
 
+    if (item.pasted && opts.view && job.text) {
+      const details = el("details");
+      details.append(el("summary", "", "Read the posting you added"), el("pre", "", job.text));
+      card.appendChild(details);
+    }
     if (!item.pasted) {
       const details = el("details");
       details.append(el("summary", "", job.ai ? "Read the full posting" : "Read our summary of the posting"), el("pre", "", job.text));
       card.appendChild(details);
-      const source = el("p", "jc-source", `From ${job.company}'s careers site · ${job.posted}. `);
+      const source = el("p", "jc-source", `From ${job.company}'s careers site${job.posted ? " · " + job.posted : ""}. `);
       if (job.url) {
         const a = el("a", "", "See the full posting and apply ↗");
         a.href = job.url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -3673,7 +3798,7 @@
       return;
     }
     // Swiping: a quick animation for a match, so the student can keep going.
-    recordJob(item.job.text, item.meta, item.jd, item.result, choice);
+    recordJob(item.job.text, item.meta, item.jd, item.result, choice, item);
     renderDeck();
     if (choice === "in") quickMatch(item);
   }
@@ -3715,7 +3840,7 @@
     $("#fixWhole").value = $("#resumeText").value;
     state.fixStartText = $("#fixWhole").value;
     $("#fixError").textContent = "";
-    const backLabel = item.entryId != null ? "Back to jobs you've worked on" : "Back to the card";
+    const backLabel = item.fromJob ? "Back to this job" : item.entryId != null ? "Back to jobs you've worked on" : "Back to the card";
     $("#fixBack").textContent = "← " + backLabel;
     $("#fixCancel").textContent = backLabel;
     // Changes already made for this job, so the student can pick up where they left off.
@@ -3760,6 +3885,7 @@
         card.appendChild(chips);
       }
       card.appendChild(ta);
+      addAskAi(item, card, ta);
       box.appendChild(card);
     });
     other.forEach((f) => {
@@ -3788,63 +3914,52 @@
     state.fixMatchShown = res.final >= MATCH_LINE(); // already a match: no popup
     syncAiPanel();
     renderMeter(res, res);
-    if (AI.on) addAIRewriteBar(item, box, res);
     go("fix", "slide");
     setTimeout(() => { const s = window.getSelection(); if (s) s.removeAllRanges(); }, 0); // a drag can leave text selected
   }
 
-  // AI rewrites: one request for the bullets on this screen. Each suggestion is
-  // only a suggestion; "Use this" puts it in the box, and nothing changes until
-  // the student applies and rescores. Placeholders like [X%] are for real numbers.
-  function addAIRewriteBar(item, box, res) {
-    const bar = el("div", "ai-bar");
-    const btn = el("button", "btn pink", "Suggest rewrites");
+  // AI help, one line at a time (Dec 7, Anna). The student picks the line, so
+  // they know what the AI is helping with, and each tap is one AI check. The
+  // rewrite is only a suggestion: "Use this" puts it in the box, and [brackets]
+  // must be replaced with real numbers before the app will save the line.
+  function addAskAi(item, card, ta) {
+    const btn = el("button", "ai-line", "✨ Ask AI to rewrite this line");
     btn.type = "button";
-    const note = el("p", "hint", "Written for this job from your own bullets. Fill in any [brackets] with your real numbers.");
-    bar.append(btn, note);
-    box.prepend(bar);
-    btn.addEventListener("click", async () => {
-      let boxes = [...box.querySelectorAll("textarea[data-quote]")];
-      if (!boxes.length) { // nothing flagged: offer rewrites for the first few bullets
-        (res.bullets || []).slice(0, 4).forEach((b) => {
-          const card = el("div", "fix-card");
-          card.appendChild(el("p", "fix-kind", "A bullet you could still tailor to this job"));
-          const ta = el("textarea"); ta.value = b.text; ta.dataset.quote = b.text; ta.rows = 3;
-          ta.setAttribute("aria-label", "Rewrite this line");
-          card.appendChild(ta); box.appendChild(card);
-        });
-        boxes = [...box.querySelectorAll("textarea[data-quote]")];
-      }
-      if (!boxes.length) { note.textContent = "We didn't find bullets on your resume to rewrite."; return; }
-      btn.disabled = true; btn.textContent = "Writing suggestions…";
-      box.querySelectorAll(".ai-suggest").forEach((x) => x.remove());
-      const bullets = boxes.map((ta) => ({ quote: ta.dataset.quote,
-        issues: [...ta.closest(".fix-card").querySelectorAll(".fix-kind")].map((k) => k.textContent.trim()) }));
-      try {
-        const data = await aiPost("/rewrite", { resume: $("#resumeText").value, bullets,
-          job: { company: item.job.company || "", title: item.jd.title, text: item.job.text || item.jd.text || "" } });
-        let shown = 0;
-        (data.rewrites || []).forEach((r) => {
-          const ta = boxes.find((t) => t.dataset.quote === r.quote);
-          if (!ta) return;
-          const s = el("div", "ai-suggest");
-          s.appendChild(el("p", "", r.rewrite));
-          if (r.why) s.appendChild(el("small", "", r.why));
-          const use = el("button", "chip", "Use this");
-          use.type = "button";
-          use.addEventListener("click", () => { ta.value = r.rewrite; ta.focus(); });
-          s.appendChild(use);
-          ta.after(s);
-          shown++;
-        });
-        note.textContent = shown ? "Tap \"Use this\" to put a suggestion in the box, edit it, then apply and rescore. Fill in any [brackets] with your real numbers."
-          : "No suggestions this time. Your bullets may already fit this job.";
-      } catch (e) {
-        console.info("Rewrite suggestions failed: " + e.message);
-        note.textContent = "We couldn't get suggestions right now. Try again in a moment.";
-      }
-      btn.disabled = false; btn.textContent = "Suggest rewrites again";
-    });
+    btn.hidden = !state.aiLines; // shown once we know the AI is on (syncAiPanel)
+    btn.addEventListener("click", () => askAiForLine(item, card, ta, btn));
+    card.appendChild(btn);
+  }
+  async function askAiForLine(item, card, ta, btn) {
+    const line = ta.value.trim();
+    if (!line) return;
+    card.querySelectorAll(".ai-suggest").forEach((x) => x.remove());
+    const out = el("div", "ai-suggest");
+    btn.after(out);
+    btn.disabled = true;
+    btn.textContent = "✨ Writing a rewrite…";
+    const issues = [...card.querySelectorAll(".fix-kind")].map((k) => k.textContent.trim());
+    try {
+      const data = await aiPost("/rewrite", { resume: buildFixedText().text, bullets: [{ quote: line, issues }],
+        job: { company: item.job.company || "", title: item.jd.title, text: item.job.text || item.jd.text || "" } });
+      showAiLeft(data);
+      const r = (data.rewrites || [])[0];
+      if (!r) { out.appendChild(el("p", "", "No rewrite this time. This line may already fit the job.")); return; }
+      out.appendChild(el("b", "", "✨ AI suggestion"));
+      out.appendChild(el("p", "", r.rewrite));
+      if (r.why) out.appendChild(el("small", "", r.why));
+      const use = el("button", "chip", "Use this");
+      use.type = "button";
+      use.addEventListener("click", () => { ta.value = r.rewrite; ta.focus(); queueLive(); });
+      out.appendChild(use);
+      if (/\[[^\]\n]{1,40}\]/.test(r.rewrite)) out.appendChild(el("small", "", "Replace anything in [brackets] with your real numbers before you save."));
+    } catch (e) {
+      out.classList.add("err");
+      out.appendChild(el("p", "", e.message || "We couldn't reach the AI. Your other fixes still work."));
+      if (e.data) showAiLeft(e.data);
+    } finally {
+      btn.textContent = "✨ Ask AI again";
+      if (!state.aiOut) btn.disabled = false;
+    }
   }
 
   // The history entry for a fix item: a job reopened from Worked on, the
@@ -3857,7 +3972,7 @@
 
   // Keep working on a job from the Worked on page: rescore it with the
   // resume as it is now and open its fix screen.
-  function keepWorking(id) {
+  function keepWorking(id, fromJob) {
     const j = state.history.find((x) => x.id === id);
     if (!j) return;
     if (!$("#resumeText").value.trim()) { showToast("Your resume isn't saved in this browser. Add it again from the profile note at the top, then tap Keep working."); return; }
@@ -3867,7 +3982,7 @@
     const result = Scanner.score(readResume(), jd, state.answers);
     j.jd = jd; j.result = result;
     state.currentId = j.id;
-    openFix({ job: { company: j.company, title: j.title, text: j.jdText }, meta, jd, result, facts: [], entryId: j.id });
+    openFix({ job: { company: j.company, title: j.title, text: j.jdText }, meta, jd, result, facts: [], entryId: j.id, fromJob: !!fromJob });
   }
 
   // Verb bank: verbs for the student's roles, every CORE_ACTION_VERBS group,
@@ -4003,91 +4118,28 @@
     } catch { return ""; }
   })();
   function showAiLeft(st) {
-    if (!st) return;
-    $("#aiLeft").textContent = `${st.left_today} of ${st.per_user_daily} AI checks left today`;
-    $("#aiGo").disabled = !st.left_today;
+    if (!st || st.left_today === undefined) return;
+    $("#aiLeft").textContent = `${st.left_today} of ${st.per_user_daily} AI checks left today.`;
+    state.aiOut = !st.left_today;
+    document.querySelectorAll("#fixItems .ai-line").forEach((b) => { if (state.aiOut) b.disabled = true; });
   }
+  // Show the per-line AI buttons only when the server has AI turned on.
   async function syncAiPanel() {
     $("#aiPanel").hidden = true;
-    $("#aiError").textContent = "";
     try {
       const r = await fetch(`${API_BASE}/api/ai/status?client=${encodeURIComponent(clientId)}`);
       if (!r.ok || !(r.headers.get("Content-Type") || "").includes("json")) return;
       const st = await r.json();
       if (!st.enabled) return;
+      await AI.ready;
+      if (!AI.on) return;
+      state.aiLines = true;
       $("#aiPanel").hidden = false;
+      document.querySelectorAll("#fixItems .ai-line").forEach((b) => { b.hidden = false; });
       showAiLeft(st);
     } catch { /* no server: the app works without AI */ }
   }
   const normLine = (t) => String(t).toLowerCase().replace(/^[\s•\-–*]+/, "").replace(/[^a-z0-9%$ ]+/g, " ").replace(/\s+/g, " ").trim();
-  async function runAi() {
-    const item = state.fixItem;
-    if (!item) return;
-    $("#aiError").textContent = "";
-    $("#aiGo").disabled = true;
-    $("#aiGo").textContent = "✨ Reading your lines…";
-    let data = null;
-    try {
-      const r = await fetch(API_BASE + "/api/ai/suggest", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ client: clientId, resume: buildFixedText().text, posting: (item.job && item.job.text) || item.jd.text || "",
-          title: item.jd.title || "", company: item.job.company || "", fields: state.answers.fields || [] }),
-      });
-      data = await r.json();
-      if (!r.ok) { $("#aiError").textContent = data.error || "AI suggestions didn't work this time."; showAiLeft(data); return; }
-    } catch {
-      $("#aiError").textContent = "We couldn't reach the AI. The rest of the fixes still work.";
-      return;
-    } finally {
-      $("#aiGo").textContent = "✨ AI suggestions for this job";
-      if (!data || data.left_today === undefined) $("#aiGo").disabled = false;
-    }
-    showAiLeft(data);
-    const cards = [...document.querySelectorAll("#fixItems .fix-card")];
-    (data.bullets || []).forEach((b) => {
-      const key = normLine(b.line);
-      if (!key) return;
-      let card = cards.find((c) => { const ta = c.querySelector("textarea[data-quote]"); return ta && normLine(ta.dataset.quote) === key; });
-      if (!card) {
-        // A line our checks didn't flag: add it so the student can use the tip.
-        const quote = (buildFixedText().text.split("\n").find((l) => normLine(l) === key) || "").replace(/^[\s•\-–*]+/, "").trim();
-        if (!quote) return;
-        card = el("div", "fix-card");
-        const ta = el("textarea");
-        ta.value = quote; ta.dataset.quote = quote; ta.rows = 3;
-        ta.setAttribute("aria-label", "Rewrite this line");
-        card.appendChild(ta);
-        $("#fixItems").appendChild(card);
-      }
-      const ta = card.querySelector("textarea[data-quote]");
-      const old = card.querySelector(".ai-tip");
-      if (old) old.remove();
-      const tip = el("div", "ai-tip");
-      tip.appendChild(el("b", "", "✨ AI"));
-      if (b.verbs.length) {
-        const p = el("p", "", "Verbs for this line: ");
-        b.verbs.forEach((v) => {
-          const c = el("button", "chip", cap(v));
-          c.type = "button";
-          c.addEventListener("click", () => { ta.value = swapVerb(ta.value, v); ta.focus(); queueLive(); });
-          p.appendChild(c);
-        });
-        tip.appendChild(p);
-      }
-      if (b.repeated) tip.appendChild(el("p", "", "This verb also starts another line. Try a different one."));
-      if (b.number_tip) tip.appendChild(el("p", "", "Add a number: " + b.number_tip));
-      if (b.result_tip) tip.appendChild(el("p", "", "Add a result: " + b.result_tip));
-      if (b.rewrite && normLine(b.rewrite) !== key) {
-        const p = el("p", "", `Try: "${b.rewrite}" `);
-        const use = el("button", "use", "Use this wording");
-        use.type = "button";
-        use.addEventListener("click", () => { ta.value = b.rewrite; ta.focus(); queueLive(); });
-        p.appendChild(use);
-        tip.appendChild(p);
-      }
-      card.insertBefore(tip, ta);
-    });
-  }
 
   // ---- Live score on the fix screen (Dec 7, Anna) ----
   // The overall bar fills up like a power bar, and the 5 small bars show
@@ -4197,13 +4249,14 @@
     state.job = item.jd; state.result = item.result;
     const after = item.result.final;
     const entry = fromList ? state.history.find((j) => j.id === item.entryId)
-      : state.mode === "paste" ? currentEntry() : recordJob(item.job.text, item.meta, item.jd, item.result, null);
+      : state.mode === "paste" ? currentEntry() : recordJob(item.job.text, item.meta, item.jd, item.result, null, item);
     if (entry) {
       entry.result = item.result; entry.jd = item.jd; entry.worked = true; mark(entry, "worked");
       entry.changes = [...(entry.changes || []), { at: new Date().toISOString(), before, after, items: changes || [] }];
       renderMenus();
     }
-    if (fromList) openList("worked");
+    if (item.fromJob) openJob(item.entryId); // back to the job page, now showing the change
+    else if (fromList) openList("worked");
     else { go("discover"); renderDeck(); }
     showToast(after === before ? `Rescored: still ${after}%. Open the criteria to see what's left.` : `Rescored: ${before}% → ${after}%`);
   }
@@ -4297,7 +4350,6 @@
   $("#verbBankBody").addEventListener("click", (e) => { if (e.target.closest(".chip")) queueLive(); });
   $("#fixWhole").addEventListener("input", queueLive);
   $("#fmSave").addEventListener("click", applyFixes);
-  $("#aiGo").addEventListener("click", runAi);
   $("#fmKeep").addEventListener("click", () => { $("#fixMatch").hidden = true; });
   $("#reviewSave").addEventListener("click", saveReviewed);
   $("#reviewBack").addEventListener("click", () => go("fix"));
@@ -4313,6 +4365,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   const backToCard = () => {
+    if (state.fixItem && state.fixItem.fromJob) { openJob(state.fixItem.entryId); return; }
     if (state.fixItem && state.fixItem.entryId != null) { openList("worked"); return; }
     go("discover");
     renderDeck();

@@ -395,6 +395,18 @@ Anna decided that reading skills and majors from a posting goes wrong too often 
   - with the new defaults ($5.00 or 250 checks), $0.01 calls stopped at 250 checks ($2.50 spent), and $0.05 calls stopped at $5.00 (100 checks);
   - a usage file from before this change still loaded.
 - **Per-student checks raised to 100 (Dec 7, at Anna's request):** each student gets 100 AI checks or $1.00 a day; the whole app stays at $5.00 or 250 checks. Tested on a throwaway usage file at $0.001 a check: students A and B were each stopped at 100 checks, and student C was stopped after 50 because the app's 250-check limit was reached first.
+- **Job page, per-line AI, posting from a link or screenshot, name edit (Dec 7, at Anna's request).** Tested in the browser on a local copy without AI, with a synthetic résumé (Jordan Lee) and one saved job:
+  - **job page:** a saved job opened from the menu showed the swipe card on a stack of paper, with a pink "SAVED" stamp and a pink score;
+    - "Remove from my matches", "Pass on this job" and "Changed my mind: save it" each stayed on the page, changed the stamp and the score color, and said what changed ("passed → saved");
+    - the matches count went 1 → 0 → 1;
+    - "Work on my resume" opened Work on it with "← Back to this job", which went back to the job;
+    - saving one fix went back to the job page with the score at 41% (was 32%), and the change was listed under "Changes you made for this job";
+    - without a saved résumé, "Work on it" asked for the résumé and didn't mark the job as worked on (this bug was found and fixed during the test).
+  - **per-line AI:** each of the 5 flagged lines got its own "Ask AI to rewrite this line" button. The buttons stay hidden when the server has no AI. With no AI server, a tap showed "The AI didn't answer." on that line only.
+  - **posting from a link:** an address without https:// was refused with a message. With no server, the page said links need the server. On the server's link reader (offline test pages): a page with JobPosting data gave its title, company and text; a page without it gave its main text; a page with no text asked for a screenshot. Links to http, localhost, 127.0.0.1 and 10.0.0.1 were refused. On the real web, example.com asked for a screenshot (too little text) and a long article page was read.
+  - **posting from a screenshot:** a pasted 11-line screenshot of a synthetic posting filled the posting box with 84 words, and the page asked for the company and job title.
+  - **name:** changing "Jordan Lee" to another name on the profile changed the name and the initials, and kept it after a reload. Saving an empty name went back to the name on the résumé.
+  - **Not tested:** a real AI rewrite from a line button (it costs a check), and the link reader on real firm careers pages. Sites that build the posting with JavaScript (like Workday) will likely ask for a screenshot.
 
 ### Checks to add once the AI features are in
 

@@ -1,11 +1,14 @@
 # Resumeet server: AI suggestions with OpenRouter
 
-The app works without this server. The server adds three things:
+The app works without this server. The server adds these things:
 
 - **AI suggestions** on the Work on it page. For each line, the AI suggests
   verbs that fit the line and the role, spots repeated verbs, and shows where
   to add a number or a result.
 - **Résumés from a link** (Google Doc, Google Drive, Dropbox, or a public PDF).
+- **Job postings from a link** (`/api/job-from-link`, no AI, free). It reads the page's
+  JobPosting data or its text. Sites that load the posting with JavaScript
+  (like Workday) can't be read this way, so the page asks for a screenshot.
 - **Daily caps,** so a bug or a busy day can't run up your bill.
 
 The AI never sets a score, and it never fills in numbers. Its suggested wording
