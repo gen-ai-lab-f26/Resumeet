@@ -1298,6 +1298,7 @@
 <script src="scoring_rules.js?v=2026-12-06b"></script>
 <script src="scanner.js?v=2026-12-06b"></script>
 <script src="jobs.js?v=2026-12-06b"></script>
+<script src="ai_server.js?v=2026-12-06c"></script>
 <script>
   // The five sign-up questions. A group with max > 1 lets the student pick several.
   const QUESTIONS = [
@@ -2775,23 +2776,30 @@
   state.batch = 0;
   const JOB_BATCHES = [window.SAMPLE_JOBS || [], ...(window.MORE_JOB_BATCHES || [])].filter((b) => b.length);
 
-  // ---- AI (only when the page runs through app.py on a laptop) ----
+  // ---- AI (through app.py: on a laptop, or hosted for the live app) ----
   // app.py holds the OpenRouter key; this page never sees it. On GitHub Pages
-  // there's no /api, so everything below stays off and the app works as before.
-  const AI = { on: false, model: "", maxJobs: 20 };
-  const AI_API = /github\.io$/i.test(location.hostname) || location.protocol === "file:" ? null : "/api";
+  // the page calls the hosted app.py named in ai_server.js; with none named,
+  // everything below stays off and the app works as before.
+  const AI = { on: false, model: "", maxJobs: 20, pending: false, ready: Promise.resolve() };
+  const AI_SERVER = (window.RESUMEET_AI_SERVER || "").trim().replace(/\/+$/, "");
+  const AI_API = location.protocol === "file:" ? null
+    : /github\.io$/i.test(location.hostname) ? (AI_SERVER ? AI_SERVER + "/api" : null)
+    : "/api";
   const aiPerson = (() => {
     let id = localStorage.getItem("resumeet.person");
     if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("resumeet.person", id); }
     return id;
   })();
   if (AI_API) {
-    fetch(AI_API + "/status").then((r) => (r.ok ? r.json() : null)).then((s) => {
+    // A free hosted server sleeps when nobody uses it, so this first call also
+    // wakes it up (up to a minute) while the student fills in their profile.
+    AI.pending = true;
+    AI.ready = fetch(AI_API + "/status").then((r) => (r.ok ? r.json() : null)).then((s) => {
       if (!s) return;
       if (!s.ai) { console.info("Resumeet AI is off: " + s.reason); return; }
       Object.assign(AI, { on: true, model: s.model, maxJobs: s.maxJobs || 20 });
       $("#swipePromptSub").textContent = `The AI picks up to ${AI.maxJobs} open NYC jobs for your resume.`;
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { AI.pending = false; });
   }
   async function aiPost(path, body) {
     const r = await fetch(AI_API + path, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -2800,8 +2808,9 @@
     if (!r.ok) throw new Error(data.error || "The AI didn't answer.");
     return data;
   }
-  function showDeckLoading(on) {
+  function showDeckLoading(on, title) {
     $("#deckLoading").hidden = !on;
+    $("#deckLoading b").textContent = title || "Reading your resume and searching live NYC job boards…";
     ["#deck", "#deckActions", "#deckKeys", "#deckDone", "#deckEmpty", "#deckSearchWrap"].forEach((s) => { if (on) $(s).hidden = true; });
     if (on) $("#discCount").textContent = "";
   }
@@ -3408,6 +3417,13 @@
   // ---- Wiring ----
   async function openDeck() {
     state.mode = "swipe";
+    if (AI.pending && !state.aiJobsTried) { // the hosted AI server is still waking up
+      go("discover");
+      showDeckLoading(true, "Waking up the AI… the first visit can take up to a minute.");
+      await Promise.race([AI.ready, new Promise((r) => setTimeout(r, 75000))]);
+      showDeckLoading(false);
+      if (state.mode !== "swipe") return;
+    }
     if (AI.on && !state.aiJobsTried && $("#resumeText").value.trim().length >= 100) {
       state.aiJobsTried = true;
       go("discover");
