@@ -3464,6 +3464,23 @@
     showToast(after === before ? `Rescored: still ${after}%. Open the criteria to see what's left.` : `Rescored: ${before}% → ${after}%`);
   }
 
+  // Jobs the student can't apply for no matter how they fix their resume:
+  // another class year, a term or role type they didn't pick, no sponsorship,
+  // a GPA below the minimum. Other dealbreakers with a tip (like "add your
+  // grad year") can be fixed, so those jobs stay. Licenses aren't here: many
+  // postings say "obtain Series 7 within 90 days", which the student can do.
+  const INELIGIBLE = new Set(["class_year", "availability", "sponsorship", "role_type", "work_style", "gpa"]);
+  const ALWAYS_OUT = new Set(["availability"]);
+  function eligibleJobs(jobs, resume) {
+    return jobs.filter((job) => {
+      const jd = Scanner.parseJD(job.text, state.answers, { company: job.company, title: job.title });
+      const res = Scanner.score(resume, jd, state.answers);
+      const out = res.dealbreakers.filter((d) => INELIGIBLE.has(d.key) && (!d.tip || ALWAYS_OUT.has(d.key)));
+      if (out.length) console.info(`Skipped ${job.company} – ${job.title}: ${out.map((d) => d.key).join(", ")}`);
+      return !out.length;
+    });
+  }
+
   // ---- Wiring ----
   async function openDeck() {
     state.mode = "swipe";
@@ -3479,9 +3496,12 @@
       go("discover");
       showDeckLoading(true);
       try {
-        const data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers });
-        if (data.jobs && data.jobs.length) {
-          JOB_BATCHES.unshift(data.jobs); // batch 1 = the jobs picked for this resume; our list stays as later batches
+        const r = readResume();
+        const data = await aiPost("/jobs", { resume: $("#resumeText").value, answers: state.answers,
+          profile: { gradYear: r.gradYear || null, majors: allMajors(r) } });
+        const eligible = eligibleJobs(data.jobs || [], r).slice(0, AI.maxJobs);
+        if (eligible.length) {
+          JOB_BATCHES.unshift(eligible); // batch 1 = the jobs picked for this resume; our list stays as later batches
           state.swipeDeck = null; state.batch = 0;
         }
       } catch (e) {
