@@ -7,6 +7,17 @@
 - **Live app (no AI):** https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/
 - **Live app with AI (testing, password-protected):** https://resumeet-b23g.onrender.com. Ask the team for the password.
 
+## What the app does (Dec 8)
+
+- **Add a résumé once** (file, pasted text, link or screenshot) and pick fields, role type, start dates, length and work style.
+- **Swipe open NYC finance jobs**, best fit first: right to save, left to pass, down to work on your résumé for that job. With AI on, the AI picks 10 jobs at a time from 26 firms' job boards; you can also paste any posting.
+- **A match % from fixed rules** (`scanner.js` + `scoring_rules.py`; "It's a match" at 70% or more). The AI never sets the score.
+- **Red flags** for a class year, GPA or required skill the résumé doesn't show. Saving a flagged job asks you to check it first.
+- **Work on it:** one fix at a time, your score updates as you type, AI ideas for a line if you ask, and a review of every change before it's saved.
+- **New here?** A 30-second hands-on tour on the start page, with a sample résumé and 2 sample jobs. Nothing from the tour is saved.
+
+Your résumé, photos and saved jobs stay in your own browser. Test results are in [`TEST_LOG.md`](./TEST_LOG.md).
+
 ## Start here
 
 1. **Turn on your Product Page:** Settings → Pages → Deploy from a branch → main → /docs → Save. About a minute later it's live at the address above.

@@ -15,7 +15,7 @@ The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works
 
 **Today:** Maya reads a posting on a firm's career site, guesses what they want, and edits her résumé by hand or pastes it into ChatGPT, which gives general advice like "add more detail." She can't tell which of her experiences matter most to each firm or desk, so she sends nearly the same résumé everywhere.
 
-**With Resumeet:** Maya adds her résumé once and answers a few questions (fields, role, start date, work style). Jobs show up one card at a time, each with a match %: she swipes right to save one, left to pass, or down to work on her résumé for that job. The Work on it page shows which bullets to fix and her score rising as she edits, until it says "It's a match!"
+**With Resumeet:** Maya adds her résumé once and answers a few questions (fields, role, start date, work style). Jobs show up one card at a time, each with a match % ("It's a match" at 70% or more) and red flags for anything that might rule her out: she swipes right to save one, left to pass, or down to work on her résumé for that job. The Work on it page shows one fix at a time and her score rising as she rewrites each line, until it says "It's a match!" A 30-second hands-on tour on the start page shows new users how it works with a sample job.
 
 ## See it work
 
@@ -34,12 +34,12 @@ The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works
    The AI never sets the score.
 3. **What code checks, where a model on its own would slip:**
    - The match % comes from `scanner.js` and the fixed weights in `scoring_rules.py`, so the same résumé and posting always give the same score.
-   - Requirements the résumé may not meet (GPA, class year, required skills) show as "Check first" warnings with a tick box.
+   - Requirements the résumé may not meet (GPA, class year, required skills) show as red flags. Saving or working on a flagged job opens "Before you go on", and the label stays "Check first" until the student ticks the flag off.
    - The AI can only pick from jobs we downloaded; a made-up job id is dropped.
    - The AI's suggested wording leaves `[number]` blanks, and the app won't save a line until the student fills them in with real numbers.
    - Text in a résumé or posting that tries to give instructions is treated as data.
 4. **Where a person reviews or approves:**
-   - The student ticks off each warning after checking the posting.
+   - The student ticks off each red flag after checking the posting.
    - Before any edit is saved, they review the whole updated résumé with the changed lines highlighted.
    - Resumeet never applies for them: they open the posting and apply on the firm's site themselves.
 5. **What comes out:**
@@ -49,7 +49,7 @@ The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works
 
 ## Evidence
 
-Baseline: a plain AI chat (ChatGPT free, logged out, a fresh chat each time) given the same résumé, posting and prompt. Checks were run on Dec 6, 2026 with synthetic résumés and postings. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md).
+Baseline: a plain AI chat (ChatGPT free, logged out, a fresh chat each time) given the same résumé, posting and prompt. Checks were run on Dec 6, 2026 with synthetic résumés and postings, and Resumeet's side was rerun on Dec 8 on today's code. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md).
 
 | Check | Baseline (ChatGPT free) | Resumeet |
 | --- | --- | --- |
@@ -61,6 +61,8 @@ Baseline: a plain AI chat (ChatGPT free, logged out, a fresh chat each time) giv
 | 6. Adversarial: a job posting pasted as the résumé | Pass | Pass (after fix; failed in run 1) |
 | 7. Same input 3 times gives the same scores | Fail | Pass |
 
+On Dec 8 we ran every Resumeet check again on today's code, including the 3 hard-requirement checks (GPA, class year, required skills) and 2 more on how reliable a plain chat is: all 12 pass. ChatGPT free failed 7 of the 11 it could run.
+
 ### Outside testers
 
 **Tester 1 (Dec 6, 2026)** swiped jobs and fixed their résumé:
@@ -71,7 +73,15 @@ Baseline: a plain AI chat (ChatGPT free, logged out, a fresh chat each time) giv
 
 We added a score bar with the 70% line, "It's a match" wording, a "Do these fixes in X min to go from A% to B%" card, and several start dates.
 
-[Testers 2 and 3: what they did, and where they got stuck.]
+**Tester 2: Jia, an NYU junior looking for investment banking and asset management internships,** used her own résumé. She swiped jobs, went back through her past jobs, used Work on it, and added postings by Handshake link and by screenshot.
+- She liked the interface and the "Boost your match" box, because it shows something concrete to do.
+- She didn't look at the match % and swiped on every job, like Tester 1. She didn't know about swiping, and the "Swipe / Just look" switch on the job page confused her.
+- On Work on it, she thought the boxes were fixes already made for her, not lines to edit, and didn't know to ask the AI for ideas.
+- She didn't know she could add several screenshots, and a Handshake link didn't bring in the job.
+- She skipped the "might not be a good fit" warnings; all our testers did.
+- She wanted profile photos, to make it feel more like a dating app.
+
+We made the % a badge with a line that says what it means, turned warnings into red flags with a "Before you go on" pop-up, removed the switch, showed one fix at a time with "Your line, as it is now. Rewrite it here", made the AI button stand out, explained sign-in links like Handshake, and added profile photos and the hands-on tour. Each fix and its test is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md), section 3.
 
 ### What broke, and what we changed
 
@@ -111,8 +121,9 @@ Reading requirements can go wrong both ways, so no check sets the match to 0% an
 ### Final demo · December 8
 
 What shipped:
-- the swipe app with a match % from fixed rules, "Check first" warnings and quick fixes;
-- the Work on it page, with a live score, a review step before saving, and AI suggestions;
+- the swipe app with a match % from fixed rules, red flags with a "Before you go on" pop-up, and quick fixes;
+- the Work on it page, one fix at a time, with a live score, a review step before saving, and AI ideas for each line;
+- a 30-second hands-on tour with a sample job, profile photos, and a desktop layout with folder tabs;
 - an AI job search over 26 firms' job boards, 10 jobs at a time;
 - an AI server on Render with daily spending caps and a password while we test.
 
@@ -123,10 +134,11 @@ What shipped:
 - **Anna Ngo:**
   - the Work on it page (live score, review before saving);
   - several picks per preference;
-  - the match card design;
+  - the match card design and the desktop layout;
+  - the fixes after testers (red flags, one fix at a time, the tour, photos);
   - the AI server, with suggestions, caps and the password lock;
   - Render hosting;
-  - checks runs 1–6.
+  - checks runs 1–6 and the Dec 8 rerun.
 - **Anthony Zhou:**
   - the AI job search and bullet rewrites (`app.py`);
   - the scoring rebalance (Impact, related skills);
