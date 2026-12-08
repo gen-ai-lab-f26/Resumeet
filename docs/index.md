@@ -5,9 +5,9 @@
 
 For NYU Stern students applying to finance internships: swipe through open NYC jobs like a dating app, see a match % for each one from fixed rules, and learn which résumé bullets to fix before applying.
 
-[See it work](#see-it-work) · [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) · [Code](https://github.com/gen-ai-lab-f26/Resumeet)
+[See it work](#see-it-work) · [Try it](https://resumeet-b23g.onrender.com) · [Code](https://github.com/gen-ai-lab-f26/Resumeet)
 
-The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works without AI. The version with AI runs at https://resumeet-b23g.onrender.com and is password-protected while we test it.
+The [Try it](https://resumeet-b23g.onrender.com) link is password-protected while we test it.
 
 ## Who it's for
 

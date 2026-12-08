@@ -2379,7 +2379,9 @@
       ? "Reading your resume… images take 10–20 seconds."
       : "Reading your resume…";
     try {
+      extractText.look = null;
       const text = await extractText(f);
+      state.resumeLook = extractText.look || null; // the file's look, for downloads
       $("#resumeText").value = text.trim();
       status.textContent = "";
       if (text.trim()) {
@@ -2414,6 +2416,7 @@
     if (ext === "docx") {
       await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
       const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      extractText.look = await docxLook(file);
       return result.value;
     }
     await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
@@ -2434,15 +2437,35 @@
     return data.text;
   }
 
+  // Reads the text of a PDF, and how it looks (fonts, sizes, bold and italic,
+  // spacing, margins), so a downloaded resume can keep the same look (Dec 8, Anna).
+  const BULLET_CHARS = "-•*–·▪●○◦■□►▸➢➤✓✔";
+  const isBulletChar = (s) => s.length <= 2 && BULLET_CHARS.includes(s.trim());
+  const fontKey = (raw) => String(raw || "").replace(/^[A-Z]{6}\+/, "").replace(/[-,_].*$/, "")
+    .replace(/(PSMT|PS|MT)$/, "").replace(/(Bold|Italic|Oblique|Regular|Roman|Semibold|Light)+$/i, "").replace(/[^A-Za-z]/g, "").toLowerCase();
+  const fontBold = (raw) => /bold|black|heavy|semibold|demi/i.test(String(raw || "").replace(/^[A-Z]{6}\+/, ""));
+  const fontItalic = (raw) => /italic|oblique/i.test(String(raw || "").replace(/^[A-Z]{6}\+/, ""));
+  const mostCommon = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+
   async function pdfText(file) {
     const base = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
     const pdfjs = await import(base + "pdf.min.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs";
     const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
     const out = [];
+    const all = []; // every line, with its look
+    const fonts = {}, sizes = {};
+    let pageW = 612, pageH = 792;
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
+      const vp = page.getViewport({ scale: 1 });
+      if (p === 1) { pageW = vp.width; pageH = vp.height; }
       const content = await page.getTextContent();
+      const names = {};
+      try {
+        await page.getOperatorList(); // loads the fonts, so we can read their names
+        Object.keys(content.styles).forEach((k) => { try { names[k] = page.commonObjs.get(k).name || ""; } catch { names[k] = ""; } });
+      } catch { /* no font names: the text still works */ }
       // Group text pieces into lines by height on the page, then left to right.
       const rows = [];
       for (const it of content.items) {
@@ -2450,21 +2473,139 @@
         const x = it.transform[4], y = it.transform[5];
         let row = rows.find((r) => Math.abs(r.y - y) < 3);
         if (!row) { row = { y, items: [] }; rows.push(row); }
-        row.items.push({ x, w: it.width, s: it.str });
+        const raw = names[it.fontName] || "";
+        const size = Math.round(Math.hypot(it.transform[0], it.transform[1]) * 2) / 2;
+        row.items.push({ x, w: it.width, s: it.str, raw, size, fam: (content.styles[it.fontName] || {}).fontFamily || "" });
       }
       rows.sort((a, b) => b.y - a.y);
       for (const r of rows) {
         r.items.sort((a, b) => a.x - b.x);
         let line = "", end = null;
-        for (const it of r.items) {
-          if (end !== null) { const gap = it.x - end; line += gap > 15 ? "   " : gap > 1 ? " " : ""; }
+        const runs = [], right = [];
+        let bullet = false, bulletX = null, textX = null, inRight = false;
+        r.items.forEach((it, k) => {
+          const gap = end === null ? 0 : it.x - end;
+          if (end !== null) line += gap > 15 ? "   " : gap > 1 ? " " : "";
           line += it.s;
           end = it.x + it.w;
-        }
+          if (k === 0 && isBulletChar(it.s)) { bullet = true; bulletX = it.x; return; }
+          if (textX === null) textX = it.x;
+          // A piece far to the right after a wide gap (dates, places) is the line's right side.
+          if (gap > 15 && k > 0 && runs.length && it.x > pageW * 0.55) inRight = true;
+          const run = { s: it.s, b: fontBold(it.raw), i: fontItalic(it.raw) };
+          const list = inRight ? right : runs;
+          if (list.length && gap > 1) list.push({ s: " " });
+          list.push(run);
+          const key = fontKey(it.raw);
+          if (key && !isBulletChar(it.s)) fonts[key] = (fonts[key] || 0) + it.s.length;
+          sizes[it.size] = (sizes[it.size] || 0) + it.s.length;
+        });
+        const first = r.items[0], last = r.items[r.items.length - 1];
+        const size = mostCommon(r.items.reduce((c, it) => { c[it.size] = (c[it.size] || 0) + it.s.length; return c; }, {}));
+        all.push({ text: line.trim(), page: p, y: r.y, x: first.x, endX: last.x + last.w, runs, right, bullet, bulletX, textX, size: +size,
+          fam: first.fam, raw: (r.items.find((it) => !isBulletChar(it.s)) || first).raw });
         out.push(line);
       }
     }
+    // The page's look, from the lines we read.
+    const body = +mostCommon(sizes) || 10;
+    const left = Math.min(...all.map((l) => l.x));
+    const rightEdge = Math.max(...all.map((l) => l.endX));
+    const fontName = mostCommon(fonts) || "";
+    const lines = {};
+    const gaps = [];
+    all.forEach((l, k) => {
+      const prev = all[k - 1];
+      const gap = prev && prev.page === l.page ? prev.y - l.y : null;
+      if (gap && l.size === body && prev.size === body) gaps.push(Math.round(gap * 2) / 2);
+      // A wrapped bullet: starts where the bullet's text starts, with no bullet of its own.
+      const before = all.slice(0, k).reverse().find((x) => x.page === l.page);
+      const cont = !l.bullet && before && (before.bullet || before.cont) && Math.abs(l.x - (before.textX ?? before.x)) < 3 && !l.right.length;
+      l.cont = !!cont;
+      if (cont && !before.bullet) l.textX = before.textX;
+      const mid = (l.x + l.endX) / 2;
+      const center = l.x > left + 20 && Math.abs(mid - pageW / 2) < 12;
+      if (!lines[l.text]) lines[l.text] = { runs: l.runs, right: l.right, bullet: l.bullet, cont: l.cont, center, size: l.size, gap, x: l.x, textX: l.textX, bulletX: l.bulletX };
+    });
+    const lh = +mostCommon(gaps.reduce((c, g) => { c[g] = (c[g] || 0) + 1; return c; }, {})) || Math.round(body * 1.2 * 2) / 2;
+    const firstBullet = all.find((l) => l.bullet);
+    const top = all.length ? pageH - all[0].y - all[0].size * 0.8 : 54;
+    extractText.look = {
+      from: "pdf", font: fontName, serif: !/sans/i.test((all.find((l) => fontKey(l.raw) === fontName) || {}).fam || "serif"),
+      pageW, pageH, left, right: Math.max(18, pageW - rightEdge), top: Math.max(18, top), body, lh,
+      bulletX: firstBullet ? firstBullet.bulletX : left + 6, textX: firstBullet ? firstBullet.textX : left + 18, lines,
+    };
     return out.join("\n");
+  }
+  // Reads the look of a Word file (font, size, margins, bold and italic per line)
+  // straight from its XML, so a downloaded resume can keep it (Dec 8, Anna).
+  async function unzipText(buf, wanted) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return {};
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const dec = new TextDecoder(), out = {};
+    for (let n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const local = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      p += 46 + nlen + xlen + clen;
+      if (!wanted.includes(name)) continue;
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const data = u8.subarray(start, start + csize);
+      if (method === 0) out[name] = dec.decode(data);
+      else if (method === 8 && typeof DecompressionStream === "function") {
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        out[name] = await new Response(stream).text();
+      }
+    }
+    return out;
+  }
+  async function docxLook(file) {
+    try {
+      const f = await unzipText(await file.arrayBuffer(), ["word/document.xml", "word/styles.xml"]);
+      const xml = f["word/document.xml"];
+      if (!xml) return null;
+      const styles = f["word/styles.xml"] || "";
+      const attr = (s, a) => { const m = s.match(new RegExp(`w:${a}="([^"]*)"`)); return m ? m[1] : null; };
+      const defaults = (styles.match(/<w:docDefaults>[\s\S]*?<\/w:docDefaults>/) || [""])[0];
+      const fonts = {}, sizes = {}, lines = {};
+      const pars = xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || [];
+      pars.forEach((par) => {
+        const runs = [], right = [];
+        let target = runs, tabs = 0;
+        (par.match(/<w:r[ >][\s\S]*?<\/w:r>/g) || []).forEach((r) => {
+          const rpr = (r.match(/<w:rPr>[\s\S]*?<\/w:rPr>/) || [""])[0];
+          const b = /<w:b\/>|<w:b w:val="(1|true|on)"/.test(rpr), i = /<w:i\/>|<w:i w:val="(1|true|on)"/.test(rpr);
+          const font = attr((rpr.match(/<w:rFonts[^>]*>/) || [""])[0], "ascii");
+          const sz = attr((rpr.match(/<w:sz [^>]*>/) || [""])[0], "val");
+          (r.match(/<w:t[^>]*>[^<]*<\/w:t>|<w:tab\/>/g) || []).forEach((t) => {
+            if (t === "<w:tab/>") { tabs++; if (runs.length) target = right; return; }
+            const s = t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+            if (!s) return;
+            target.push({ s, b, i });
+            if (font) fonts[font] = (fonts[font] || 0) + s.length;
+            if (sz) sizes[sz] = (sizes[sz] || 0) + s.length;
+          });
+        });
+        const text = [...runs, ...(right.length ? [{ s: "\t" }] : []), ...right].map((x) => x.s).join("").trim();
+        if (!text || lines[text]) return;
+        const center = /<w:jc w:val="center"\/>/.test((par.match(/<w:pPr>[\s\S]*?<\/w:pPr>/) || [""])[0]);
+        lines[text] = { runs, right, bullet: /<w:numPr>/.test(par), center };
+      });
+      const font = mostCommon(fonts) || attr((defaults.match(/<w:rFonts[^>]*>/) || [""])[0], "ascii") || "";
+      const half = +(mostCommon(sizes) || attr((defaults.match(/<w:sz [^>]*>/) || [""])[0], "val") || 22);
+      const mar = (xml.match(/<w:pgMar[^>]*>/) || [""])[0], pg = (xml.match(/<w:pgSz[^>]*>/) || [""])[0];
+      const tw = (v, d) => (v ? +v / 20 : d);
+      const body = half / 2, left = tw(attr(mar, "left"), 72);
+      return { from: "docx", font, docxFont: font, serif: !/arial|helvetica|calibri|aptos|verdana|tahoma|segoe|sans/i.test(font),
+        pageW: tw(attr(pg, "w"), 612), pageH: tw(attr(pg, "h"), 792), left, right: tw(attr(mar, "right"), 72), top: tw(attr(mar, "top"), 72),
+        body, lh: Math.round(body * 1.17 * 2) / 2, bulletX: left + 18, textX: left + 36, lines };
+    } catch (e) { console.info("Couldn't read the Word file's look: " + e.message); return null; }
   }
 
   let factsTimer = null;
@@ -5209,20 +5350,45 @@ This is a hybrid role in New York.` },
     catch { showToast("Couldn't copy. Select the text and copy it instead."); }
   });
   // ---- Download the updated resume as a PDF or Word file (Dec 7, Anna) ----
-  // A simple, clean layout made in the browser: the first line is the name,
-  // short ALL-CAPS lines are headings, lines starting with - or • are bullets.
-  // Nothing is sent anywhere.
-  function resumeBlocks(text) {
+  // Made in the browser; nothing is sent anywhere. Since Dec 8 it keeps the
+  // look of the uploaded file: the same font, sizes, margins, spacing, bold
+  // and italic, right-aligned places and dates, and bullets. Lines the student
+  // rewrote take the look of the line they replaced (a bullet stays a bullet).
+  // Without an uploaded file (pasted text), it uses a simple, clean layout.
+  const BULLET_RE = new RegExp(`^[${BULLET_CHARS.replace(/[-\]\\^]/g, "\\$&")}]\\s*(.+)$`);
+  const isHeadText = (l) => /^[A-Z][A-Z0-9 &/,'’()-]{2,60}$/.test(l) && l.split(/\s+/).length <= 6;
+  function resumeLayout(text) {
+    const look = state.resumeLook || null;
+    const L = (look && look.lines) || {};
     const out = [];
-    let seenHead = false;
+    const lastText = () => { for (let k = out.length - 1; k >= 0; k--) if (out[k].t !== "gap") return out[k]; return null; };
     String(text || "").replace(/\r/g, "").split("\n").forEach((raw) => {
       const l = raw.trim();
       if (!l) { if (out.length && out[out.length - 1].t !== "gap") out.push({ t: "gap" }); return; }
-      if (!out.some((b) => b.t === "name")) { out.push({ t: "name", s: l }); return; }
-      const bullet = l.match(/^[-•*–·▪]\s*(.+)$/);
-      if (bullet) { out.push({ t: "bullet", s: bullet[1] }); return; }
-      if (/^[A-Z][A-Z0-9 &/,'’()-]{2,40}$/.test(l) && l.split(/\s+/).length <= 5) { seenHead = true; out.push({ t: "head", s: l }); return; }
-      out.push({ t: "line", s: l, center: !seenHead });
+      const e = L[l];
+      const plain = (s) => [{ s }];
+      if (!out.some((b) => b.t === "name")) {
+        out.push({ t: "name", runs: e ? e.runs.map((r) => ({ ...r, b: true })) : [{ s: l, b: true }], size: e && e.size, gap: e && e.gap });
+        return;
+      }
+      // A bullet that wrapped onto a second line in the file: join it back to its bullet.
+      const prev = lastText();
+      if (prev && prev.t === "bullet" && ((e && e.cont) || (!look && !e && /^[a-z(]/.test(l) && !/\s{3,}|\t/.test(l)))) {
+        prev.runs.push({ s: " " }, ...(e ? e.runs : plain(l)));
+        return;
+      }
+      const bullet = l.match(BULLET_RE);
+      if (e) {
+        const t = e.bullet ? "bullet" : isHeadText(l) && e.runs.every((r) => r.b || !r.s.trim()) ? "head" : "line";
+        out.push({ t, runs: e.runs.slice(), right: (e.right || []).slice(), size: e.size, gap: e.gap, center: e.center }); // copies: the look itself never changes
+        return;
+      }
+      if (bullet) { out.push({ t: "bullet", runs: plain(bullet[1]) }); return; }
+      if (isHeadText(l)) { out.push({ t: "head", runs: [{ s: l, b: true }] }); return; }
+      const parts = l.split(/\s{3,}|\t+/);
+      const right = parts.length > 1 ? plain(parts.pop()) : [];
+      const seenHead = out.some((b) => b.t === "head");
+      out.push({ t: "line", runs: plain(parts.join(" ")), right, center: !look && !seenHead });
     });
     return out;
   }
@@ -5236,29 +5402,116 @@ This is a hybrid role in New York.` },
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  // Letters the PDF fonts can draw: accents are dropped (ị → i), odd symbols become plain ones.
+  const pdfSafe = (s) => String(s).replace(/[●○◦▪■□►▸➢➤]/g, "•").replace(/[✓✔]/g, "-")
+    .replace(/[^\x00-\xFF‘’“”–—•…€™]/g, (c) => c.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\x00-\xFF]/g, "") || "");
+  // Fonts we can embed in the PDF that look like the resume's own (free fonts with the same shapes and widths).
+  const FONT_FILES = {
+    garamond: "eb-garamond", ebgaramond: "eb-garamond", calibri: "carlito", carlito: "carlito",
+    cambria: "caladea", caladea: "caladea", georgia: "gelasio", gelasio: "gelasio",
+  };
+  const BUILT_IN = { timesnewroman: "times", times: "times", tinos: "times", arial: "helvetica", helvetica: "helvetica", arimo: "helvetica", couriernew: "courier", courier: "courier" };
+  async function pdfFont(doc, look) {
+    const key = look ? fontKey(look.font) : "";
+    if (BUILT_IN[key]) return BUILT_IN[key];
+    const pkg = FONT_FILES[key];
+    if (!pkg) return look && !look.serif ? "helvetica" : look ? "times" : "helvetica";
+    const b64 = (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    const styles = [["normal", "400-normal"], ["bold", "700-normal"], ["italic", "400-italic"], ["bolditalic", "700-italic"]];
+    try {
+      const files = await Promise.all(styles.map(([, f]) => fetch(`https://cdn.jsdelivr.net/fontsource/fonts/${pkg}@5/latin-${f}.ttf`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })));
+      styles.forEach(([st], k) => { doc.addFileToVFS(`${pkg}-${st}.ttf`, b64(files[k])); doc.addFont(`${pkg}-${st}.ttf`, pkg, st); });
+      return pkg;
+    } catch (e) {
+      console.info("Font download failed, using a built-in font: " + e.message);
+      return look.serif ? "times" : "helvetica";
+    }
+  }
   async function resumePdf(text) {
     await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
-    const doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" });
-    const M = 54, W = 612 - 2 * M, BOTTOM = 792 - M;
-    let y = M;
-    const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = M; } };
-    resumeBlocks(text).forEach((b) => {
-      if (b.t === "gap") { y += 4; return; }
-      if (b.t === "name") { doc.setFont("helvetica", "bold"); doc.setFontSize(18); need(24); doc.text(b.s, 306, y + 16, { align: "center" }); y += 26; return; }
-      if (b.t === "head") {
-        y += 6; need(20);
-        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(b.s, M, y + 11);
-        doc.setLineWidth(0.6); doc.line(M, y + 15, M + W, y + 15); y += 21; return;
-      }
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
-      const ind = b.t === "bullet" ? 14 : 0;
-      doc.splitTextToSize(b.s, W - ind).forEach((ln, i) => {
-        need(14);
-        if (b.t === "bullet" && i === 0) doc.text("•", M + 3, y + 10.5);
-        if (b.center) doc.text(ln, 306, y + 10.5, { align: "center" });
-        else doc.text(ln, M + ind, y + 10.5);
-        y += 13.5;
+    const look = state.resumeLook || null;
+    const PW = look ? look.pageW : 612, PH = look ? look.pageH : 792;
+    const doc = new window.jspdf.jsPDF({ unit: "pt", format: [PW, PH] });
+    const fam = await pdfFont(doc, look);
+    const ML = look ? look.left : 54, MR = look ? look.right : 54, TOP = look ? look.top : 54, BOTTOM = PH - Math.max(TOP, 36);
+    const body = look ? look.body : 10.5, lh = look ? look.lh : 13.5;
+    const bulletX = look ? look.bulletX : ML + 4, textX = look ? look.textX : ML + 16;
+    const RIGHT = PW - MR, W = RIGHT - ML;
+    const style = (r, size) => { doc.setFont(fam, r.b && r.i ? "bolditalic" : r.b ? "bold" : r.i ? "italic" : "normal"); doc.setFontSize(size); };
+    const width = (r, size) => { style(r, size); return doc.getTextWidth(pdfSafe(r.s)); };
+    // Words with their own bold/italic, wrapped to the width; justified like the original when asked.
+    const wrap = (runs, w, size) => {
+      const words = [];
+      runs.forEach((r) => String(r.s).split(/(\s+)/).forEach((p) => {
+        if (!p) return;
+        if (/^\s+$/.test(p)) { if (words.length) words[words.length - 1].sp = true; return; }
+        words.push({ s: p, b: r.b, i: r.i, sp: false });
+      }));
+      const space = width({ s: " " }, size);
+      const lines = [];
+      let cur = [], curW = 0;
+      words.forEach((wd) => {
+        wd.w = width(wd, size);
+        const add = (cur.length && cur[cur.length - 1].sp ? space : 0) + wd.w;
+        if (cur.length && curW + add > w) { lines.push(cur); cur = []; curW = 0; }
+        curW += cur.length ? add : wd.w;
+        cur.push(wd);
       });
+      if (cur.length) lines.push(cur);
+      return { lines, space };
+    };
+    const drawLine = (ln, x, w, size, base, justify, space) => {
+      const used = ln.reduce((n, wd, k) => n + wd.w + (k && ln[k - 1].sp ? space : 0), 0);
+      const gaps = ln.slice(0, -1).filter((wd) => wd.sp).length;
+      const extra = justify && gaps ? (w - used) / gaps : 0;
+      let cx = x;
+      ln.forEach((wd, k) => {
+        if (k && ln[k - 1].sp) cx += space + extra;
+        style(wd, size); doc.text(pdfSafe(wd.s), cx, base);
+        cx += wd.w;
+      });
+      return used;
+    };
+    let base = null; // baseline of the last line drawn
+    let prevT = null;
+    const next = (gap, size) => {
+      base = base === null ? TOP + size * 0.8 : base + gap;
+      if (base > BOTTOM) { doc.addPage([PW, PH]); base = TOP + size * 0.8; }
+    };
+    let pendingGap = 0;
+    resumeLayout(text).forEach((b) => {
+      if (b.t === "gap") { if (!look) pendingGap += lh * 0.4; return; }
+      const size = b.t === "name" ? (b.size || (look ? body * 2 : 18)) : (b.size && look ? b.size : body);
+      // Spacing: the original gap above this line when we know it, else one line (more above a heading).
+      let gap = b.gap || (b.t === "head" ? lh * 1.8 : prevT === "name" ? size * 1.3 : lh);
+      gap += pendingGap; pendingGap = 0;
+      if (b.t === "name") {
+        next(gap, size); style(b.runs[0], size);
+        const t = b.runs.map((r) => r.s).join("");
+        doc.setFont(fam, "bold"); doc.text(pdfSafe(t), PW / 2, base, { align: "center" });
+        prevT = "name"; return;
+      }
+      if (b.center) {
+        next(gap, size);
+        const tot = b.runs.reduce((n, r) => n + width(r, size), 0);
+        let cx = PW / 2 - tot / 2;
+        b.runs.forEach((r) => { style(r, size); doc.text(pdfSafe(r.s), cx, base); cx += width(r, size); });
+        prevT = "line"; return;
+      }
+      const x = b.t === "bullet" ? textX : ML;
+      const rightW = (b.right || []).reduce((n, r) => n + width(r, size), 0);
+      const { lines, space } = wrap(b.runs, (b.t === "bullet" ? RIGHT - textX : W) - (rightW ? rightW + 12 : 0), size);
+      lines.forEach((ln, k) => {
+        next(k ? lh : gap, size);
+        if (k === 0 && b.t === "bullet") doc.circle(bulletX + size * 0.27, base - size * 0.3, size * 0.17, "F");
+        drawLine(ln, x, (b.t === "bullet" ? RIGHT - textX : W), size, base, b.t === "bullet" && k < lines.length - 1 && !!look, space);
+        if (k === 0 && rightW) {
+          let rx = RIGHT - rightW;
+          b.right.forEach((r) => { style(r, size); doc.text(pdfSafe(r.s), rx, base); rx += width(r, size); });
+        }
+      });
+      if (b.t === "head") { doc.setLineWidth(0.5); doc.line(ML, base + size * 0.3, RIGHT, base + size * 0.3); }
+      prevT = b.t;
     });
     return doc.output("blob");
   }
@@ -5291,21 +5544,45 @@ This is a hybrid role in New York.` },
     e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
     return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type });
   }
+  // The font's name as Word knows it ("Garamond", "Times New Roman"…).
+  const WORD_FONTS = { garamond: "Garamond", ebgaramond: "EB Garamond", timesnewroman: "Times New Roman", times: "Times New Roman", arial: "Arial", helvetica: "Arial",
+    calibri: "Calibri", cambria: "Cambria", georgia: "Georgia", couriernew: "Courier New", aptos: "Aptos", bookantiqua: "Book Antiqua", palatino: "Palatino Linotype" };
   function resumeDocx(text) {
-    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const run = (s, b, sz) => `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>${b ? "<w:b/>" : ""}<w:sz w:val="${sz || 21}"/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
-    const body = resumeBlocks(text).map((b) => {
-      if (b.t === "gap") return "";
-      if (b.t === "name") return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="60"/></w:pPr>${run(b.s, true, 32)}</w:p>`;
-      if (b.t === "head") return `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="200" w:after="60"/></w:pPr>${run(b.s, true, 22)}</w:p>`;
-      if (b.t === "bullet") return `<w:p><w:pPr><w:ind w:left="360" w:hanging="220"/><w:spacing w:after="20"/></w:pPr>${run("•  " + b.s)}</w:p>`;
-      return `<w:p><w:pPr>${b.center ? '<w:jc w:val="center"/>' : ""}<w:spacing w:after="0"/></w:pPr>${run(b.s)}</w:p>`;
+    const look = state.resumeLook || null;
+    const font = look ? (look.docxFont || WORD_FONTS[fontKey(look.font)] || look.font || "Calibri") : "Calibri";
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const tw = (pt) => Math.round(pt * 20);
+    const body = look ? look.body : 10.5, lh = look ? look.lh : 13;
+    const ML = look ? look.left : 50.4, MR = look ? look.right : 50.4, TOP = look ? look.top : 50.4;
+    const PW = look ? look.pageW : 612, PH = look ? look.pageH : 792;
+    const textW = PW - ML - MR;
+    const textIn = look ? look.textX - ML : 18, bulletIn = look ? look.bulletX - ML : 4;
+    const run = (r, size, extra) => `<w:r><w:rPr><w:rFonts w:ascii="${esc(font)}" w:hAnsi="${esc(font)}" w:cs="${esc(font)}"/>${r.b ? "<w:b/>" : ""}${r.i ? "<w:i/>" : ""}<w:sz w:val="${Math.round(size * 2)}"/>${extra || ""}</w:rPr><w:t xml:space="preserve">${esc(r.s)}</w:t></w:r>`;
+    const runs = (list, size) => list.map((r) => run(r, size)).join("");
+    let prevT = null;
+    const body_ = resumeLayout(text).map((b) => {
+      if (b.t === "gap") return look ? "" : `<w:p><w:pPr><w:spacing w:after="0" w:line="${tw(lh * 0.4)}" w:lineRule="exact"/></w:pPr></w:p>`;
+      const size = b.t === "name" ? (b.size || (look ? body * 2 : 16)) : (b.size && look ? b.size : body);
+      const gap = b.gap || (b.t === "head" ? lh * 1.8 : prevT === "name" ? size * 1.3 : lh);
+      const before = prevT === null ? 0 : Math.max(0, gap - (b.t === "name" ? size * 1.15 : lh));
+      const lineH = b.t === "name" ? size * 1.15 : lh;
+      const sp = `<w:spacing w:before="${tw(before)}" w:after="0" w:line="${tw(lineH)}" w:lineRule="exact"/>`;
+      prevT = b.t;
+      if (b.t === "name") return `<w:p><w:pPr><w:jc w:val="center"/>${sp}</w:pPr>${runs(b.runs, size)}</w:p>`;
+      const rightTab = `<w:tabs><w:tab w:val="right" w:pos="${tw(textW)}"/></w:tabs>`;
+      const right = b.right && b.right.length ? `<w:r><w:tab/></w:r>${runs(b.right, size)}` : "";
+      if (b.t === "head") return `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="000000"/></w:pBdr>${sp}</w:pPr>${runs(b.runs, size)}</w:p>`;
+      if (b.t === "bullet") {
+        const dot = `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="${Math.round(size * 2)}"/></w:rPr><w:t>●</w:t></w:r><w:r><w:tab/></w:r>`;
+        return `<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="${tw(textIn)}"/></w:tabs><w:ind w:left="${tw(textIn)}" w:hanging="${tw(textIn - bulletIn)}"/>${look ? '<w:jc w:val="both"/>' : ""}${sp}</w:pPr>${dot}${runs(b.runs, size)}</w:p>`;
+      }
+      return `<w:p><w:pPr>${right ? rightTab : ""}${b.center ? '<w:jc w:val="center"/>' : ""}${sp}</w:pPr>${runs(b.runs, size)}${right}</w:p>`;
     }).join("");
     const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     return zipStore([
       { name: "[Content_Types].xml", text: xml + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
       { name: "_rels/.rels", text: xml + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
-      { name: "word/document.xml", text: xml + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1008" w:right="1008" w:bottom="1008" w:left="1008" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>` },
+      { name: "word/document.xml", text: xml + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body_}<w:sectPr><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(TOP)}" w:right="${tw(MR)}" w:bottom="${tw(Math.max(TOP, 36))}" w:left="${tw(ML)}" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>` },
     ], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   }
   // Any [data-dl] button: on the review page it's the text being reviewed,
@@ -5384,7 +5661,7 @@ This is a hybrid role in New York.` },
   function saveProfile() {
     if (!state.profileReady) return; // not before the saved profile is loaded
     try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify({ text: $("#resumeText").value, fileName: state.fileName, answers: state.answers, edits: state.edits }));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ text: $("#resumeText").value, fileName: state.fileName, answers: state.answers, edits: state.edits, look: state.resumeLook || null }));
     } catch { /* storage off or full */ }
   }
   (function loadProfile() {
@@ -5394,6 +5671,7 @@ This is a hybrid role in New York.` },
     if (typeof p.text === "string" && p.text.trim()) $("#resumeText").value = p.text;
     if (typeof p.fileName === "string") state.fileName = p.fileName;
     if (p.edits && typeof p.edits === "object") state.edits = p.edits;
+    if (p.look && typeof p.look === "object" && p.look.lines) state.resumeLook = p.look;
     if (p.answers && typeof p.answers === "object") {
       QUESTIONS.forEach((q, i) => {
         q.groups.forEach((g) => {
