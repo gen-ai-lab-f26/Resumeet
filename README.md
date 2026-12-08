@@ -14,7 +14,7 @@
 - **A match % from fixed rules** (`scanner.js` + `scoring_rules.py`; "It's a match" at 70% or more). The AI never sets the score.
 - **Red flags** for a class year, GPA or required skill the résumé doesn't show. Saving a flagged job asks you to check it first.
 - **Work on it:** one fix at a time, your score updates as you type, AI ideas for a line if you ask, and a review of every change before it's saved.
-- **New here?** A 30-second hands-on tour on the start page, with a sample résumé and 2 sample jobs. Nothing from the tour is saved.
+- **New here?** A 30-second tour on the start page shows the % and red flags on a sample job.
 
 Your résumé, photos and saved jobs stay in your own browser. Test results are in [`TEST_LOG.md`](./TEST_LOG.md).
 

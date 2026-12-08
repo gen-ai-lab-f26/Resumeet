@@ -15,7 +15,7 @@ The [Try it](https://gen-ai-lab-f26.github.io/Resumeet/app-redesign/) link works
 
 **Today:** Maya reads a posting on a firm's career site, guesses what they want, and edits her résumé by hand or pastes it into ChatGPT, which gives general advice like "add more detail." She can't tell which of her experiences matter most to each firm or desk, so she sends nearly the same résumé everywhere.
 
-**With Resumeet:** Maya adds her résumé once and answers a few questions (fields, role, start date, work style). Jobs show up one card at a time, each with a match % ("It's a match" at 70% or more) and red flags for anything that might rule her out: she swipes right to save one, left to pass, or down to work on her résumé for that job. The Work on it page shows one fix at a time and her score rising as she rewrites each line, until it says "It's a match!" A 30-second hands-on tour on the start page shows new users how it works with a sample job.
+**With Resumeet:** Maya adds her résumé once and answers a few questions (fields, role, start date, work style). Jobs show up one card at a time, each with a match % ("It's a match" at 70% or more) and red flags for anything that might rule her out: she swipes right to save one, left to pass, or down to work on her résumé for that job. The Work on it page shows one fix at a time and her score rising as she rewrites each line, until it says "It's a match!"
 
 ## See it work
 
@@ -81,7 +81,7 @@ We added a score bar with the 70% line, "It's a match" wording, a "Do these fixe
 - She skipped the "might not be a good fit" warnings; all our testers did.
 - She wanted profile photos, to make it feel more like a dating app.
 
-We made the % a badge with a line that says what it means, turned warnings into red flags with a "Before you go on" pop-up, removed the switch, showed one fix at a time with "Your line, as it is now. Rewrite it here", made the AI button stand out, explained sign-in links like Handshake, and added profile photos and the hands-on tour. Each fix and its test is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md), section 3.
+We made the % bigger, in a badge that pops out, with a line that says what it means, turned warnings into a bold red card that comes first on the job card, with a "Before you go on" pop-up, removed the switch, showed one fix at a time with "Your line, as it is now. Rewrite it here", made the AI button stand out, explained sign-in links like Handshake, and added profile photos. We also tried her idea of a short tutorial: a 30-second tour on the start page. Each fix and its test is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Resumeet/blob/main/TEST_LOG.md), section 3.
 
 ### What broke, and what we changed
 
@@ -123,7 +123,7 @@ Reading requirements can go wrong both ways, so no check sets the match to 0% an
 What shipped:
 - the swipe app with a match % from fixed rules, red flags with a "Before you go on" pop-up, and quick fixes;
 - the Work on it page, one fix at a time, with a live score, a review step before saving, and AI ideas for each line;
-- a 30-second hands-on tour with a sample job, profile photos, and a desktop layout with folder tabs;
+- a 30-second tour on the start page, profile photos, and a desktop layout with folder tabs;
 - an AI job search over 26 firms' job boards, 10 jobs at a time;
 - an AI server on Render with daily spending caps and a password while we test.
 
@@ -135,7 +135,7 @@ What shipped:
   - the Work on it page (live score, review before saving);
   - several picks per preference;
   - the match card design and the desktop layout;
-  - the fixes after testers (red flags, one fix at a time, the tour, photos);
+  - the fixes after testers (a bigger %, red flags, one fix at a time, the tour, photos);
   - the AI server, with suggestions, caps and the password lock;
   - Render hosting;
   - checks runs 1–6 and the Dec 8 rerun.

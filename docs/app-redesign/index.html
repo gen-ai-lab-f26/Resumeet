@@ -1165,6 +1165,135 @@
   body > header::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #ec7fa0, #9a6b9c); }
   .jc-left:empty { display: none; }
   .ftabs { display: none; }
+  /* ---- Round 7 (Dec 8, after Jia) ---- */
+  .jd-tip.warn { color: #b3263e; font-weight: 600; background: #fdecee; border-radius: 8px; padding: 6px 8px; display: block; }
+  /* The tour */
+  .hero-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 44px; } /* room between the chips and the title (Dec 8) */
+  .hero-chips .hero-chip { margin: 0; }
+  .tour-btn { display: inline-flex; align-items: center; gap: 7px; font: 600 13.5px var(--sans); color: #fff; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 8px 15px; background: linear-gradient(120deg, #e0668a, #9a6b9c); box-shadow: 0 10px 22px -12px rgba(224, 102, 138, .9); }
+  .tour-btn svg { width: 17px; height: 17px; }
+  .tour-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  /* More room between buttons and the text around them (Dec 8, Anna: "claustrophobic") */
+  .welcome-back .wb-top { margin-bottom: 20px; }
+  .welcome-back .row { gap: 12px; }
+  .disc-wrap .deck-actions { margin-top: 28px; gap: 22px; }
+  #deckKeys { margin-top: 16px; }
+  .boost-go { margin-top: 6px; }
+  #fixItems .fix-yours { margin-top: 18px; margin-bottom: 8px; }
+  #fixItems .fix-nav { margin-top: 20px; }
+  #fixItems .ai-line { margin-top: 14px; }
+  .jp-moves { gap: 14px; }
+  .jobcard .warn-box .wb-head { margin-bottom: 8px; }
+  .coach-foot { margin-top: 16px; }
+  /* The hands-on tour: a ring around the real button, and a note next to it */
+  .coach-ring { position: fixed; z-index: 89; border-radius: 16px; pointer-events: none; border: 3px solid #ec7fa0;
+    box-shadow: 0 0 0 9999px rgba(59, 31, 39, .42), 0 0 24px rgba(236, 127, 160, .9); transition: width .2s, height .2s; }
+  body:has(#warnPop:not([hidden])) .coach-ring { z-index: 91; box-shadow: 0 0 24px rgba(236, 127, 160, .9); }
+  .coach { position: fixed; z-index: 120; width: min(340px, calc(100vw - 24px)); background: var(--card); border-radius: 18px; padding: 14px 16px 14px;
+    box-shadow: 0 20px 50px rgba(59, 31, 39, .35); border: 1.5px solid #f4c3cf; }
+  .coach.fresh { animation: rise .2s ease-out; }
+  .coach.nudge { animation: coachNudge .35s; }
+  @keyframes coachNudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .coach-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #b9667a; }
+  .coach-x { border: 0; background: none; font: 600 12.5px var(--sans); color: var(--muted); cursor: pointer; padding: 4px 0; }
+  .coach-x:hover { color: var(--ink); }
+  .coach h3 { margin: 8px 0 4px; font: 600 20px var(--serif); }
+  .coach p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+  .coach-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
+  .coach-do { font-size: 13px; font-weight: 700; color: #d6577a; }
+  .coach-do::before { content: "👆 "; }
+  /* Tour step "swipe right": the card leans right and back, with a "Drag me →" tag */
+  .jobcard.tour-drag:not(.dragging) { animation: tourDrag 1.6s ease-in-out infinite; }
+  .jobcard.tour-drag::after { content: "Drag me →"; position: absolute; top: 50%; right: 22px; transform: translateY(-50%); z-index: 5; pointer-events: none;
+    font: 700 14px var(--sans); color: #fff; background: #ec7fa0; border-radius: 999px; padding: 8px 14px; box-shadow: 0 8px 18px -8px rgba(154, 60, 100, .8); }
+  .jobcard.tour-drag.dragging::after { display: none; }
+  @keyframes tourDrag { 0%, 55%, 100% { transform: none; } 25% { transform: translateX(46px) rotate(2.5deg); } }
+  @media (prefers-reduced-motion: reduce) { .coach-ring { transition: none; } .coach.fresh, .coach.nudge, .jobcard.tour-drag { animation: none; } }
+  /* Profile photos */
+  .has-photo { background-size: cover !important; background-position: center !important; color: transparent !important; }
+  .prof-photos { padding: 14px 24px 4px; border-bottom: 1px solid var(--line); }
+  .ph-hint { margin: 0 0 10px; font-size: 13.5px; font-weight: 600; }
+  .ph-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .ph-slot { position: relative; width: 104px; height: 132px; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 18px -10px rgba(110, 40, 55, .5); }
+  .ph-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph-slot.main { outline: 3px solid #e0668a; outline-offset: 2px; }
+  .ph-x { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: var(--ink); font-size: 16px; line-height: 1; cursor: pointer; }
+  .ph-main { position: absolute; left: 6px; right: 6px; bottom: 6px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .92); font: 600 11px var(--sans); padding: 4px 0; cursor: pointer; }
+  .ph-add { width: 104px; height: 132px; border-radius: 14px; border: 2px dashed #eaa9b9; background: #fff6f8; color: #b9667a; font: 600 13px var(--sans);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+  .ph-add svg { width: 26px; height: 26px; }
+  .ph-add:hover { background: #fde8ee; }
+  .ph-note { margin: 10px 0; font-size: 12px; color: var(--muted); }
+  .ft-photo { display: none; width: 22px; height: 22px; border-radius: 50%; flex: none; border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .ft-photo.has-photo { display: inline-block; }
+  .ft-profile:has(.ft-photo.has-photo) svg { display: none; }
+  /* Welcome back: your picture next to the hello */
+  .wb-top { display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 10px; }
+  .wb-top p { margin: 0; }
+  .wb-avatar { width: 62px; height: 62px; font-size: 22px; border-width: 3px; cursor: pointer; padding: 0; }
+  .wb-avatar .badge { width: 22px; height: 22px; }
+  .wb-avatar .badge svg { width: 12px; height: 12px; }
+  /* Work on it: one fix at a time, "your line", a clear AI button */
+  .fix-step { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b9667a; }
+  .fix-yours { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .fix-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  #fixItems.all .fix-nav { display: none; }
+  .fix-all-toggle { display: block; margin: 0 0 10px auto; font-size: 13px; }
+  .btn.small { padding: 8px 16px; font-size: 14px; }
+  .ai-line { gap: 7px; margin-top: 10px; font-size: 14px; color: #fff; background: linear-gradient(120deg, #e0668a, #9a6b9c); border: 0; padding: 9px 16px;
+    box-shadow: 0 10px 22px -12px rgba(224, 102, 138, .9); }
+  .ai-line svg { width: 17px; height: 17px; }
+  .ai-line:hover:not(:disabled) { background: linear-gradient(120deg, #d4547a, #8a5b8c); }
+  .ai-panel { border: 1.5px solid #ecd2e2; }
+  /* The score as a badge, so it's the first thing you see */
+  .jc-match { display: flex; flex-direction: column; align-items: center; min-width: 104px; padding: 8px 14px 9px; border-radius: 18px;
+    border: 2px solid currentColor; background: #fff; box-shadow: 0 6px 16px -10px currentColor; }
+  .jc-match b { font-size: 40px; }
+  .jobcard.is-match .jc-match { border-color: #e0668a; }
+  .flag-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 2px 8px; border-radius: 999px; background: #fde3e6; color: #b3263e; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .flag-ic { width: 15px; height: 15px; flex: none; vertical-align: -2px; }
+  .ml-verdict { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .ml-verdict b { font-size: 17px; }
+  .ml-verdict.yes { color: var(--solid); } .ml-verdict.no { color: var(--potential); } .ml-verdict.flag { color: #b3263e; }
+  .match-line .line-bar { margin-top: 26px; }
+  /* Red flags instead of a soft yellow box */
+  .warn-box.open { background: #fdecee; border: 1.5px solid #eea3ad; }
+  .warn-box .wb-head { display: flex; align-items: center; gap: 7px; color: #b3263e; font-size: 14.5px; }
+  .warn-box .wb-head .flag-ic { width: 20px; height: 20px; }
+  .wb-flag { display: inline-flex; flex: none; margin-top: 1px; }
+  .warn-box li.done .wb-flag { filter: grayscale(1); opacity: .5; }
+  .warn-box small { margin-left: 47px; }
+  /* Unchecked red flags: a loud red card, like the Boost card (Dec 8, Anna) */
+  .warn-box.open { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0; border-radius: 22px; padding: 16px 18px 16px; margin: 6px 0 16px;
+    background: radial-gradient(circle at 10% 6%, rgba(255, 255, 255, .25), transparent 34%), linear-gradient(135deg, #e8455e, #c42b48 50%, #8f1f3a);
+    box-shadow: 0 18px 34px -16px rgba(160, 30, 55, .8); animation: boostin .5s cubic-bezier(.3, 1.4, .5, 1) both; font-size: 14px; }
+  .rf-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .rf-tag { display: inline-flex; align-items: center; gap: 7px; font: 700 12.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+  .rf-tag .flag-ic { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #fff; }
+  .rf-count { font: 700 12.5px var(--sans); background: rgba(255, 255, 255, .22); border-radius: 999px; padding: 4px 11px; }
+  .warn-box.open .wb-head { display: block; margin: 10px 0 8px; color: #fff; font: 600 23px/1.15 var(--serif); }
+  .warn-box.open ul { margin: 0; }
+  .warn-box.open li { margin: 8px 0 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); }
+  .warn-box.open label { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+  .warn-box.open input { accent-color: #fff; width: 18px; height: 18px; margin-top: 2px; }
+  .warn-box.open .wb-flag { width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; background: #fff; }
+  .warn-box.open .wb-flag .flag-ic { width: 15px; height: 15px; }
+  .warn-box.open li.done span { color: rgba(255, 255, 255, .7); }
+  .warn-box.open small { color: rgba(255, 255, 255, .85); margin: 4px 0 0 52px; }
+  .warn-box.open p { margin: 12px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, .92); }
+  @media (prefers-reduced-motion: reduce) { .warn-box.open { animation: none; } }
+  /* "Before you go on" pop-up */
+  .warn-pop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(59, 31, 39, .45); }
+  .wp-card { width: min(460px, 100%); background: var(--card); border-radius: 22px; padding: 22px 22px 18px; border-top: 6px solid #e0405a; box-shadow: 0 24px 60px rgba(59, 31, 39, .35); animation: rise .2s ease-out; }
+  .wp-head { display: flex; align-items: center; gap: 10px; }
+  .wp-head h2 { margin: 0; font-size: 26px; }
+  .wp-ic .flag-ic { width: 30px; height: 30px; }
+  #wpSub { margin: 10px 0 6px; font-weight: 600; }
+  #wpList { list-style: none; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdecee; }
+  #wpList li { display: flex; gap: 8px; margin: 6px 0; font-size: 14.5px; line-height: 1.4; }
+  .wp-note { font-size: 13.5px; color: var(--muted); margin: 10px 0 14px; }
+  .wp-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   @media (min-width: 1000px) {
     /* Folder tabs sit on the header's bottom line; the open one joins the page below */
     body > header { align-items: flex-end; flex-wrap: nowrap; padding-top: 12px; padding-bottom: 0; }
@@ -1197,6 +1326,9 @@
     body:has(section[data-step="discover"].on) main, body:has(section[data-step="result"].on) main,
     body:has(section[data-step="matches"].on) main, body:has(section[data-step="fix"].on) main,
     body:has(section[data-step="review"].on) main, body:has(section[data-step="job"].on) main { max-width: 1280px; }
+    /* Job cards: as wide as the start page's content, no wider (Dec 8, Anna) */
+    body:has(section[data-step="discover"].on) main, body:has(section[data-step="result"].on) main,
+    body:has(section[data-step="job"].on) main { max-width: 1120px; }
     .disc-wrap { max-width: none; }
     .deck { height: max(480px, min(660px, calc(100vh - 290px))); }
     section[data-step="result"] { max-width: none; }
@@ -1281,7 +1413,11 @@
     <div class="hero">
     <!-- Left: what Resumeet does and the four steps -->
     <div class="hero-text">
-      <p class="hero-chip"><span aria-hidden="true">♥</span> Made for students chasing NYC finance internships</p>
+      <div class="hero-chips">
+        <p class="hero-chip"><span aria-hidden="true">♥</span> Made for students chasing NYC finance internships</p>
+        <!-- A short tour for first-timers, only if they want it (Dec 8, after Jia) -->
+        <button class="tour-btn" type="button" id="tourBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>New here? Take the 30-second tour</button>
+      </div>
       <h1>See how well your resume <em>matches</em> NYC finance internships, before you apply.</h1>
       <ol class="hero-steps">
         <li><b>Tell us what you want</b><span>Drop your resume, then pick your fields, role, start date and work style.</span></li>
@@ -1300,7 +1436,10 @@
     <div class="hero-file">
     <!-- Coming back: sits on top of the folder so both columns balance (Dec 7, Anna) -->
     <div class="welcome-back" id="welcomeBack" hidden>
-      <p><b id="wbTitle">Welcome back.</b> <span id="wbSub">Your jobs are still here, and we're ready to find you a match.</span></p>
+      <div class="wb-top">
+        <button class="avatar wb-avatar" type="button" id="wbAvatar" aria-label="Open your profile"></button>
+        <p><b id="wbTitle">Welcome back.</b> <span id="wbSub">Your jobs are still here, and we're ready to find you a match.</span></p>
+      </div>
       <div class="row">
         <button class="btn pink" type="button" id="wbSwipe">Keep swiping</button>
         <button class="btn ghost" type="button" id="wbPaste">Paste a job</button>
@@ -1450,6 +1589,9 @@
           <p class="profile-sub" id="profSub"></p>
         </div>
       </div>
+      <!-- Photos, like a dating-app profile (Dec 8, Jia). Kept only in this browser. -->
+      <div class="prof-photos" id="profPhotos"></div>
+      <input id="photoIn" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
       <dl id="profileList"></dl>
     </div>
     <div class="row">
@@ -1527,9 +1669,9 @@
       <div class="mana-num"><b id="manaPct">0%</b><span class="mana-delta" id="manaDelta"></span></div>
       <div class="mini-bars" id="miniBars"></div>
     </div>
-    <ol class="fix-how"><li>Edit a line below</li><li>Watch your score fill up</li><li>Check and save</li></ol>
+    <ol class="fix-how"><li>Rewrite your line yourself</li><li>Watch your score fill up</li><li>Next fix, then check and save</li></ol>
     <!-- AI suggestions: only when the Resumeet server has a key (server/resumeet_server.py) -->
-    <p class="ai-panel" id="aiPanel" hidden><b>Stuck on a line?</b> Tap <b>Ask AI</b> under it for a rewrite made for this job. Each tap uses 1 AI check. <small id="aiLeft"></small></p>
+    <p class="ai-panel" id="aiPanel" hidden><b>Stuck on a line?</b> Tap the pink <b>Ask AI for ideas</b> button under it. The AI suggests wording for this job; you choose what to use. Each tap uses 1 AI check. <small id="aiLeft"></small></p>
     <div id="fixItems"></div>
     <details class="verb-bank" id="verbBank">
       <summary>Need ideas? Browse more strong verbs</summary>
@@ -1581,21 +1723,21 @@
     <!-- Three ways in, three pink boxes; pasting the text is the biggest (Dec 7, Anna) -->
     <div class="jd-ways">
       <div class="jd-way way-link">
-        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Paste a link</b><small>The posting's page on the firm's careers site.</small></div></div>
+        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Paste a link</b><small>The job's page on the company's own careers site.</small></div></div>
         <div class="jd-row">
           <label class="sr-only" for="jdLink">Link to the job posting</label>
           <input id="jdLink" type="url" inputmode="url" placeholder="https://careers.example.com/job/123" autocomplete="off">
           <button class="btn pink" type="button" id="jdLinkGo">Get it</button>
         </div>
-        <small class="jd-tip">Pages you have to sign in to see, like Handshake, need a screenshot.</small>
+        <small class="jd-tip" id="jdLinkTip"><b>Handshake or LinkedIn?</b> We can't sign in for you, so those links won't work. Add screenshots or paste the text instead.</small>
       </div>
       <div class="jd-way way-shot">
-        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 8.5a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Add a screenshot</b><small>Choose one, or paste it here with ⌘V or Ctrl+V.</small></div></div>
+        <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 8.5a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Add screenshots</b><small>You can add <strong>several</strong>: pick them all at once, or paste them one by one with ⌘V or Ctrl+V.</small></div></div>
         <div class="jd-row">
-          <button class="btn ghost" type="button" id="jdImgBtn">Choose screenshots</button>
+          <button class="btn ghost" type="button" id="jdImgBtn">Choose one or more</button>
           <input id="jdImg" type="file" accept="image/png,image/jpeg" multiple hidden>
         </div>
-        <small class="jd-tip">A long posting? Add a few screenshots.</small>
+        <small class="jd-tip">Long posting? Screenshot each part and add them all. We read them in order.</small>
       </div>
       <div class="jd-way way-text">
         <div class="jd-way-head"><span class="jd-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z M7 5.5H5v15h14v-15h-2 M8.5 11h7 M8.5 14.5h7 M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Paste the text</b><small>Copy the whole posting from Handshake, LinkedIn or any firm's careers page.</small></div></div>
@@ -1632,11 +1774,6 @@
     <button class="link back-deck" type="button" id="jpBack">← Back</button>
     <p class="jp-status" id="jpStatus"></p>
     <p class="jp-flash" id="jpFlash" role="status" hidden></p>
-    <!-- Swipe through the jobs in this list, like the job deck (Dec 7, Anna) -->
-    <div class="jp-mode" id="jpMode" role="group" aria-label="How to go through your jobs" hidden>
-      <button type="button" data-mode="swipe">Swipe</button>
-      <button type="button" data-mode="look">Just look</button>
-    </div>
     <div class="jp-browse" id="jpBrowse" hidden>
       <button class="jp-step" type="button" id="jpPrev" aria-label="Previous job">‹ Previous</button>
       <span id="jpCount"></span>
@@ -1707,6 +1844,31 @@
       <div class="row">
         <button class="btn pink" type="button" id="fmSave">Save my changes</button>
         <button class="btn ghost" type="button" id="fmKeep">Keep fixing</button>
+      </div>
+    </div>
+  </div>
+  <!-- The tour (Dec 8, after Jia): a note that walks you through the real page with a sample job -->
+  <div class="coach-ring" id="coachRing" hidden aria-hidden="true"></div>
+  <div class="coach" id="coach" hidden role="dialog" aria-live="polite" aria-labelledby="coachTitle">
+    <div class="coach-top"><span id="coachStep"></span><button class="coach-x" type="button" id="coachX">End tour ×</button></div>
+    <h3 id="coachTitle"></h3>
+    <p id="coachText"></p>
+    <div class="coach-foot">
+      <span class="coach-do" id="coachDo">Try it on the page</span>
+      <button class="btn pink small" type="button" id="coachNext">Next →</button>
+    </div>
+  </div>
+  <!-- Jobs with red flags: stop before saving or working on them (Dec 8, after Jia) -->
+  <div class="warn-pop" id="warnPop" hidden role="dialog" aria-modal="true" aria-labelledby="wpTitle">
+    <div class="wp-card">
+      <div class="wp-head"><span class="wp-ic" aria-hidden="true"></span><h2 id="wpTitle">Before you go on</h2></div>
+      <p id="wpSub"></p>
+      <ul id="wpList"></ul>
+      <p class="wp-note">Check the posting. If a flag isn't a problem for you, it's fine to go on.</p>
+      <div class="wp-btns">
+        <button class="btn ghost" type="button" id="wpBack">Go back</button>
+        <button class="btn ghost" type="button" id="wpGo">Save anyway</button>
+        <button class="btn pink" type="button" id="wpOk">I checked: not a problem</button>
       </div>
     </div>
   </div>
@@ -1781,6 +1943,8 @@
 
   const $ = (sel) => document.querySelector(sel);
   const section = (step) => document.querySelector(`section[data-step="${step}"]`);
+  // A red flag icon (not an emoji), for jobs with things to check first (Dec 8)
+  const FLAG_SVG = '<svg class="flag-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.5" stroke="#b3263e" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M6 4h12l-2.6 4.2L18 12.5H6z" fill="#e0405a" stroke="#b3263e" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -2464,6 +2628,73 @@
   };
   const firstName = () => guessName($("#resumeText").value).split(/\s+/)[0] || "";
 
+  // ---- Profile photos (Dec 8, Jia): up to 4, shrunk to 320 px, saved only in this browser ----
+  const PHOTO_KEY = "resumeet.photos.v1";
+  const loadPhotos = () => { try { const v = JSON.parse(localStorage.getItem(PHOTO_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const savePhotos = (list) => { try { localStorage.setItem(PHOTO_KEY, JSON.stringify(list.slice(0, 4))); return true; } catch { return false; } };
+  function shrinkPhoto(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const n = 320, c = document.createElement("canvas"), k = Math.max(n / img.width, n / img.height);
+        c.width = c.height = n;
+        c.getContext("2d").drawImage(img, (n - img.width * k) / 2, (n - img.height * k) / 2, img.width * k, img.height * k);
+        URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("not an image")); };
+      img.src = url;
+    });
+  }
+  // Puts the main photo on a round avatar or match orb (the initials stay for screen readers).
+  function paintPhoto(node) {
+    if (!node) return;
+    const p = loadPhotos()[0];
+    node.classList.toggle("has-photo", !!p);
+    node.style.backgroundImage = p ? `url("${p}")` : "";
+  }
+  function renderPhotos() {
+    const box = $("#profPhotos");
+    const list = loadPhotos();
+    box.innerHTML = "";
+    box.appendChild(el("p", "ph-hint", list.length ? "Your photos. The first one is your profile picture." : "Add a photo or two to make your profile yours."));
+    const row = el("div", "ph-row");
+    list.forEach((src, i) => {
+      const slot = el("div", "ph-slot" + (i === 0 ? " main" : ""));
+      const img = el("img"); img.src = src; img.alt = i === 0 ? "Your profile picture" : `Your photo ${i + 1}`;
+      const x = el("button", "ph-x", "×"); x.type = "button"; x.setAttribute("aria-label", `Remove photo ${i + 1}`);
+      x.addEventListener("click", () => { const l = loadPhotos(); l.splice(i, 1); savePhotos(l); photosChanged(); });
+      slot.append(img, x);
+      if (i > 0) {
+        const m = el("button", "ph-main", "Make main"); m.type = "button";
+        m.addEventListener("click", () => { const l = loadPhotos(); l.unshift(l.splice(i, 1)[0]); savePhotos(l); photosChanged(); });
+        slot.appendChild(m);
+      }
+      row.appendChild(slot);
+    });
+    if (list.length < 4) {
+      const add = el("button", "ph-add"); add.type = "button";
+      add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      add.append(list.length ? "Add photo" : "Add a photo");
+      add.addEventListener("click", () => $("#photoIn").click());
+      row.appendChild(add);
+    }
+    box.appendChild(row);
+    box.appendChild(el("p", "ph-note", "Photos stay in this browser. They're never sent anywhere."));
+  }
+  function photosChanged() {
+    if (current === "profile") { renderPhotos(); paintPhoto($("#profAvatar")); }
+    paintPhoto($("#wbAvatar"));
+    syncTabs();
+  }
+  $("#photoIn").addEventListener("change", async (e) => {
+    const files = [...e.target.files].filter((f) => /^image\//.test(f.type));
+    e.target.value = "";
+    const list = loadPhotos();
+    for (const f of files) { if (list.length >= 4) break; try { list.push(await shrinkPhoto(f)); } catch { /* skip files that aren't images */ } }
+    if (!savePhotos(list)) alert("Your browser is out of space for photos. Remove one and try again.");
+    photosChanged();
+  });
+
   function renderProfile() {
     const a = state.answers;
     const r = state.resume || {};
@@ -2482,6 +2713,8 @@
     const badge = el("span", "badge");
     badge.appendChild(svgIcon(HEART_PATH, "#e0668a"));
     avatar.appendChild(badge);
+    paintPhoto(avatar);
+    renderPhotos();
     const nm = $("#profName");
     nm.textContent = name || "Your profile";
     const pen = el("button", "pencil name-pencil");
@@ -2612,14 +2845,22 @@
     $("#jdError").textContent = "";
     const missing = [!$("#jdCompany").value.trim() && "company", !$("#jdTitle").value.trim() && "job title"].filter(Boolean);
     $("#jdImportStatus").textContent = `Got it from your ${how}. Check the text below` +
-      (missing.length ? `, add the ${missing.join(" and ")},` : "") + " then tap Find my match.";
+      (missing.length ? `, add the ${missing.join(" and ")},` : "") + " then tap Find my match." +
+      (/screenshot/.test(how) ? " More of the posting? Add another screenshot: it's added below." : "");
     $("#jdImportStatus").className = "jd-status ok";
     (missing.length ? (missing[0] === "company" ? $("#jdCompany") : $("#jdTitle")) : $("#findMatch")).focus();
   }
+  // Sites that need a sign-in can't be read (Dec 8: Jia pasted a Handshake link).
+  const SIGN_IN_SITES = [["joinhandshake.com", "Handshake"], ["linkedin.com", "LinkedIn"], ["glassdoor.com", "Glassdoor"]];
+  const signInSite = (url) => { let h = ""; try { h = new URL(url).hostname.toLowerCase(); } catch { return null; }
+    const hit = SIGN_IN_SITES.find(([d]) => h === d || h.endsWith("." + d)); return hit ? hit[1] : null; };
+  const signInMsg = (url) => `${signInSite(url)} pages need you to sign in, and Resumeet can't sign in for you. ` +
+    "Add screenshots of the posting or paste its text below. Or find the job on the company's own careers site and paste that link.";
   const importMsg = (msg, cls) => { $("#jdImportStatus").textContent = msg; $("#jdImportStatus").className = "jd-status " + (cls || ""); };
   async function postingFromLink() {
     const url = $("#jdLink").value.trim();
     if (!/^https:\/\/\S+$/i.test(url)) { importMsg("Paste the full link, starting with https://", "err"); return; }
+    if (signInSite(url)) { $("#jdLinkTip").classList.add("warn"); importMsg(signInMsg(url), "err"); return; }
     importMsg("Reading the posting from that page…");
     $("#jdLinkGo").disabled = true;
     try {
@@ -2648,6 +2889,10 @@
   }
   $("#jdLinkGo").addEventListener("click", postingFromLink);
   $("#jdLink").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); postingFromLink(); } });
+  $("#jdLink").addEventListener("input", () => { const u = $("#jdLink").value.trim(); const bad = /^https?:\/\//i.test(u) && signInSite(u);
+    $("#jdLinkTip").classList.toggle("warn", !!bad);
+    if (bad) importMsg(signInMsg(u), "err");
+    else if ($("#jdImportStatus").textContent.includes("can't sign in for you")) importMsg(""); });
   $("#jdImgBtn").addEventListener("click", () => $("#jdImg").click());
   $("#jdImg").addEventListener("change", (e) => { if (e.target.files.length) postingFromImages(e.target.files); e.target.value = ""; });
   document.addEventListener("paste", (e) => {
@@ -2786,10 +3031,8 @@
     // Swipe like the job deck: → save, ← pass, ↓ work on it, then the next job in this list.
     const list = browsing ? listJobs(state.jobList) : [];
     const at = j ? list.findIndex((x) => x.id === j.id) : -1;
-    $("#jpBrowse").hidden = $("#jpKeys").hidden = $("#jpMode").hidden = !browsing;
-    document.querySelectorAll("#jpMode [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.jobMode)));
-    $("#jpKeys").textContent = swipeable ? "Drag the card: → save, ← pass, ↓ work on it. Arrow keys work too."
-      : "Just looking: nothing changes. Use Previous and Next, or the ← → keys.";
+    $("#jpBrowse").hidden = $("#jpKeys").hidden = !browsing;
+    $("#jpKeys").textContent = "Use Previous and Next (or the ← → keys) to go through this list.";
     if (swipeable) {
       card.classList.add("swipeable");
       attachDrag(card, { right: () => swipeJob("in"), left: () => swipeJob("pass"), down: () => swipeJob("work") });
@@ -2818,8 +3061,8 @@
       b.addEventListener("click", fn);
       box.appendChild(b);
     };
-    if (st !== "in") add("save", "♥", st === "pass" ? "Changed my mind: save it" : "Save to my matches", () => moveJob(j, "in"));
-    add("work", "✎", j.worked ? "Keep working on my resume" : "Work on my resume for this job", () => workOnJob(j));
+    if (st !== "in") add("save", "♥", st === "pass" ? "Changed my mind: save it" : "Save to my matches", () => warnFirst(item, "save", () => moveJob(j, "in")));
+    add("work", "✎", j.worked ? "Keep working on my resume" : "Work on my resume for this job", () => warnFirst(item, "work", () => workOnJob(j)));
     if (st === "in") add("out", "✕", "Remove from my matches", () => moveJob(j, null));
     else if (st !== "pass") add("out", "✕", "Pass on this job", () => moveJob(j, "pass"));
     if (item.job.url) {
@@ -3111,14 +3354,8 @@
     if (state.jobFrom === "matches") openList(state.listKey);
     else go(state.jobFrom && state.jobFrom !== "result" ? state.jobFrom : "choose");
   });
-  state.jobMode = localStorage.getItem("resumeet.jobmode") === "look" ? "look" : "swipe";
-  $("#jpMode").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-mode]");
-    if (!b || b.dataset.mode === state.jobMode) return;
-    state.jobMode = b.dataset.mode;
-    try { localStorage.setItem("resumeet.jobmode", state.jobMode); } catch { /* storage off */ }
-    renderResult();
-  });
+  // The job page only browses (Dec 8): Jia found the Swipe / Just look switch confusing.
+  state.jobMode = "look";
   $("#jpPrev").addEventListener("click", () => stepJob(-1));
   $("#jpNext").addEventListener("click", () => stepJob(1));
   document.addEventListener("keydown", (e) => {
@@ -3445,6 +3682,9 @@
     });
     const nm = hasProfile() ? guessName($("#resumeText").value) : "";
     const first = nm ? nm.trim().split(/\s+/)[0] : "";
+    let tp = $(".ft-profile .ft-photo");
+    if (!tp) { tp = el("span", "ft-photo"); tp.setAttribute("aria-hidden", "true"); $(".ft-profile").prepend(tp); }
+    paintPhoto(tp);
     $("#ftName").textContent = first ? `${first}'s profile` : "Your profile";
   }
   $("#ftabs").addEventListener("click", (e) => {
@@ -3691,8 +3931,18 @@
   function warningsBox(result, onToggle) {
     const flags = result.flags || [];
     if (!flags.length) return null;
-    const box = el("div", "warn-box");
-    box.appendChild(el("b", "", result.toCheck ? "You might not be a good fit for this job" : "You checked every warning"));
+    const box = el("div", "warn-box" + (result.toCheck ? " open" : ""));
+    const open = flags.filter((f) => !f.checked).length;
+    // Unchecked flags: a bold red card, as loud as the Boost card, first on the card (Dec 8, Anna)
+    if (result.toCheck) {
+      const top = el("div", "rf-top");
+      const tag = el("span", "rf-tag"); tag.innerHTML = FLAG_SVG; tag.append(open > 1 ? "Red flags" : "Red flag");
+      top.append(tag, el("span", "rf-count", `${open} to check`));
+      box.appendChild(top);
+    }
+    const head = el("b", "wb-head");
+    head.append(result.toCheck ? "You might not be able to apply" : "You checked every red flag");
+    box.appendChild(head);
     const ul = el("ul");
     flags.forEach((f) => {
       const li = el("li", f.checked ? "done" : "");
@@ -3701,7 +3951,8 @@
       cb.type = "checkbox";
       cb.checked = !!f.checked;
       cb.addEventListener("change", () => onToggle(f.key, cb.checked));
-      label.append(cb, el("span", "", f.reason));
+      const ic = el("span", "wb-flag"); ic.innerHTML = FLAG_SVG;
+      label.append(cb, ic, el("span", "", f.reason));
       li.append(label, el("small", "", f.checked ? "You checked: not a problem." : "Tick this once you've checked the posting and it isn't a problem."));
       ul.appendChild(li);
     });
@@ -3736,7 +3987,13 @@
     mark.style.left = line + "%";
     mark.appendChild(el("span", "", `Match at ${line}%`));
     bar.append(fill, mark);
-    box.appendChild(bar);
+    // Say what the number means, every time (Dec 8: testers swiped on every job)
+    const gap = line - result.final;
+    const v = el("p", "ml-verdict" + (met && !result.toCheck ? " yes" : met ? " flag" : " no"));
+    v.append(el("b", "", result.final + "%"), el("span", "", met
+      ? (result.toCheck ? ` · over ${line}%, but check the red flags first` : ` · It's a match (${line}% or more)`)
+      : ` · not a match yet: ${gap} point${gap === 1 ? "" : "s"} under the ${line}% match line`));
+    box.append(v, bar);
     return box;
   }
 
@@ -3885,6 +4142,9 @@
     const match = el("div", "jc-match");
     match.dataset.tier = result.tier;
     match.append(el("b", "", result.final + "%"), el("small", "", result.tier));
+    // Red flags you can't miss, right under the score (Dec 8: every tester skipped the warnings)
+    const open = (result.flags || []).filter((f) => !f.checked).length;
+    if (open) { const chip = el("span", "flag-chip"); chip.innerHTML = FLAG_SVG; chip.append(` ${open} red flag${open > 1 ? "s" : ""}`); match.appendChild(chip); }
     top.append(logo, co, match);
     card.appendChild(top);
     card.appendChild(el("h2", "", job.title));
@@ -3897,6 +4157,7 @@
       pair.setAttribute("aria-hidden", "true");
       const who = guessName($("#resumeText").value);
       const you = el("span", "mb-orb you", who ? nameInitials(who) : "You");
+      paintPhoto(you);
       const heart = el("span", "mb-heart");
       heart.innerHTML = '<svg viewBox="0 0 64 58"><path d="M32 54 C12 40 3 30 3 17 C3 8 9 3 17 3 C24 3 29 7 32 12 C35 7 40 3 47 3 C55 3 61 8 61 17 C61 30 52 40 32 54Z" fill="#fff"/></svg>';
       const them = el("span", "mb-orb co", initialsOf(job.company) || "");
@@ -4052,7 +4313,11 @@
   }
   // on: what each swipe does ({ right, left, down }); the deck's by default.
   function attachDrag(card, on) {
-    on = on || { right: () => fly(card, "in"), left: () => fly(card, "pass"), down: () => openFix(visibleDeck()[0]) };
+    on = on || {
+      right: () => warnFirst(visibleDeck()[0], "save", () => fly(card, "in"), () => resetCard(card)),
+      left: () => fly(card, "pass"),
+      down: () => warnFirst(visibleDeck()[0], "work", () => openFix(visibleDeck()[0])),
+    };
     let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
     card.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("summary, button, a, pre, .jc-body, label, input")) return;
@@ -4081,8 +4346,228 @@
     card.addEventListener("pointercancel", end);
   }
 
+  // ---- The tour (Dec 8, Jia's idea): 30 seconds, hands-on, on the real swipe page ----
+  // A sample resume and 2 sample jobs. The student presses the real buttons;
+  // the coach note moves on when they do. Nothing is saved: no history, no
+  // profile, no AI. Ending the tour puts back their own resume and jobs.
+  const TOUR_RESUME = `Sam Sample
+New York, NY | sam.sample@example.com
+EDUCATION
+New York University, Leonard N. Stern School of Business, New York, NY
+B.S. in Business, Concentration in Finance. Expected May 2028. GPA: 3.7
+EXPERIENCE
+Stern Investment Fund, Equity Research Analyst, New York, NY. Sep 2025 to Present
+- Built DCF and comparable company valuation models for 4 stock pitches
+- Presented a buy recommendation on a retail stock to a 12-person investment committee
+- Researched 3 industries and wrote 2-page reports used by 15 fund members
+Campus Cafe, Shift Lead, New York, NY. Jun 2024 to Aug 2025
+- Reduced weekly ordering costs by 10% by tracking inventory for 3 months
+- Helped with the weekly schedule for the team
+LEADERSHIP
+Finance Society, Events Chair. Organized 6 speaker events with 80+ students each
+SKILLS
+Excel, PowerPoint, financial modeling, valuation, accounting, pitch books`;
+  const TOUR_JOBS = [
+    { company: "Sample Bank", field: "Investment banking", title: "Investment Banking Summer Analyst (sample job)", location: "New York, NY",
+      workStyle: "In office", type: "Summer internship", start: "Summer 2027 · 10 weeks", color: "#8a5a9c", sample: true,
+      text: `Investment Banking Summer Analyst (sample job)
+About the role
+A 10-week summer internship in our New York investment banking group.
+Responsibilities:
+- Build financial models, including DCF and comparable company analysis
+- Prepare pitch book pages and valuation materials for clients
+- Research companies and industries
+Qualifications:
+- Graduating in December 2026 or May 2027
+- Pursuing a bachelor's degree in finance, economics, accounting or a related field
+- Excel, PowerPoint and financial modeling skills
+- Strong teamwork and communication
+This is an in-office role in New York.` },
+    { company: "Sample Capital", field: "Asset management", title: "Asset Management Summer Analyst (sample job)", location: "New York, NY",
+      workStyle: "Hybrid", type: "Summer internship", start: "Summer 2028 · 10 weeks", color: "#3f7d6e", sample: true,
+      text: `Asset Management Summer Analyst (sample job)
+About the role
+Join our portfolio management team for 10 weeks in New York.
+Responsibilities:
+- Analyze portfolio performance and risk with Python and Bloomberg
+- Write research notes on fixed income and equity investments
+- Track macroeconomic data and present market updates to the team
+Qualifications:
+- Pursuing a bachelor's degree in finance, economics, mathematics or a related field
+- Python and Bloomberg experience preferred
+- Interest in fixed income and portfolio management
+This is a hybrid role in New York.` },
+  ];
+  const TOUR_STEPS = [
+    { id: "pick", at: () => $("#optSwipe"), t: "First, bring a job", d: "Swipe through open NYC finance jobs, or paste a posting you found. For the tour, tap Swipe jobs.", wait: () => current === "discover", act: "pick" },
+    { at: () => $("#topCard .jc-match"), t: "Start with the %", d: "70% or more is a match. This sample job is over 70%." },
+    { at: () => $("#topCard .warn-box") || $("#topCard .flag-chip"), t: "Red flag: read it first", d: "A red flag could rule you out. Here, the job wants an earlier class year." },
+    { id: "swipe", at: () => $("#topCard"), t: "Your turn: swipe right", d: "Drag the card to the right to save it. (The ✓ button under it does the same.)", wait: () => warnPopOpen() || tourDeck()[0].done, act: "in", drag: true, place: "top" },
+    { id: "check", at: () => $("#wpOk"), t: "Your turn: check it", d: "Resumeet stops you on red flags. Say it's fine: tap “I checked: not a problem”.", skip: () => tourDeck()[0].done, wait: () => tourDeck()[0].done, act: "in" },
+    { at: () => $("#swInfo"), t: "Under 70%? Work on it", d: "This one isn't a match yet. On your own jobs, swipe down (or tap ↓) to open Work on it: fix your resume one line at a time and watch the score go up. That's it: you're ready!", done: true },
+  ];
+  let tour = null;
+  const tourDeck = () => (tour ? tour.deck : []);
+  function startTour() {
+    if (tour) return;
+    tour = { at: -1, keep: { text: $("#resumeText").value, edits: state.edits, answers: state.answers, ready: state.profileReady, mode: state.mode,
+      deck: state.deck, swipeDeck: state.swipeDeck, batch: state.batch, resume: state.resume, fixItem: state.fixItem, from: current } };
+    state.profileReady = false; // saveProfile() does nothing during the tour
+    state.edits = {};
+    state.answers = Object.fromEntries(Object.entries(state.answers).map(([k, v]) => [k, Array.isArray(v) ? [] : ""]));
+    $("#resumeText").value = TOUR_RESUME;
+    tour.keep.search = $("#deckSearch").value; $("#deckSearch").value = "";
+    state.mode = "swipe";
+    tour.deck = TOUR_JOBS.map((job) => {
+      const meta = { company: job.company, title: job.title };
+      const jd = Scanner.parseJD(job.text, state.answers, meta);
+      return { job, meta, jd, facts: jobFacts(job), result: null, done: false };
+    });
+    scoreDeck(tour.deck);
+    state.deck = tour.deck;
+    document.body.classList.add("touring");
+    go("choose"); // the tour starts where the student picks swipe or paste
+    syncTabs();
+    $("#coach").hidden = false;
+    document.addEventListener("keydown", tourKeys, true);
+    tourStep(0);
+    tourLoop();
+    tour.timer = setInterval(tourLoop, 120);
+    addEventListener("scroll", tourLoop, { passive: true }); addEventListener("resize", tourLoop);
+  }
+  function endTour() {
+    if (!tour) return;
+    const k = { ...tour.keep, timer: tour.timer };
+    tour = null;
+    clearInterval(k.timer);
+    removeEventListener("scroll", tourLoop); removeEventListener("resize", tourLoop);
+    document.removeEventListener("keydown", tourKeys, true);
+    $("#coach").hidden = true; $("#coachRing").hidden = true;
+    document.body.classList.remove("touring");
+    if (warnPopOpen()) { $("#warnPop").hidden = true; }
+    $("#resumeText").value = k.text;
+    $("#deckSearch").value = k.search || "";
+    Object.assign(state, { edits: k.edits, answers: k.answers, mode: k.mode, deck: k.deck, swipeDeck: k.swipeDeck, batch: k.batch, resume: k.resume, fixItem: k.fixItem });
+    state.profileReady = k.ready;
+    $("#fixItems").innerHTML = "";
+    syncTabs();
+    go(k.from === "discover" || k.from === "fix" || k.from === "scan" ? "welcome" : k.from || "welcome");
+    $("#tourBtn").focus();
+  }
+  function tourStep(i) {
+    if (!tour) return;
+    while (i < TOUR_STEPS.length && TOUR_STEPS[i].skip && TOUR_STEPS[i].skip()) i++;
+    if (i >= TOUR_STEPS.length) { endTour(); return; }
+    tour.at = i;
+    const st = TOUR_STEPS[i];
+    $("#coachStep").textContent = `Tour · ${i + 1} of ${TOUR_STEPS.length}`;
+    $("#coachTitle").textContent = st.t;
+    $("#coachText").textContent = typeof st.d === "function" ? st.d() : st.d;
+    $("#coachNext").hidden = !!st.wait;
+    $("#coachDo").hidden = !st.wait;
+    $("#coachNext").textContent = st.done ? (hasProfile() || tour.keep.text.trim() ? "Finish the tour" : "Finish: add my resume") : "Next →";
+    const coach = $("#coach");
+    coach.classList.remove("nudge"); coach.classList.add("fresh"); setTimeout(() => coach.classList.remove("fresh"), 300);
+    const t = st.at();
+    if (t) {
+      const r = t.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 160) t.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+    }
+    if (!st.wait) $("#coachNext").focus({ preventScroll: true });
+  }
+  // A press the tour isn't asking for yet: the card stays, the note gives a nudge.
+  function tourAllows(act) {
+    if (!tour) return true;
+    const st = TOUR_STEPS[tour.at];
+    if (st && st.act === act) return true;
+    const c = $("#coach");
+    c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge");
+    return false;
+  }
+  // Every 120 ms and on scroll: keeps the ring on the part the note talks about, and moves on when the student does the step.
+  function tourLoop() {
+    if (!tour) return;
+    const st = TOUR_STEPS[tour.at];
+    if (st.wait && st.wait()) { tourStep(tour.at + 1); }
+    else if (st.id === "check" && !warnPopOpen() && !tourDeck()[0].done) { tourStep(TOUR_STEPS.findIndex((x) => x.id === "swipe")); } // "Go back" on the pop-up
+    const tc = $("#topCard");
+    if (tc) tc.classList.toggle("tour-drag", !!TOUR_STEPS[tour.at].drag && !warnPopOpen()); // the card nudges right: "drag me"
+    const t = TOUR_STEPS[tour.at].at();
+    const ring = $("#coachRing"), coach = $("#coach");
+    const r = t && t.getClientRects().length ? t.getBoundingClientRect() : null;
+    ring.hidden = !r;
+    const cw = coach.offsetWidth, ch = coach.offsetHeight, pad = 8, gap = 14;
+    let x, y;
+    if (r) {
+      Object.assign(ring.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+      x = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), innerWidth - cw - 12);
+      y = r.bottom + pad + gap;
+      if (y + ch > innerHeight - 12) y = r.top - pad - gap - ch;          // no room below: above it
+      if (y < 12) { y = Math.max(12, innerHeight - ch - 12); }           // no room above either: at the bottom
+      if (TOUR_STEPS[tour.at].place === "top") y = 12;                   // a big target: keep the buttons under it free
+    } else { x = (innerWidth - cw) / 2; y = innerHeight - ch - 20; }
+    coach.style.left = x + "px"; coach.style.top = y + "px";
+  }
+  function tourKeys(e) {
+    if (e.key === "Escape" && !warnPopOpen()) { e.preventDefault(); endTour(); }
+    else if (e.key === "Enter" && !$("#coachNext").hidden && document.activeElement === $("#coachNext")) { /* the button handles it */ }
+  }
+  $("#tourBtn").addEventListener("click", startTour);
+  // On the choose page, the tour opens the sample jobs (not the real deck) and waits on Paste.
+  document.addEventListener("click", (e) => {
+    if (!tour || current !== "choose") return;
+    const swipeBtn = e.target.closest("#optSwipe"), other = e.target.closest("#optPaste, section[data-step='choose'] [data-back]");
+    if (!swipeBtn && !other) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (other || !tourAllows("pick")) return;
+    go("discover");
+    renderDeck();
+  }, true);
+  $("#coachNext").addEventListener("click", () => {
+    if (!tour) return;
+    const st = TOUR_STEPS[tour.at];
+    if (!st.done) { tourStep(tour.at + 1); return; }
+    const own = tour.keep.text.trim();
+    endTour();
+    if (!own) go("resume");
+  });
+  $("#coachX").addEventListener("click", endTour);
+
+  // ---- Red flags: stop before saving or working on a flagged job (Dec 8) ----
+  const warnPopOpen = () => !$("#warnPop").hidden;
+  function resetCard(card) { if (!card) return; card.classList.add("anim"); card.style.transform = ""; setStamps(card, 0, 0); }
+  function tickFlags(item, keys) {
+    keys.forEach((k) => setWarning(item.jd, k, true));
+    item.result = Scanner.score(state.resume || readResume(), item.jd, state.answers);
+    const entry = entryForItem(item);
+    if (entry) { entry.jd = item.jd; entry.result = item.result; renderMenus(); }
+    if (current === "result" || state.mode === "paste") { state.job = item.jd; state.result = item.result; }
+  }
+  // verb: "save" or "work". go: what to do next. back: undo a half-swiped card.
+  function warnFirst(item, verb, go, back) {
+    const res = item && item.result;
+    if (!res || !res.toCheck) { go(); return; }
+    if (warnPopOpen()) return;
+    const flags = (res.flags || []).filter((f) => !f.checked);
+    $("#warnPop .wp-ic").innerHTML = FLAG_SVG;
+    $("#wpSub").textContent = `${item.job.company || "This job"} has ${flags.length} red flag${flags.length > 1 ? "s" : ""}. You might not be able to apply:`;
+    const ul = $("#wpList"); ul.innerHTML = "";
+    flags.forEach((f) => { const li = el("li"); const ic = el("span", "wb-flag"); ic.innerHTML = FLAG_SVG; li.append(ic, el("span", "", f.reason)); ul.appendChild(li); });
+    $("#wpGo").textContent = verb === "work" ? "Work on it anyway" : "Save anyway";
+    const pop = $("#warnPop");
+    pop.hidden = false;
+    $("#wpBack").focus();
+    const close = (fn) => { pop.hidden = true; document.removeEventListener("keydown", onKey, true); if (fn) fn(); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(back); } else if (e.key.startsWith("Arrow")) e.stopImmediatePropagation(); };
+    document.addEventListener("keydown", onKey, true);
+    $("#wpBack").onclick = () => close(back);
+    $("#wpGo").onclick = () => close(go);
+    $("#wpOk").onclick = () => close(() => { tickFlags(item, flags.map((f) => f.key)); go(); });
+  }
+
   let flying = false;
   function fly(card, choice) {
+    if (tour && !tourAllows(choice)) { resetCard(card); return; } // the tour asks for one button at a time
     if (flying) return;
     flying = true;
     const item = visibleDeck()[0];
@@ -4107,6 +4592,7 @@
   function swiped(item, choice) {
     item.done = true;
     item.choice = choice;
+    if (tour) { renderDeck(); return; } // tour: sample jobs are never saved
     if (state.mode === "paste") {
       // Pasted posting: the full "It's a match!" page for 70%+, then back to the paste form.
       const entry = currentEntry();
@@ -4125,6 +4611,7 @@
     const o = $("#quickMatch");
     const name = guessName($("#resumeText").value);
     $("#qmYou").textContent = name ? nameInitials(name) : "You";
+    paintPhoto($("#qmYou"));
     const first = name ? name.split(/\s+/)[0] : "";
     const jobOrb = $("#qmJob");
     jobOrb.textContent = initialsOf(item.job.company);
@@ -4149,16 +4636,18 @@
   function swipe(choice) {
     if (current !== "discover") return;
     const card = $("#topCard");
-    if (card) fly(card, choice);
+    if (!card || warnPopOpen()) return;
+    if (choice === "in") warnFirst(visibleDeck()[0], "save", () => fly(card, "in"));
+    else fly(card, choice);
   }
 
   // ---- Work on it: fix the resume for this job, then rescore ----
   function openFix(item) {
-    if (!item) return;
+    if (!item || (tour && !tourAllows("work"))) return;
     state.fixItem = item;
     const res = item.result;
     $("#fixTitle").textContent = `Fix your resume for ${item.job.company || "this job"}`;
-    $("#fixSub").textContent = `${item.jd.title}. Change the lines below and your score updates as you type. We never fill in numbers for you: type the real ones.`;
+    $("#fixSub").textContent = `${item.jd.title}. One fix at a time: each box is a line from your resume as it is now. Rewrite it yourself and your score updates as you type. We never fill in numbers for you.`;
     $("#fixWhole").value = $("#resumeText").value;
     state.fixStartText = $("#fixWhole").value;
     $("#fixError").textContent = "";
@@ -4206,6 +4695,7 @@
         });
         card.appendChild(chips);
       }
+      card.appendChild(el("p", "fix-yours", "Your line, as it is now. Rewrite it here:"));
       card.appendChild(ta);
       addAskAi(item, card, ta);
       box.appendChild(card);
@@ -4233,6 +4723,7 @@
       }
       box.appendChild(card);
     });
+    fixStepper(box);
     state.fixMatchShown = res.final >= MATCH_LINE(); // already a match: no popup
     syncAiPanel();
     renderMeter(res, res);
@@ -4240,12 +4731,47 @@
     setTimeout(() => { const s = window.getSelection(); if (s) s.removeAllRanges(); }, 0); // a drag can leave text selected
   }
 
+  // One fix at a time (Dec 8, after Jia): she didn't know where to start with every fix
+  // shown at once. "Fix 1 of 4", then Next. "See all fixes at once" shows the old list.
+  function fixStepper(box) {
+    const cards = [...box.querySelectorAll(":scope > .fix-card")];
+    if (cards.length < 2) return;
+    const all = el("button", "link fix-all-toggle", `See all ${cards.length} fixes at once`);
+    all.type = "button";
+    box.prepend(all);
+    const show = (i, scroll) => {
+      box.classList.remove("all");
+      cards.forEach((c, k) => { c.hidden = k !== i; });
+      if (scroll) cards[i].scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+      const ta = cards[i].querySelector("textarea"); if (ta && scroll) ta.focus({ preventScroll: true });
+    };
+    cards.forEach((c, i) => {
+      c.prepend(el("p", "fix-step", `Fix ${i + 1} of ${cards.length}`));
+      const nav = el("div", "fix-nav");
+      if (i > 0) { const b = el("button", "btn ghost small", "← Back"); b.type = "button"; b.addEventListener("click", () => show(i - 1, true)); nav.appendChild(b); }
+      const n = el("button", "btn pink small", i < cards.length - 1 ? "Next fix →" : "Done: check and save");
+      n.type = "button";
+      n.addEventListener("click", () => (i < cards.length - 1 ? show(i + 1, true) : $("#fixApply").click()));
+      nav.appendChild(n);
+      c.appendChild(nav);
+    });
+    all.addEventListener("click", () => {
+      const on = !box.classList.contains("all");
+      box.classList.toggle("all", on);
+      cards.forEach((c) => { c.hidden = false; });
+      all.textContent = on ? "Show one fix at a time" : `See all ${cards.length} fixes at once`;
+      if (!on) show(0);
+    });
+    show(0);
+  }
+
   // AI help, one line at a time (Dec 7, Anna). The student picks the line, so
   // they know what the AI is helping with, and each tap is one AI check. The
   // rewrite is only a suggestion: "Use this" puts it in the box, and [brackets]
   // must be replaced with real numbers before the app will save the line.
   function addAskAi(item, card, ta) {
-    const btn = el("button", "ai-line", "Ask AI to rewrite this line");
+    const btn = el("button", "ai-line");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/></svg>Ask AI for ideas on this line';
     btn.type = "button";
     btn.hidden = !state.aiLines; // shown once we know the AI is on (syncAiPanel)
     btn.addEventListener("click", () => askAiForLine(item, card, ta, btn));
@@ -4254,6 +4780,7 @@
   async function askAiForLine(item, card, ta, btn) {
     const line = ta.value.trim();
     if (!line) return;
+    if (tour) { card.querySelectorAll(".ai-suggest").forEach((x) => x.remove()); btn.after(el("div", "ai-suggest", "In the tour, the AI is off. Try it on your own resume.")); return; }
     card.querySelectorAll(".ai-suggest").forEach((x) => x.remove());
     const out = el("div", "ai-suggest");
     btn.after(out);
@@ -4523,6 +5050,7 @@
   // "Check and save": show the updated resume first, so the student can spot
   // formatting problems before it replaces their resume.
   function applyFixes() {
+    if (tour) { $("#fixError").textContent = "This is the tour, so nothing is saved. End the tour to fix your own resume."; return; }
     const { text, changes, missed } = buildFixedText();
     // AI wording leaves [number]-style blanks: the student fills in real ones.
     const blank = changes.filter((c) => c.type === "line").map((c) => c.after).find((l) => /\[[^\]\n]{1,40}\]/.test(l));
@@ -4646,7 +5174,8 @@
   $("#optPaste").addEventListener("click", () => { state.mode = "paste"; go("job"); });
   $("#swPass").addEventListener("click", () => swipe("pass"));
   $("#swIn").addEventListener("click", () => swipe("in"));
-  $("#swInfo").addEventListener("click", () => openFix(visibleDeck()[0]));
+  const workFromDeck = () => warnFirst(visibleDeck()[0], "work", () => openFix(visibleDeck()[0]));
+  $("#swInfo").addEventListener("click", workFromDeck);
   $("#deckMore").addEventListener("click", async () => {
     if (aiCanSearch()) { // the next 10 AI-picked jobs, before our own lists
       showDeckLoading(true, `Finding ${AI.maxJobs} more jobs for your resume…`);
@@ -4808,7 +5337,7 @@
     if (current !== "discover" || (e.target instanceof Element && e.target.closest("textarea, input"))) return;
     if (e.key === "ArrowLeft") { e.preventDefault(); swipe("pass"); }
     if (e.key === "ArrowRight") { e.preventDefault(); swipe("in"); }
-    if (e.key === "ArrowDown") { e.preventDefault(); openFix(visibleDeck()[0]); }
+    if (e.key === "ArrowDown") { e.preventDefault(); workFromDeck(); }
   });
 
   // In swipe mode, "next job" goes back to the cards instead of the paste form.
@@ -4887,6 +5416,11 @@
     const first = firstName();
     $("#wbTitle").textContent = first ? `Welcome back, ${first}.` : "Welcome back.";
     $("#wbSub").textContent = "Your jobs are still here, and we're ready to find you a match.";
+    const wa = $("#wbAvatar"), nm0 = guessName($("#resumeText").value);
+    wa.textContent = nm0 ? nameInitials(nm0) : "";
+    const wbBadge = el("span", "badge"); wbBadge.appendChild(svgIcon(HEART_PATH, "#e0668a")); wa.appendChild(wbBadge);
+    paintPhoto(wa);
+    wa.addEventListener("click", openProfile);
     $("#welcomeBack").hidden = false;
   }
   $("#wbSwipe").addEventListener("click", () => openDeck());
