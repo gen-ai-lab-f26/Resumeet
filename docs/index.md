@@ -93,11 +93,12 @@ Reading requirements can go wrong both ways, so no check sets the match to 0% an
 
 ## What it costs
 
-**Per run:** [$0.00 for a full run (one résumé, 10 postings, with the AI job search): not measured yet].
+**Per run:** about **$0.005** for one résumé, a batch of 10 jobs from the AI job search, and 3 AI fixes.
 - Scoring is plain code, so it costs nothing.
-- Each AI check (suggestions for one job) costs about **$0.001** with Claude Haiku 5.5. We measured this from OpenRouter's reported cost on 4 real calls on Dec 7, 2026: $0.0038 in all.
+- A batch of 10 jobs costs about **$0.002**: 20+ real searches on Render cost about $0.04 in all. Most of the work is downloading jobs from the firms' boards, which is free.
+- Each AI fix (ideas or rewrites for one job) costs about **$0.001** with Claude Haiku 5.5. We measured this from OpenRouter's reported cost on 4 real calls on Dec 7, 2026: $0.0038 in all.
 
-**At 50 users:** [Your estimate for a week of real use.] Spending can't go past $5 a day:
+**At 50 users:** about **$3.50 a month** for AI and $0 for hosting (Render's free plan and GitHub Pages), if each student runs 3 job searches and 10 AI fixes a week. Spending can't go past $5 a day:
 - the server stops the AI at $5 or 250 AI checks a day for everyone, and at $1 or 100 checks a day per student;
 - each student also gets 5 job searches a day;
 - the OpenRouter key has its own credit limit.
@@ -112,11 +113,15 @@ Reading requirements can go wrong both ways, so no check sets the match to 0% an
 
 ### Ideation & build studio · November 24
 
-[Your initial idea, repo setup, what you started building, and what you learned in class.]
+- **Idea:** a dating app for finance internships. Students swipe through jobs, and a match % from fixed rules (not an AI's opinion) shows how well their résumé fits.
+- **Setup:** we made the repo from the class template and added guardrails for API keys and scoring rules to `AGENTS.md`.
+- **Started building:** the first scoring rules across 5 criteria (action verbs, measurable results, skills, achievements, relevance), `INTENT.md` focused on Stern finance internships, and the baseline and checks in `TEST_LOG.md`. Anthony built the first website.
 
 ### Build studio · December 1
 
-[What changed, and what your outside testers found.]
+- **What changed:** we rebuilt the scoring rules (requirements first, then the 5 criteria), redesigned the app in `docs/app-redesign`, and added swipe mode with real NYC finance jobs (Anthony).
+- **Checks (Dec 6):** ChatGPT free as the baseline on the same résumés and postings. One real failure: a short "required" line was read as a heading, so a missing skill didn't show (fixed in `scanner.js`).
+- **Tester 1 (Dec 6):** didn't know why he scored what he did, swiped on the number alone, and wanted several start dates. We added the 70% match line, "It's a match", the quick-fixes card and several start dates.
 
 ### Final demo · December 8
 
@@ -127,7 +132,11 @@ What shipped:
 - an AI job search over 26 firms' job boards, 10 jobs at a time;
 - an AI server on Render with daily spending caps and a password while we test.
 
-[What you would do next.]
+**Next:**
+- open the app to our first 50 users and watch whether they swipe right on jobs under 70%;
+- time real students on each fix, to replace our guessed minutes;
+- test on phones;
+- read more postings from sign-in sites like Handshake, through screenshots.
 
 ## Who did what
 
