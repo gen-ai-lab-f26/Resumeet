@@ -4,6 +4,7 @@
 
 - **Team:** Anna Ngo, Anthony Zhou
 - **Product Page:** https://gen-ai-lab-f26.github.io/Resumeet/
+- **Demo video:** https://gen-ai-lab-f26.github.io/Resumeet/resumeet_video.mp4
 - **Live app (with AI, password-protected while we test):** https://resumeet-b23g.onrender.com. Ask the team for the password.
 
 ## What the app does (Dec 8)

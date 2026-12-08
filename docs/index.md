@@ -19,9 +19,9 @@ The [Try it](https://resumeet-b23g.onrender.com) link is password-protected whil
 
 ## See it work
 
-![Replace demo.png with a screenshot or GIF of your product running on a real case](demo.png)
+![Resumeet's swipe page: a Point72 Quantitative Developer Intern card at 74%, "It's a match", with the five-part score breakdown](demo.png)
 
-[Watch our 90-second demo video](https://example.com) (add the link before December 8)
+[Watch our demo video](resumeet_video.mp4)
 
 ## How it works
 
@@ -105,9 +105,9 @@ Reading requirements can go wrong both ways, so no check sets the match to 0% an
 
 ## Our call
 
-**[Ready for real users / Needs another round / Stop here]**
+**Needs another round: mostly ready, with a few more iterations.**
 
-[Two or three sentences on why, pointing to your evidence.]
+The core works: Resumeet passed all 12 checks on Dec 8, gives the same score every time, and catches the requirements and hidden instructions a plain chat missed. Our two outside testers used it end to end, and we fixed what confused them. Before real users, we want more students to use it so we can check how accurate the match % is against the jobs they actually fit, and refine the scoring from that. We'd also add accounts, so a student's résumé and saved jobs follow them across devices instead of staying in one browser.
 
 ## Build log
 
@@ -158,4 +158,4 @@ Models and tools used:
 - **In the app:** Claude Haiku 5.5 through OpenRouter.
 - **Building and testing:** Claude Code.
 - **Hosting:** GitHub Pages and Render.
-- **Baselines:** ChatGPT, Gemini, Perplexity and Duck.ai.
+- **Baselines:** ChatGPT, Gemini, Perplexity, Duck.ai and Claude.
